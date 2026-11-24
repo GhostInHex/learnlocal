@@ -1,0 +1,87 @@
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local agent notes, prompts, and session state
+.claude/
+.claude.md
+AGENTS.md
+CLAUDE*.md
+AUTH_SYSTEM.md
+CC_*.md
+LEARNLOCAL_STATE.md
+LEARNLOCAL_TECHNICAL.md
+agent-prompt.md
+build_state.txt
+**/build_state.txt
+**/C*build_state.txt
+
+# Dev testing scratchpads
+learnlocal/TEST.md
+learnlocal-logo-*.png
+
+# Runtime data backups
+learnlocal/data/*_backup_*.json
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Node dependencies and frontend builds
+node_modules/
+dist/
+learnlocal/frontend/node_modules/
+learnlocal/frontend/dist/
+
+# Local databases, indexes, uploads, and generated runtime data
+learnlocal/data/*.db
+learnlocal/data/*.db-*
+learnlocal/data/*.sqlite*
+learnlocal/data/*.index
+learnlocal/data/curriculum.index
+learnlocal/data/curriculum_meta.json
+learnlocal/data/user_settings.json
+learnlocal/data/materials/
+learnlocal/data/ssl/
+learnlocal/data/voices/
+learnlocal/data/webview-profile/
+learnlocal/data/whisper-models/
+
+# Local model weights and downloaded ML assets
+learnlocal/models/**/*.gguf
+learnlocal/models/**/*.bin
+learnlocal/models/**/*.onnx
+learnlocal/models/**/*.safetensors
+learnlocal/models/**/*.pt
+learnlocal/models/**/*.pth
+
+# Logs and local smoke-test artifacts
+*.log
+learnlocal/test*.wav
+learnlocal/test*.raw
+learnlocal/uvicorn
+uvicorn
+learnlocal/uvicorn_check.*.log
+
+# Accidental pip shell redirection files (e.g. ">=2.6.0" from unquoted install)
+=*
+>=*
+.gstack/
+
+# Root-level stray lock file
+/package-lock.json
