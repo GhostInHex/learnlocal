@@ -12,7 +12,7 @@ spec, and it will drift if you don't update it when you move code.
 |---|---|
 | Add something students see | `app/api/routes/chat.py`, then `frontend/src/screens/StudentSession.jsx` |
 | Add a teacher dashboard panel | `app/api/routes/teacher.py` + `TeacherDashboard.jsx` + `TeacherCopilot.jsx` for the pattern |
-| Change model selection | `MODEL_PROFILES` in `app/services/model_client.py` |
+| Change model selection | `MODEL_PROFILES` in `app/services/providers/base.py` (re-exported by `model_client.py`) |
 | Change mastery math | `update_mastery()` in `app/services/db.py` |
 | Add a TTS language | `VOICE_MAP` in `app/services/tts_client.py` |
 | Add a DB column | `_SCHEMA_SQL` in `app/services/db.py`, migrate with `ALTER TABLE` |
@@ -113,8 +113,9 @@ learnlocal/app/
                      that breaks startup with a circular import).
     db.py              The ONLY file that touches SQLite. One place for
                        the WAL pragma and foreign-key enforcement.
-    model_client.py    The routing brain: offline / auto / online across
-                       Ollama, Gemini, 26B, Groq. See "Routing" below.
+    model_client.py    Routing + network state + ModelClient facade. Provider
+                       HTTP lives in services/providers/ (OllamaAdapter,
+                       GeminiAdapter, GroqAdapter). See "Routing" below.
     pdf_builder.py     Shared ReportLab PDF builders (feature1/translate/
                        teacher/students keep their URLs and filenames).
     model_scheduler.py Six named lanes (semaphore each), so a quiz build
