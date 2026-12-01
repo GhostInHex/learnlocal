@@ -2521,6 +2521,10 @@ table td {
 }
 
 /* Setup */
+.t5-setup-optional {
+  opacity: 0.5;
+}
+
 .t5-setup-shell {
   min-height: 100vh;
 }
@@ -2701,6 +2705,10 @@ table td {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+.t5-hotspot-h2 svg {
+  color: var(--accent);
 }
 
 .t5-hotspot-desc {
