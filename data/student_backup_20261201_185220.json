@@ -1,0 +1,54 @@
+[
+  {
+    "id": "b78b90d8-2367-4a89-b8a8-33161b67ae57",
+    "name": "Student 1",
+    "age": 10,
+    "language": "kn",
+    "grade_level": "5th",
+    "username": "student1",
+    "password_hash": "$2b$12$XdhpSj2wR4PPZ/SPhf9OG.gxepvRM.ZDHDeE1itji9SBeTOGrCnli",
+    "pin_visible": "1234",
+    "is_registered": 1,
+    "created_at": "2026-12-01T18:50:07.748617",
+    "last_active": "2026-12-01T18:50:07.766074Z"
+  },
+  {
+    "id": "0b37bc03-f7c8-404a-a389-7cdbac972b50",
+    "name": "Ravi",
+    "age": 10,
+    "language": "kn",
+    "grade_level": "5th",
+    "username": "ravi1",
+    "password_hash": "$2b$12$xn5X4oevXE3IcZwiYF..w.X651Jy2nSbD.h736u.9Ub7eXXZ9TgTK",
+    "pin_visible": "1234",
+    "is_registered": 1,
+    "created_at": "2026-12-01T18:52:01.793963",
+    "last_active": "2026-12-01T18:52:02.009545Z"
+  },
+  {
+    "id": "eb4308de-1b4d-4e28-97f2-b44130c70a06",
+    "name": "Meena",
+    "age": 10,
+    "language": "en",
+    "grade_level": "5th",
+    "username": "meena1",
+    "password_hash": "$2b$12$NM21sG8cxH.3HAPDM4J0/ehKivG.ISgjYOf0ymnXHPvdQPdO8yiqK",
+    "pin_visible": "2222",
+    "is_registered": 1,
+    "created_at": "2026-12-01T18:52:02.476715",
+    "last_active": "2026-12-01T18:52:03.335837Z"
+  },
+  {
+    "id": "2091dedb-73a8-41cc-b9cf-fd60f7cdd92b",
+    "name": "Ravi",
+    "age": 10,
+    "language": "kn",
+    "grade_level": "5th",
+    "username": null,
+    "password_hash": null,
+    "pin_visible": null,
+    "is_registered": 0,
+    "created_at": "2026-12-01T18:52:17.403805",
+    "last_active": null
+  }
+]

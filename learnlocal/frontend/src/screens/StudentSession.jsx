@@ -1,20 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import {
-  Camera,
-  CaretRight,
-  CheckCircle,
-  ChatCircleText,
-  ClockCounterClockwise,
-  PaperPlaneTilt,
-  Paperclip,
-  Plus,
-  Sparkle,
-  Translate,
-  WarningCircle,
-  X,
-} from '@phosphor-icons/react'
-import {
   feature1,
   getChatSessions,
   getHealth,
@@ -30,132 +16,12 @@ import {
 } from '../api/client'
 import PersonaPickerPopup from '../components/PersonaPickerPopup'
 import PersonaVoiceChat from '../components/PersonaVoiceChat'
-import ChatMessage from '../components/ChatMessage'
-import MasteryBadge from '../components/MasteryBadge'
-import QuizCard from '../components/QuizCard'
-import Spinner from '../components/Spinner'
-import TtsButton from '../components/TtsButton'
-import LanguageSelect from '../components/LanguageSelect'
 import { useSSE } from '../hooks/useSSE'
-
-const TOOL_LABELS = {
-  detect_language: 'Listening for your language...',
-  retrieve_curriculum: 'Finding the right lesson for you...',
-  generate_quiz: 'Putting together a few questions...',
-  update_progress: 'Marking how far you have come...',
-}
-
-function encouragement(score) {
-  if (score === 1) return 'Every single one - that is wonderful work!'
-  if (score >= 0.75) return 'Really strong work. You should feel proud of that.'
-  if (score >= 0.5) return 'You are getting there. A little more practice will help it stick.'
-  return 'Good try. Let us go through it once more, together.'
-}
-
-function sessionDateLabel(value) {
-  if (!value) return 'Earlier chat'
-  try {
-    return new Date(value).toLocaleString()
-  } catch (_) {
-    return value
-  }
-}
-
-function previewText(value) {
-  return String(value || 'A chat with your tutor')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 120)
-}
-
-const css = `
-@keyframes spin { to { transform: rotate(360deg); } }
-.tutor-workspace {
-  height: 100%;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(248px, 312px);
-  gap: 14px;
-}
-.tutor-panel {
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.tutor-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--border);
-}
-.tutor-icon-button {
-  min-width: 42px;
-  min-height: 42px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-2);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.tutor-input {
-  flex: 1;
-  min-height: 44px;
-  max-height: 116px;
-  resize: none;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 10px 12px;
-  background: var(--surface-card);
-  color: var(--text-1);
-  font: inherit;
-  line-height: 1.5;
-  outline: none;
-}
-.tutor-send {
-  min-width: 44px;
-  min-height: 44px;
-  border: none;
-  border-radius: 14px;
-  background: var(--accent);
-  color: var(--text-inverse);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.tutor-send:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-.saved-chat {
-  width: 100%;
-  border: 1px solid var(--border);
-  background: var(--surface-card);
-  color: var(--text-1);
-  border-radius: 12px;
-  padding: 10px;
-  text-align: left;
-  cursor: pointer;
-}
-.saved-chat:hover {
-  border-color: var(--accent);
-}
-@media (max-width: 1100px) {
-  .tutor-workspace {
-    height: auto;
-    grid-template-columns: 1fr;
-  }
-  .tutor-panel {
-    min-height: 560px;
-  }
-}
-`
-
+import { TOOL_LABELS } from '../features/studentSession/helpers'
+import ChatPanel from '../features/studentSession/ChatPanel'
+import SavedChats from '../features/studentSession/SavedChats'
+import QuizPanel from '../features/studentSession/QuizPanel'
+import ResultPanel from '../features/studentSession/ResultPanel'
 export default function StudentSession() {
   const { studentId } = useParams()
   const outlet = useOutletContext() || {}
@@ -556,7 +422,6 @@ export default function StudentSession() {
   const languageOptions = languages.length
     ? languages
     : [{ code: conversationLanguage || 'en', name: (conversationLanguage || 'en').toUpperCase(), flag: '' }]
-  const languageName = languageOptions.find(lang => lang.code === conversationLanguage)?.name || conversationLanguage.toUpperCase()
   const topMastery = student?.topic_mastery?.[0]
   const tutorPreparing = tutorWarmup.loading && !tutorWarmup.ready && !tutorWarmup.error
   const tutorCanSend = tutorWarmup.ready || !!tutorWarmup.error
@@ -565,269 +430,28 @@ export default function StudentSession() {
     : ''
   const visibleUiMessage = uiMessage || warmupUiMessage
 
-  function renderChatPanel() {
-    return (
-      <section className="surface-card tutor-panel">
-        <div className="tutor-toolbar">
-          <span className="icon-only" aria-hidden style={{ width: 42, height: 42, borderRadius: 'var(--radius-frame)' }}>
-            <Sparkle size={21} weight="duotone" />
-          </span>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontWeight: 500, fontSize: '1.08rem' }}>Your Tutor</div>
-            <div style={{ color: 'var(--text-2)', fontSize: '0.82rem' }}>
-              LearnLocal Tutor · {languageName}
-            </div>
-          </div>
-          {currentTopic && <MasteryBadge level={topMastery?.level} />}
-          {isOnline && (
-            <button
-              type="button"
-              className="tutor-icon-button"
-              onClick={() => setShowPersonaPicker(true)}
-              disabled={personaLoading}
-              title="Chat with a learning companion"
-              style={{ gap: 'var(--space-2)', paddingInline: 12, minWidth: 'auto', borderColor: 'var(--accent)', color: 'var(--accent)' }}
-            >
-              {personaLoading
-                ? <span style={{ fontSize: '0.78rem' }}>Joining…</span>
-                : <><ChatCircleText size={18} weight="duotone" /><span style={{ fontSize: '0.78rem', fontWeight: 500 }}>Chat</span></>
-              }
-            </button>
-          )}
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', color: 'var(--text-2)', fontSize: '0.86rem' }}>
-            <Translate size={18} weight="duotone" />
-            <LanguageSelect
-              languages={languageOptions}
-              value={conversationLanguage}
-              onChange={e => {
-                const lang = e.target.value
-                setConversationLanguage(lang)
-                startFreshChat({ ...student, language: lang })
-              }}
-              disabled={isThinking}
-              style={{ minHeight: 40, borderRadius: 999, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-1)', padding: '0 12px', font: 'inherit', outline: 'none' }}
-            />
-          </label>
-        </div>
-
-        {activeToolNotice && (
-          <div style={{
-            padding: 'var(--space-2) var(--space-4)',
-            borderBottom: '1px solid var(--border)',
-            color: 'var(--text-2)',
-            background: 'var(--surface-card)',
-            fontSize: '0.84rem',
-          }}>
-            {activeToolNotice}
-          </div>
-        )}
-
-        {visibleUiMessage && (
-          <div style={{
-            margin: 'var(--space-3) var(--space-4) 0',
-            display: 'flex',
-            gap: 'var(--space-2)',
-            alignItems: 'flex-start',
-            border: '1px solid var(--border)',
-            borderRadius: 'var(--radius-frame)',
-            background: 'var(--surface-selected)',
-            color: 'var(--text-1)',
-            padding: 'var(--space-2) var(--space-3)',
-            fontSize: '0.9rem',
-          }}>
-            <WarningCircle size={18} weight="duotone" />
-            <span>{visibleUiMessage}</span>
-          </div>
-        )}
-
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 'var(--space-4) var(--space-3)' }}>
-          {tutorPreparing && (
-            <div style={{
-              margin: '0 var(--space-1) var(--space-3)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 'var(--space-2)',
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-frame)',
-              background: 'var(--surface-card)',
-              color: 'var(--text-2)',
-              padding: 'var(--space-2) var(--space-3)',
-              fontSize: '0.9rem',
-              fontWeight: 500,
-            }}>
-              <Spinner size={16} color="var(--accent)" />
-              <span>Getting your tutor ready...</span>
-            </div>
-          )}
-          {messages.map((msg, i) => (
-            <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: msg.role === 'user' ? 'flex-end' : 'flex-start', gap: 4 }}>
-              <ChatMessage role={msg.role} content={msg.content} attachment={msg.attachment} isStreaming={msg.isStreaming} />
-              {msg.role === 'assistant' && !msg.isStreaming && msg.content?.trim() && (
-                <div style={{ paddingLeft: 6, marginTop: -8, marginBottom: 8 }}>
-                  <TtsButton text={msg.content} language={conversationLanguage} panelId={`tutor-msg-${i}`} small />
-                </div>
-              )}
-            </div>
-          ))}
-          <div ref={messagesEndRef} />
-        </div>
-
-        {(imageAttachment || isUploadingImage) && (
-          <div style={{
-            padding: 'var(--space-2) var(--space-4)',
-            borderTop: '1px solid var(--border)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 'var(--space-2)',
-            background: 'var(--surface-card)',
-          }}>
-            {imageAttachment?.preview && (
-              <img
-                src={imageAttachment.preview}
-                alt=""
-                style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: 'var(--radius-frame)',
-                  objectFit: 'cover',
-                  border: '1px solid var(--border)',
-                  background: 'var(--surface)',
-                }}
-              />
-            )}
-            <span style={{ color: 'var(--text-1)', display: 'grid', gap: 'var(--space-0-5)', minWidth: 0, flex: 1, fontSize: '0.88rem' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', fontWeight: 500 }}>
-                {isUploadingImage ? <Spinner size={16} color="var(--accent)" /> : <CheckCircle size={18} weight="fill" color="var(--accent)" />}
-                {isUploadingImage ? 'Adding your photo...' : 'Photo ready'}
-              </span>
-              {imageAttachment?.name && (
-                <span style={{ color: 'var(--text-2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {imageAttachment.name}
-                </span>
-              )}
-            </span>
-            <button
-              type="button"
-              className="tutor-icon-button"
-              onClick={() => { setImageB64(null); setImageAttachment(null) }}
-              aria-label="Remove photo"
-              disabled={isUploadingImage}
-            >
-              <X size={18} weight="bold" />
-            </button>
-          </div>
-        )}
-
-        <div style={{
-          padding: 12,
-          borderTop: '1px solid var(--border)',
-          display: 'flex',
-          alignItems: 'flex-end',
-          gap: 'var(--space-2)',
-          background: 'var(--surface)',
-        }}>
-          <input
-            type="file"
-            accept="image/*"
-            capture="environment"
-            ref={fileInputRef}
-            onChange={handleImageSelect}
-            style={{ display: 'none' }}
-          />
-          <button type="button" onClick={() => fileInputRef.current?.click()} className="tutor-icon-button" title="Add a photo">
-            <Camera size={22} weight="duotone" />
-          </button>
-          <textarea
-            value={inputText}
-            onChange={e => setInputText(e.target.value)}
-            onKeyDown={handleKeyDown}
-            rows={1}
-            placeholder={tutorPreparing ? 'Getting your tutor ready...' : 'Ask me anything...'}
-            className="tutor-input"
-          />
-          <button type="button" onClick={handleSend} disabled={!tutorCanSend || isThinking || isUploadingImage || (!inputText.trim() && !imageB64)} className="tutor-send" aria-label="Send message">
-            {isThinking ? <Spinner size={22} color="var(--text-inverse)" /> : <PaperPlaneTilt size={22} weight="bold" />}
-          </button>
-        </div>
-      </section>
-    )
-  }
-
-  function renderSavedChats() {
-    return (
-      <aside className="surface-card tutor-panel" style={{ padding: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 12 }}>
-          <ClockCounterClockwise size={20} weight="duotone" color="var(--accent)" />
-          <div style={{ fontWeight: 500, flex: 1 }}>Your Past Chats</div>
-          {savedChatsLoading && <Spinner size={18} color="var(--accent)" />}
-        </div>
-        <button
-          type="button"
-          className="pill-button primary"
-          onClick={() => startFreshChat(student).catch(err => setUiMessage(err.message || 'A new chat is not ready yet - please try again in a moment.'))}
-          style={{ width: '100%', justifyContent: 'center', marginBottom: 12 }}
-        >
-          <Plus size={18} weight="bold" />
-          <span>Start a New Chat</span>
-        </button>
-        <div style={{ display: 'grid', gap: 'var(--space-2)', overflowY: 'auto', minHeight: 0, paddingRight: 2 }}>
-          {!savedChatsLoading && savedChats.length === 0 && (
-            <div style={{ color: 'var(--text-2)', fontSize: '0.9rem', lineHeight: 1.5, padding: 8 }}>
-              Chats you have had will live here, ready to pick up again.
-            </div>
-          )}
-          {savedChats.map(chat => (
-            <button key={chat.id} type="button" className="saved-chat" onClick={() => openSavedChat(chat)} disabled={!!openingChatId}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <ChatCircleText size={18} weight="duotone" color="var(--accent)" />
-                <span style={{ fontWeight: 500, fontSize: '0.86rem', flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {sessionDateLabel(chat.last_message_at || chat.started_at)}
-                </span>
-                {openingChatId === chat.id ? (
-                  <Spinner size={16} color="var(--accent)" />
-                ) : (
-                  <CaretRight size={16} weight="bold" color="var(--text-2)" />
-                )}
-              </div>
-              <div style={{ color: 'var(--text-2)', fontSize: '0.82rem', lineHeight: 1.45, marginTop: 6 }}>
-                {previewText(chat.preview)}
-              </div>
-            </button>
-          ))}
-        </div>
-      </aside>
-    )
-  }
-
+  const savedChatsPanel = (
+    <SavedChats
+      savedChats={savedChats}
+      savedChatsLoading={savedChatsLoading}
+      openingChatId={openingChatId}
+      student={student}
+      onStartFreshChat={() => startFreshChat(student).catch(err => setUiMessage(err.message || 'A new chat is not ready yet - please try again in a moment.'))}
+      onOpenSavedChat={openSavedChat}
+    />
+  )
   if (mode === 'quiz' && quizData) {
-    const q = quizData.questions[quizIndex]
-    const total = quizData.questions.length
-
     return (
       <div className="tutor-workspace">
-        <style>{css}</style>
-        <section className="surface-card tutor-panel" style={{ padding: 22 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-            <div>
-              <div style={{ fontWeight: 500, fontSize: '1.08rem' }}>Show What You Know</div>
-              {currentTopic && <div style={{ color: 'var(--text-2)', fontSize: '0.86rem' }}>{currentTopic}</div>}
-            </div>
-            <span style={{ color: 'var(--text-2)', fontSize: '0.86rem' }}>{quizIndex + 1} of {total}</span>
-          </div>
-          <div style={{ height: 6, background: 'var(--surface-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-full)', overflow: 'hidden', marginBottom: 24 }}>
-            <div style={{ height: '100%', width: `${((quizIndex + 1) / total) * 100}%`, background: 'var(--accent)' }} />
-          </div>
-          <QuizCard
-            question={q.question}
-            options={q.options}
-            onAnswer={handleQuizAnswer}
-            answered={pendingAnswer !== null}
-            selectedAnswer={pendingAnswer?.answer}
-            correctAnswer={pendingAnswer?.correctAnswer}
-            language={conversationLanguage}
-          />
-        </section>
-        {renderSavedChats()}
+        <QuizPanel
+          quizData={quizData}
+          quizIndex={quizIndex}
+          currentTopic={currentTopic}
+          pendingAnswer={pendingAnswer}
+          conversationLanguage={conversationLanguage}
+          onQuizAnswer={handleQuizAnswer}
+        />
+        {savedChatsPanel}
       </div>
     )
   }
@@ -839,41 +463,52 @@ export default function StudentSession() {
 
     return (
       <div className="tutor-workspace">
-        <style>{css}</style>
-        <section className="surface-card tutor-panel" style={{ padding: 24, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-          <div style={{ fontSize: '3rem', fontWeight: 500, color: 'var(--accent)', marginBottom: 8 }}>
-            {correct} / {total}
-          </div>
-          <p style={{ color: 'var(--text-2)', marginBottom: 24 }}>all done - nice work finishing</p>
-          {levelChanged && (
-            <div style={{ background: 'var(--surface-selected)', color: 'var(--text-1)', border: '1px solid var(--border)', borderRadius: 'var(--radius-frame)', padding: 'var(--space-3) var(--space-5)', marginBottom: 20, fontWeight: 500 }}>
-              You have grown to {quizResult.new_level.charAt(0).toUpperCase() + quizResult.new_level.slice(1)} - well done!
-            </div>
-          )}
-          <div style={{ width: '100%', maxWidth: 420, marginBottom: 24 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-2)', fontSize: '0.86rem', marginBottom: 6 }}>
-              <span>Understanding: {currentTopic || 'this topic'}</span>
-              <span>{Math.round(quizResult.mastery * 100)}%</span>
-            </div>
-            <div style={{ height: 10, background: 'var(--surface-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${quizResult.mastery * 100}%`, background: 'var(--accent)' }} />
-            </div>
-          </div>
-          <p style={{ fontSize: '1.05rem', marginBottom: 28 }}>{encouragement(quizResult.score)}</p>
-          <button type="button" onClick={handleKeepLearning} className="pill-button primary" style={{ minWidth: 180, justifyContent: 'center' }}>
-            Keep Going
-          </button>
-        </section>
-        {renderSavedChats()}
+        <ResultPanel
+          quizResult={quizResult}
+          quizData={quizData}
+          currentTopic={currentTopic}
+          onKeepLearning={handleKeepLearning}
+        />
+        {savedChatsPanel}
       </div>
     )
   }
 
   return (
     <div className="tutor-workspace">
-      <style>{css}</style>
-      {renderChatPanel()}
-      {renderSavedChats()}
+      <ChatPanel
+        currentTopic={currentTopic}
+        topMastery={topMastery}
+        isOnline={isOnline}
+        personaLoading={personaLoading}
+        conversationLanguage={conversationLanguage}
+        languageOptions={languageOptions}
+        isThinking={isThinking}
+        activeToolNotice={activeToolNotice}
+        visibleUiMessage={visibleUiMessage}
+        tutorPreparing={tutorPreparing}
+        messages={messages}
+        imageAttachment={imageAttachment}
+        isUploadingImage={isUploadingImage}
+        imageB64={imageB64}
+        inputText={inputText}
+        tutorCanSend={tutorCanSend}
+        student={student}
+        messagesEndRef={messagesEndRef}
+        fileInputRef={fileInputRef}
+        onShowPersonaPicker={() => setShowPersonaPicker(true)}
+        onConversationLanguageChange={e => {
+          const lang = e.target.value
+          setConversationLanguage(lang)
+          startFreshChat({ ...student, language: lang })
+        }}
+        onClearImage={() => { setImageB64(null); setImageAttachment(null) }}
+        onInputTextChange={e => setInputText(e.target.value)}
+        onSend={handleSend}
+        onKeyDown={handleKeyDown}
+        onImageSelect={handleImageSelect}
+      />
+      {savedChatsPanel}
 
       {showPersonaPicker && (
         <PersonaPickerPopup
