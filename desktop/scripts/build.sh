@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# desktop/scripts/build.sh — build OptiLearn desktop app for Windows and/or Mac
+# desktop/scripts/build.sh — build LearnLocal desktop app for Windows and/or Mac
 #
 # Usage (run from desktop/ directory):
 #   ./scripts/build.sh          — build for current platform
@@ -11,30 +11,30 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DESKTOP_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-OPTILEARN_DIR="$(cd "$DESKTOP_DIR/../optilearn" && pwd)"
+LEARNLOCAL_DIR="$(cd "$DESKTOP_DIR/../learnlocal" && pwd)"
 
 cd "$DESKTOP_DIR"
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "  OptiLearn Desktop Builder"
+echo "  LearnLocal Desktop Builder"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
 
 # ── Step 1: Build the React frontend ─────────────────────────────────────────
 echo "▶ Building frontend..."
-cd "$OPTILEARN_DIR/frontend"
+cd "$LEARNLOCAL_DIR/frontend"
 if [ ! -d node_modules ]; then
     npm install
 fi
 npm run build
-echo "  ✓ Frontend built → optilearn/frontend/dist/"
+echo "  ✓ Frontend built → learnlocal/frontend/dist/"
 cd "$DESKTOP_DIR"
 
 # ── Step 2: Bundle portable Python ────────────────────────────────────────────
 echo ""
 echo "▶ Bundling Python runtime..."
-python3 "$DESKTOP_DIR/scripts/bundle_python.py" "$OPTILEARN_DIR" "$DESKTOP_DIR/python-runtime"
+python3 "$DESKTOP_DIR/scripts/bundle_python.py" "$LEARNLOCAL_DIR" "$DESKTOP_DIR/python-runtime"
 echo "  ✓ Python runtime bundled → desktop/python-runtime/"
 
 # ── Step 3: Install Electron deps ─────────────────────────────────────────────
@@ -46,12 +46,12 @@ echo "  ✓ node_modules ready"
 # ── Step 4: Copy and generate icon assets ─────────────────────────────────────
 echo ""
 echo "▶ Copying icons..."
-if [ -f "$OPTILEARN_DIR/optilearn.ico" ]; then
-    cp "$OPTILEARN_DIR/optilearn.ico" "$DESKTOP_DIR/assets/icon.ico"
+if [ -f "$LEARNLOCAL_DIR/learnlocal.ico" ]; then
+    cp "$LEARNLOCAL_DIR/learnlocal.ico" "$DESKTOP_DIR/assets/icon.ico"
 fi
 
 # Generate PNG using Pillow (already in the venv — no extra dep needed)
-_VENV_PY="$OPTILEARN_DIR/.venv/bin/python3"
+_VENV_PY="$LEARNLOCAL_DIR/.venv/bin/python3"
 _ICO="$DESKTOP_DIR/assets/icon.ico"
 _PNG="$DESKTOP_DIR/assets/icon.png"
 _TRAY="$DESKTOP_DIR/assets/icon-tray.png"

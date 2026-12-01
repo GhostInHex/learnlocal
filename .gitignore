@@ -16,19 +16,19 @@ AGENTS.md
 CLAUDE*.md
 AUTH_SYSTEM.md
 CC_*.md
-OPTILEARN_STATE.md
-OPTILEARN_TECHNICAL.md
+LEARNLOCAL_STATE.md
+LEARNLOCAL_TECHNICAL.md
 agent-prompt.md
 build_state.txt
 **/build_state.txt
 **/C*build_state.txt
 
 # Dev testing scratchpads
-optilearn/TEST.md
-optilearn-logo-*.png
+learnlocal/TEST.md
+learnlocal-logo-*.png
 
 # Runtime data backups
-optilearn/data/*_backup_*.json
+learnlocal/data/*_backup_*.json
 
 # Python caches and virtual environments
 __pycache__/
@@ -45,38 +45,38 @@ env/
 # Node dependencies and frontend builds
 node_modules/
 dist/
-optilearn/frontend/node_modules/
-optilearn/frontend/dist/
+learnlocal/frontend/node_modules/
+learnlocal/frontend/dist/
 
 # Local databases, indexes, uploads, and generated runtime data
-optilearn/data/*.db
-optilearn/data/*.db-*
-optilearn/data/*.sqlite*
-optilearn/data/*.index
-optilearn/data/curriculum.index
-optilearn/data/curriculum_meta.json
-optilearn/data/user_settings.json
-optilearn/data/materials/
-optilearn/data/ssl/
-optilearn/data/voices/
-optilearn/data/webview-profile/
-optilearn/data/whisper-models/
+learnlocal/data/*.db
+learnlocal/data/*.db-*
+learnlocal/data/*.sqlite*
+learnlocal/data/*.index
+learnlocal/data/curriculum.index
+learnlocal/data/curriculum_meta.json
+learnlocal/data/user_settings.json
+learnlocal/data/materials/
+learnlocal/data/ssl/
+learnlocal/data/voices/
+learnlocal/data/webview-profile/
+learnlocal/data/whisper-models/
 
 # Local model weights and downloaded ML assets
-optilearn/models/**/*.gguf
-optilearn/models/**/*.bin
-optilearn/models/**/*.onnx
-optilearn/models/**/*.safetensors
-optilearn/models/**/*.pt
-optilearn/models/**/*.pth
+learnlocal/models/**/*.gguf
+learnlocal/models/**/*.bin
+learnlocal/models/**/*.onnx
+learnlocal/models/**/*.safetensors
+learnlocal/models/**/*.pt
+learnlocal/models/**/*.pth
 
 # Logs and local smoke-test artifacts
 *.log
-optilearn/test*.wav
-optilearn/test*.raw
-optilearn/uvicorn
+learnlocal/test*.wav
+learnlocal/test*.raw
+learnlocal/uvicorn
 uvicorn
-optilearn/uvicorn_check.*.log
+learnlocal/uvicorn_check.*.log
 
 # Accidental pip shell redirection files (e.g. ">=2.6.0" from unquoted install)
 =*

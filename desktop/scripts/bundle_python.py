@@ -1,11 +1,11 @@
 """
-desktop/scripts/bundle_python.py — copy the optilearn .venv into desktop/python-runtime.
+desktop/scripts/bundle_python.py — copy the learnlocal .venv into desktop/python-runtime.
 
 The bundled runtime is what electron-builder includes as extraResources.
 On the end-user machine there is no pip install step — they just double-click.
 
 Usage:
-    python3 desktop/scripts/bundle_python.py <optilearn_dir> <output_dir>
+    python3 desktop/scripts/bundle_python.py <learnlocal_dir> <output_dir>
 
 The script copies the entire .venv/lib and .venv/bin (or .venv/Scripts on Windows)
 and patches the shebang lines + activation scripts so paths resolve correctly
@@ -25,11 +25,11 @@ import subprocess
 from pathlib import Path
 
 
-def copy_venv(optilearn_dir: Path, output_dir: Path) -> None:
-    venv_dir = optilearn_dir / ".venv"
+def copy_venv(learnlocal_dir: Path, output_dir: Path) -> None:
+    venv_dir = learnlocal_dir / ".venv"
     if not venv_dir.exists():
         print(f"  ERROR: .venv not found at {venv_dir}")
-        print("  Run ./scripts/setup.sh in optilearn/ first.")
+        print("  Run ./scripts/setup.sh in learnlocal/ first.")
         sys.exit(1)
 
     if output_dir.exists():
@@ -76,9 +76,9 @@ def copy_venv(optilearn_dir: Path, output_dir: Path) -> None:
 
 if __name__ == "__main__":
     if len(sys.argv) < 3:
-        print("Usage: bundle_python.py <optilearn_dir> <output_dir>")
+        print("Usage: bundle_python.py <learnlocal_dir> <output_dir>")
         sys.exit(1)
 
-    optilearn = Path(sys.argv[1]).resolve()
+    learnlocal = Path(sys.argv[1]).resolve()
     output = Path(sys.argv[2]).resolve()
-    copy_venv(optilearn, output)
+    copy_venv(learnlocal, output)

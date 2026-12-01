@@ -91,7 +91,7 @@ desktop/
     │                     Uses /usr/bin/python3 (system Python) for dmg-builder
     │                     to avoid Homebrew libexpat ABI mismatch.
     ├── bundle_python.py  Copies .venv/bin + .venv/lib into desktop/python-runtime/.
-    └── dev.sh            Dev mode: uses optilearn/.venv directly, no bundling.
+    └── dev.sh            Dev mode: uses learnlocal/.venv directly, no bundling.
 ```
 
 **Setup wizard flow**
@@ -119,7 +119,7 @@ This section answers "where does X live?" for the most common starting points.
 ### Backend
 
 ```
-optilearn/app/
+learnlocal/app/
 ├── main.py               Entry point. App factory, lifespan startup, middleware, router mounts, SPA catch-all.
 │
 ├── api/
@@ -176,7 +176,7 @@ optilearn/app/
 ### Frontend
 
 ```
-optilearn/frontend/src/
+learnlocal/frontend/src/
 ├── App.jsx               Root: QueryClientProvider → AuthProvider → BrowserRouter → NetworkGate → Routes.
 ├── main.jsx              React DOM entry. Mounts App.
 │
@@ -515,7 +515,7 @@ flowchart TD
     C --> D["_ensure_ssl_cert()\nself-signed cert covering all LAN IPs\nskipped if already present"]
     D --> E["db.init_db()\nCREATE TABLE IF NOT EXISTS × 11"]
     E --> F["start_captive_portal(ip)\nDNS :53  needs root/admin"]
-    F --> G["start_mdns(port=8000)\n_optilearn._tcp"]
+    F --> G["start_mdns(port=8000)\n_learnlocal._tcp"]
     G --> H["asyncio.create_task\nwarmup in background\ntutor 120s · translation 60s · embeddings 120s"]
     G --> I["db.purge_expired_sessions()\nstale JWTs"]
     I --> J["asyncio.create_task\n_session_cleanup_loop()\nevery 3600 s"]
@@ -576,7 +576,7 @@ Once a `StreamingResponse` has started, HTTP status codes are no longer availabl
 `USE_LOCAL_OLLAMA=true` in `.env` sets the default. The teacher can toggle between `offline / auto / online` at runtime via `POST /api/settings/network-mode` without restarting the server. The setting persists to `data/user_settings.json`. Read `model_client.load_user_network_settings()` to understand the precedence logic.
 
 **API keys can be updated live**  
-`POST /api/settings/api-keys` writes new values to the active `.env` file and applies them immediately to the `settings` singleton — no server restart needed. In desktop mode the active `.env` is in the OS user data directory (pointed to by `ENV_FILE`); in web mode it is `optilearn/.env`.
+`POST /api/settings/api-keys` writes new values to the active `.env` file and applies them immediately to the `settings` singleton — no server restart needed. In desktop mode the active `.env` is in the OS user data directory (pointed to by `ENV_FILE`); in web mode it is `learnlocal/.env`.
 
 **HTTPS is required for microphone access**  
 Browser `MediaRecorder` API requires a secure context. The server auto-generates a self-signed certificate on first startup (`_ensure_ssl_cert()`) covering all detected LAN IPs. Students must accept the certificate warning once. Voice features do not work over plain HTTP even on the local network.
@@ -602,5 +602,5 @@ Browser `MediaRecorder` API requires a secure context. The server auto-generates
 | Debug a slow response | `GET /api/health` → `scheduler.lanes` — check which lane is saturated |
 | Change the desktop first-launch wizard | `desktop/electron/setup.html` + `desktop/electron/main.js` (IPC handlers) |
 | Change how ENV_FILE is resolved | `app/core/config.py` — `_env_file` at module top |
-| Reset a teacher password or wipe the DB | `optilearn/scripts/reset-admin.sh` |
+| Reset a teacher password or wipe the DB | `learnlocal/scripts/reset-admin.sh` |
 | Update API keys without restarting | `POST /api/settings/api-keys` or `desktop/electron/setup.html` step 1 |

@@ -16,7 +16,7 @@
     "electron-builder": "^25.0.0"
   },
   "build": {
-    "appId": "org.optilearn.app",
+    "appId": "org.learnlocal.app",
     "productName": "LearnLocal",
     "copyright": "Copyright \u00a9 2025 LearnLocal contributors",
     "directories": {
@@ -29,8 +29,8 @@
     ],
     "extraResources": [
       {
-        "from": "../optilearn",
-        "to": "optilearn",
+        "from": "../learnlocal",
+        "to": "learnlocal",
         "filter": [
           "**/*",
           "!**/.venv/**",
