@@ -8,7 +8,7 @@
  */
 export default function LandingScreen() {
   return (
-    <div style={{ position: 'fixed', inset: 0, background: '#0f172a' }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'var(--surface-canvas, #fafafa)' }}>
       <iframe
         title="LearnLocal — Accessible Offline Education"
         src="/landing.html"
