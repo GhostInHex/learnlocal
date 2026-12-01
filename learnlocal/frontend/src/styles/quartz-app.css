@@ -1819,6 +1819,14 @@ table td {
 }
 
 /* Home (auth) */
+.t5-success-icon {
+  color: var(--success);
+}
+
+.t5-accent-icon {
+  color: var(--accent);
+}
+
 .t5-home-loading {
   min-height: 100vh;
   background: var(--bg);
@@ -2032,6 +2040,10 @@ table td {
   background: var(--surface-soft);
   color: var(--text-muted);
   cursor: pointer;
+}
+
+.t5-input-padded {
+  padding-right: 42px;
 }
 
 .t5-username-wrap {
