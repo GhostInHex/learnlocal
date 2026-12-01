@@ -79,6 +79,17 @@ def _resolve_material_text(file_path: str) -> str:
     return "\n".join(c["text"] for c in chunks).strip()
 
 
+def _truncate_source_text(source_text: str) -> str:
+    """Truncate to _TEXT_CAP on a word/sentence boundary, never mid-word."""
+    if len(source_text) <= _TEXT_CAP:
+        return source_text
+    cut = source_text[:_TEXT_CAP]
+    boundary = max(cut.rfind(mark) for mark in (".", "!", "?", "\n", " "))
+    if boundary > 0:
+        cut = cut[: boundary + 1].rstrip()
+    return cut
+
+
 def _build_generate_prompt(
     source: str,
     source_text: str,
@@ -105,12 +116,16 @@ def _build_generate_prompt(
         parts.append(f"Generate the questions about the topic: {topic}")
     elif topic:
         parts.append(f"Topic: {topic}")
+    truncated = False
     if source_text:
         truncated = len(source_text) > _TEXT_CAP
-        preview = source_text[:_TEXT_CAP]
+        preview = _truncate_source_text(source_text)
         parts.append(f"Source text:\n{preview}")
-        if truncated:
-            parts.append("[note: source truncated to first 8000 chars for speed]")
+    if truncated:
+        parts.append(
+            "Note: The source text above may be truncated for length; "
+            "use only what is shown."
+        )
     parts.append(
         "Return ONLY valid JSON with no markdown, no explanation, no code fences.\n\n"
         "Required JSON shape:\n"
@@ -202,6 +217,7 @@ async def _collect_generation(prompt: str) -> str:
         lane="admin",
         feature="teacher.quiz.generate",
         profile="admin_balanced",
+        ollama_options={"num_ctx": 8192, "num_predict": 2048},
     ):
         if token == MODEL_SWITCH_TOKEN:
             tokens = []
@@ -294,13 +310,20 @@ async def generate_teacher_quiz(
     if not valid_questions:
         # Retry once: covers both unparseable JSON and schema-invalid output
         # (e.g. empty questions list) — give the model a chance to fix shape.
+        # Include the source the first prompt used so the model can regenerate.
+        if source_text:
+            repair_context = f"Source text:\n{_truncate_source_text(source_text)}"
+        else:
+            repair_context = f"Topic: {topic}"
         repair_prompt = (
             "Your previous response was not a valid quiz. Fix JSON only. "
-            'Return ONLY valid JSON with this shape: '
+            "Regenerate the quiz from the source below. "
+            "Return ONLY valid JSON with this shape: "
             '{"title": "...", "questions": [{"question": "...", "options": ["...", "..."], "correct_answer": "...", "explanation": "..."}]}. '
             f"Generate exactly {body.num_questions} questions. "
             f"Each question must have exactly {body.options_count} options. "
             "No markdown, no explanation, no code fences, no text outside the JSON object.\n\n"
+            f"{repair_context}\n\n"
             f"Previous output to fix:\n{raw_first[:3000]}"
         )
         try:
