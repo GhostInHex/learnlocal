@@ -11,12 +11,12 @@ export default function QuizCard({
       display: 'block',
       width: '100%',
       minHeight: '52px',
-      padding: '12px 16px',
-      marginBottom: '10px',
-      border: '2px solid var(--color-border)',
-      borderRadius: 'var(--radius-md)',
-      background: 'var(--color-surface-2)',
-      color: 'var(--color-text)',
+      padding: 'var(--space-3) var(--space-4)',
+      marginBottom: 'var(--space-2)',
+      border: '1px solid var(--border-strong)',
+      borderRadius: 'var(--radius-soft)',
+      background: 'var(--surface-card)',
+      color: 'var(--text-1)',
       fontSize: '1rem',
       textAlign: 'left',
       cursor: answered ? 'default' : 'pointer',
@@ -27,18 +27,18 @@ export default function QuizCard({
       return { ...base, background: 'var(--hue-5-wash)', borderColor: 'var(--hue-5-line)', color: 'var(--hue-5-label)' }
     }
     if (opt === selectedAnswer && opt !== correctAnswer) {
-      return { ...base, background: 'var(--hue-3-wash)', borderColor: 'var(--color-primary)', color: 'var(--color-text)' }
+      return { ...base, background: 'var(--hue-3-wash)', borderColor: 'var(--button-primary)', color: 'var(--text-1)' }
     }
     return { ...base, opacity: 0.5 }
   }
 
   return (
-    <div style={{ padding: '0 4px' }}>
+    <div style={{ padding: '0 var(--space-1)' }}>
       <p style={{
         fontSize: '1.1rem',
-        fontWeight: 600,
-        color: 'var(--color-text)',
-        marginBottom: '20px',
+        fontWeight: 500,
+        color: 'var(--text-1)',
+        marginBottom: 'var(--space-5)',
         lineHeight: 1.5,
       }}>
         {question}

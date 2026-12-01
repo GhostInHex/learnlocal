@@ -28,16 +28,16 @@ import Spinner from '../components/Spinner'
 // -- Section --
 const C = {
   primary: 'var(--accent)',
-  primaryLight: 'var(--accent-soft)',
+  primaryLight: 'var(--surface-selected)',
   surface: 'var(--surface)',
-  surfaceAlt: 'var(--surface-soft)',
+  surfaceAlt: 'var(--surface-card)',
   border: 'var(--border)',
-  textPrimary: 'var(--text)',
-  textSecondary: 'var(--text-muted)',
+  textPrimary: 'var(--text-1)',
+  textSecondary: 'var(--text-2)',
   accentGreen: 'var(--success)',
-  hover: 'var(--bg-soft)',
+  hover: 'var(--surface-card)',
   danger: 'var(--accent)',
-  warningSurface: 'var(--accent-soft)',
+  warningSurface: 'var(--surface-selected)',
 }
 // -- Section --
 function cleanMarkdownText(text) {
@@ -68,9 +68,9 @@ function renderMarkdown(text, opts = {}) {
 
 function SkeletonLines() {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '16px 0' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', padding: 'var(--space-4) 0' }}>
       {['100%', '85%', '95%', '60%'].map((w, i) => (
-        <div key={i} style={{ height: i % 2 === 0 ? 16 : 12, width: w, background: C.border, borderRadius: 4, animation: 'pulse 1.5s ease-in-out infinite alternate' }} />
+        <div key={i} style={{ height: i % 2 === 0 ? 16 : 12, width: w, background: C.border, borderRadius: 'var(--radius-inner)', animation: 'pulse 1.5s ease-in-out infinite alternate' }} />
       ))}
       <style>{`@keyframes pulse{from{opacity:.4}to{opacity:1}} @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}} @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}`}</style>
     </div>
@@ -278,7 +278,7 @@ export default function TranslateLearn() {
 
   function panelContainerStyle(panel) {
     const area = gridAreaFor(panel)
-    const base = { borderRadius: 12, overflow: 'hidden', position: 'relative', transition: 'all 0.4s cubic-bezier(0.4,0,0.2,1)', gridArea: area, minHeight: 0, minWidth: 0 }
+    const base = { borderRadius: 'var(--radius-frame)', overflow: 'hidden', position: 'relative', transition: 'all 0.4s cubic-bezier(0.4,0,0.2,1)', gridArea: area, minHeight: 0, minWidth: 0 }
     return area === 'main'
       ? { ...base, background: C.surface, boxShadow: '0 1px 3px var(--elev-overlay)', display: 'flex', flexDirection: 'column' }
       : { ...base, background: C.surfaceAlt, border: `1px solid ${C.border}`, cursor: 'pointer' }
@@ -635,7 +635,7 @@ export default function TranslateLearn() {
         onClick={e => { e.stopPropagation(); speakText(text, language, panelName) }}
         disabled={!text || text.trim().length === 0}
         title={isPlaying ? 'Stop reading' : 'Listen to this'}
-        style={{ background: 'transparent', border: 'none', cursor: text ? 'pointer' : 'default', color: isPlaying ? C.primary : C.textSecondary, padding: 4, borderRadius: 6, display: 'flex', alignItems: 'center', opacity: text ? 1 : 0.4, flexShrink: 0 }}>
+        style={{ background: 'transparent', border: 'none', cursor: text ? 'pointer' : 'default', color: isPlaying ? C.primary : C.textSecondary, padding: 4, borderRadius: 'var(--radius-soft)', display: 'flex', alignItems: 'center', opacity: text ? 1 : 0.4, flexShrink: 0 }}>
         {isPlaying ? <StopCircle size={size} /> : <Volume2 size={size} />}
       </button>
     )
@@ -689,9 +689,9 @@ export default function TranslateLearn() {
 
     if (isSmall) return (
       <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-        <div style={{ padding: '7px 10px', display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, borderBottom: `1px solid ${C.border}` }}>
+        <div style={{ padding: 'var(--space-2) var(--space-2)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0, borderBottom: `1px solid ${C.border}` }}>
           <FileText size={13} color={C.primary} />
-          <span style={{ fontSize: 11, fontWeight: 600, color: C.textPrimary, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span style={{ fontSize: 11, fontWeight: 500, color: C.textPrimary, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {material ? (material.type === 'text' ? 'Typed text' : 'Your file') : 'Nothing added yet'}
           </span>
           {(appState === 'uploading' || appState === 'translating') && <Spinner size={12} color={C.primary} />}
@@ -720,29 +720,29 @@ export default function TranslateLearn() {
 
     return (
       <div style={{ padding: 24, display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 20, flexWrap: 'wrap' }}>
           <BookOpen size={22} color={C.primary} />
           <Globe size={18} color={C.primary} />
-          <span style={{ fontSize: 17, fontWeight: 700, color: C.textPrimary }}>Read in Your Language</span>
+          <span style={{ fontSize: 17, fontWeight: 500, color: C.textPrimary }}>Read in Your Language</span>
           {material && <TTSButton panelName="upload" text={pasteText || material?.preview || ''} language={sourceReadLanguage} />}
-          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             {pasteMode && (
               <button onClick={() => setPasteMode(false)}
-                style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 10px', borderRadius: 8, border: `1px solid ${C.border}`, background: C.surface, color: C.textSecondary, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', padding: 'var(--space-1) var(--space-2)', borderRadius: 'var(--radius-soft)', border: `1px solid ${C.border}`, background: C.surface, color: C.textSecondary, cursor: 'pointer', fontSize: 12, fontWeight: 500 }}>
                 <ChevronLeft size={14} /> Use a file instead
               </button>
             )}
             {(material || pasteMode || appState !== 'idle') && (
               <button onClick={handleReset} title="Start fresh"
-                style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 10px', borderRadius: 8, border: `1px solid ${C.border}`, background: C.surface, color: C.textSecondary, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', padding: 'var(--space-1) var(--space-2)', borderRadius: 'var(--radius-soft)', border: `1px solid ${C.border}`, background: C.surface, color: C.textSecondary, cursor: 'pointer', fontSize: 12, fontWeight: 500 }}>
                 <RotateCcw size={14} /> Start fresh
               </button>
             )}
           {e4bAvailable && (
-            <div style={{ display: 'flex', background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 20, padding: 3, gap: 2 }}>
+            <div style={{ display: 'flex', background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 'var(--radius-frame)', padding: 'var(--space-1)', gap: 'var(--space-0-5)' }}>
               {[{ key: 'fast', label: 'Quick', icon: <Zap size={12} /> }, { key: 'deep', label: 'Thoughtful', icon: <Sparkles size={12} /> }].map(({ key, label, icon }) => (
                 <button key={key} onClick={() => setModelPreference(key)}
-                  style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 12px', borderRadius: 16, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, background: modelPreference === key ? C.primary : 'transparent', color: modelPreference === key ? 'var(--text-inverse)' : C.textSecondary, transition: 'all 0.15s' }}>
+                  style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', padding: 'var(--space-1) var(--space-3)', borderRadius: 'var(--radius-frame)', border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 500, background: modelPreference === key ? C.primary : 'transparent', color: modelPreference === key ? 'var(--text-inverse)' : C.textSecondary, transition: 'all 0.15s' }}>
                   {icon}{label}
                 </button>
               ))}
@@ -751,7 +751,7 @@ export default function TranslateLearn() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 16, flexWrap: 'wrap' }}>
           <div style={{ flex: 1, minWidth: 140 }}>
             <label style={{ fontSize: 12, color: C.textSecondary, display: 'block', marginBottom: 4 }}>This material is in:</label>
             <LanguageSelect
@@ -760,7 +760,7 @@ export default function TranslateLearn() {
               onChange={e => setSourceLanguage(e.target.value)}
               disabled={!!material}
               includeAutoDetect
-              style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: `1px solid ${C.border}`, background: C.surface, color: C.textPrimary, fontSize: 14, cursor: material ? 'default' : 'pointer', opacity: material ? 0.6 : 1 }}
+              style={{ width: '100%', padding: 'var(--space-2) var(--space-2)', borderRadius: 'var(--radius-soft)', border: `1px solid ${C.border}`, background: C.surface, color: C.textPrimary, fontSize: 14, cursor: material ? 'default' : 'pointer', opacity: material ? 0.6 : 1 }}
             />
           </div>
           <div style={{ flex: 1, minWidth: 140 }}>
@@ -769,13 +769,13 @@ export default function TranslateLearn() {
               languages={languages}
               value={targetLanguage}
               onChange={e => setTargetLanguage(e.target.value)}
-              style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: `1px solid ${C.border}`, background: C.surface, color: C.textPrimary, fontSize: 14, cursor: 'pointer' }}
+              style={{ width: '100%', padding: 'var(--space-2) var(--space-2)', borderRadius: 'var(--radius-soft)', border: `1px solid ${C.border}`, background: C.surface, color: C.textPrimary, fontSize: 14, cursor: 'pointer' }}
             />
           </div>
         </div>
 
         {error && (
-          <div style={{ display: 'flex', gap: 8, background: C.warningSurface, border: `1px solid ${C.border}`, borderRadius: 8, padding: '10px 14px', marginBottom: 14, fontSize: 13, color: C.textPrimary, alignItems: 'flex-start' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-2)', background: C.warningSurface, border: `1px solid ${C.border}`, borderRadius: 'var(--radius-soft)', padding: 'var(--space-2) var(--space-4)', marginBottom: 14, fontSize: 13, color: C.textPrimary, alignItems: 'flex-start' }}>
             <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
             <span>{error}</span>
           </div>
@@ -783,12 +783,12 @@ export default function TranslateLearn() {
 
         {!pasteMode ? (
           fileObjectURL && fileType === 'pdf' ? (
-            <iframe src={fileObjectURL} width="100%" height="100%" style={{ border: 'none', borderRadius: 8, minHeight: 400, flex: 1, marginBottom: 14, display: 'block' }} title="Your document" />
+            <iframe src={fileObjectURL} width="100%" height="100%" style={{ border: 'none', borderRadius: 'var(--radius-soft)', minHeight: 400, flex: 1, marginBottom: 14, display: 'block' }} title="Your document" />
           ) : fileObjectURL && fileType === 'image' ? (
-            <img src={fileObjectURL} alt="Your material" style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 8, maxHeight: 600, flex: 1, marginBottom: 14, display: 'block' }} />
+            <img src={fileObjectURL} alt="Your material" style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 'var(--radius-soft)', maxHeight: 600, flex: 1, marginBottom: 14, display: 'block' }} />
           ) : (
           <div onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}
-            style={{ flex: 1, border: `2px ${isDragging ? 'solid' : 'dashed'} ${isDragging ? C.primary : C.border}`, background: isDragging ? C.primaryLight : C.surfaceAlt, borderRadius: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, transition: 'all 0.15s', marginBottom: 14, minHeight: 140 }}>
+            style={{ flex: 1, border: `1px ${isDragging ? 'solid' : 'dashed'} ${isDragging ? C.primary : C.border}`, background: isDragging ? C.primaryLight : C.surfaceAlt, borderRadius: 'var(--radius-frame)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-3)', transition: 'all 0.15s', marginBottom: 14, minHeight: 140 }}>
             {appState === 'uploading' || appState === 'translating' ? (
               <>
                 <Spinner size={36} color={C.primary} />
@@ -804,7 +804,7 @@ export default function TranslateLearn() {
               <>
                 <Upload size={36} color={C.textSecondary} />
                 <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontWeight: 600, color: C.textPrimary, fontSize: 15 }}>Drop a PDF or photo here, or paste some text</div>
+                  <div style={{ fontWeight: 500, color: C.textPrimary, fontSize: 15 }}>Drop a PDF or photo here, or paste some text</div>
                   <div style={{ color: C.textSecondary, fontSize: 13, marginTop: 4 }}>PDF, JPG and PNG files all work</div>
                 </div>
               </>
@@ -814,16 +814,16 @@ export default function TranslateLearn() {
         ) : (
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', marginBottom: 14 }}>
             <textarea value={pasteText} onChange={e => setPasteText(e.target.value)} placeholder="Paste or type the words you want to understand here"
-              style={{ flex: 1, resize: 'none', border: `1px solid ${C.border}`, borderRadius: 12, padding: 14, fontSize: 14, color: C.textPrimary, background: C.surfaceAlt, lineHeight: 1.6, minHeight: 120, boxSizing: 'border-box' }} />
+              style={{ flex: 1, resize: 'none', border: `1px solid ${C.border}`, borderRadius: 'var(--radius-frame)', padding: 14, fontSize: 14, color: C.textPrimary, background: C.surfaceAlt, lineHeight: 1.6, minHeight: 120, boxSizing: 'border-box' }} />
             <div style={{ textAlign: 'right', fontSize: 11, color: C.textSecondary, marginTop: 4 }}>{pasteText.length} characters</div>
             {pasteText.trim().length > 0 && (
-              <button onClick={() => { setFileType('text'); handleUpload(null) }} style={{ width: '100%', height: 44, borderRadius: 8, background: C.primary, color: 'var(--text-inverse)', border: 'none', fontWeight: 600, fontSize: 15, cursor: 'pointer', marginTop: 8 }}>Translate for Me</button>
+              <button onClick={() => { setFileType('text'); handleUpload(null) }} style={{ width: '100%', height: 44, borderRadius: 'var(--radius-soft)', background: C.primary, color: 'var(--text-inverse)', border: 'none', fontWeight: 500, fontSize: 15, cursor: 'pointer', marginTop: 8 }}>Translate for Me</button>
             )}
           </div>
         )}
 
         {(sourceLanguage !== 'auto' || detectedSourceLanguage) && !error && (
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 20, padding: '4px 12px', fontSize: 13, marginBottom: 12, color: C.textPrimary }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 'var(--radius-frame)', padding: 'var(--space-1) var(--space-3)', fontSize: 13, marginBottom: 12, color: C.textPrimary }}>
             <CheckCircle2 size={14} color={C.accentGreen} />
             {sourceLanguage !== 'auto'
               ? `Written in: ${langName(sourceLanguage)}`
@@ -832,20 +832,20 @@ export default function TranslateLearn() {
         )}
 
         {!material && !pasteMode && (sessionsLoading || pastSessions.length > 0) && (
-          <div style={{ flexShrink: 0, marginBottom: 12, border: `1px solid ${C.border}`, borderRadius: 10, background: C.surface, overflow: 'hidden' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '8px 10px', borderBottom: `1px solid ${C.border}` }}>
+          <div style={{ flexShrink: 0, marginBottom: 12, border: `1px solid ${C.border}`, borderRadius: 'var(--radius-frame)', background: C.surface, overflow: 'hidden' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', padding: 'var(--space-2) var(--space-2)', borderBottom: `1px solid ${C.border}` }}>
               <Clock3 size={14} color={C.primary} />
-              <span style={{ fontSize: 13, fontWeight: 700, color: C.textPrimary, flex: 1 }}>Your recent lessons</span>
+              <span style={{ fontSize: 13, fontWeight: 500, color: C.textPrimary, flex: 1 }}>Your recent lessons</span>
               {sessionsLoading && <Spinner size={13} color={C.primary} />}
             </div>
-            <div style={{ maxHeight: 132, overflowY: 'auto', padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ maxHeight: 132, overflowY: 'auto', padding: 8, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               {pastSessions.slice(0, 6).map(session => {
                 const loadingThis = openingSession === session.material_id
                 return (
                   <button key={session.material_id} onClick={() => openSavedSession(session)} disabled={!!openingSession}
-                    style={{ textAlign: 'left', border: `1px solid ${C.border}`, background: C.surfaceAlt, borderRadius: 8, padding: '8px 10px', cursor: openingSession ? 'default' : 'pointer', color: C.textPrimary, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 8, alignItems: 'center' }}>
+                    style={{ textAlign: 'left', border: `1px solid ${C.border}`, background: C.surfaceAlt, borderRadius: 'var(--radius-soft)', padding: 'var(--space-2) var(--space-2)', cursor: openingSession ? 'default' : 'pointer', color: C.textPrimary, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 'var(--space-2)', alignItems: 'center' }}>
                     <span style={{ minWidth: 0 }}>
-                      <span style={{ display: 'block', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <span style={{ display: 'block', fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {sessionDateLabel(session.updated_at || session.created_at)} - {langName(session.target_language || targetLanguage)}
                       </span>
                       <span style={{ display: 'block', fontSize: 12, color: C.textSecondary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
@@ -861,13 +861,13 @@ export default function TranslateLearn() {
         )}
 
         {!pasteMode ? (
-          <div style={{ display: 'flex', gap: 10 }}>
+          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
             <button onClick={() => fileInputRef.current?.click()} disabled={appState === 'uploading' || appState === 'translating'}
-              style={{ flex: 1, padding: '10px 0', borderRadius: 8, border: `1px solid ${C.border}`, background: C.surface, color: C.textPrimary, fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>
+              style={{ flex: 1, padding: 'var(--space-2) 0', borderRadius: 'var(--radius-soft)', border: `1px solid ${C.border}`, background: C.surface, color: C.textPrimary, fontWeight: 500, fontSize: 14, cursor: 'pointer' }}>
               Choose a File
             </button>
             <button onClick={() => setPasteMode(true)}
-              style={{ flex: 1, padding: '10px 0', borderRadius: 8, border: `1px solid ${C.border}`, background: C.surface, color: C.textPrimary, fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>
+              style={{ flex: 1, padding: 'var(--space-2) 0', borderRadius: 'var(--radius-soft)', border: `1px solid ${C.border}`, background: C.surface, color: C.textPrimary, fontWeight: 500, fontSize: 14, cursor: 'pointer' }}>
               Type or Paste Text
             </button>
           </div>
@@ -882,10 +882,10 @@ export default function TranslateLearn() {
 
     if (isSmall) return (
       <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-        <div style={{ padding: '7px 10px', display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, borderBottom: `1px solid ${C.border}` }}>
+        <div style={{ padding: 'var(--space-2) var(--space-2)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0, borderBottom: `1px solid ${C.border}` }}>
           <Languages size={13} color={C.primary} />
-          <span style={{ fontSize: 11, fontWeight: 600, color: C.textPrimary, flex: 1 }}>In Your Language</span>
-          {pageCount > 1 && <span style={{ fontSize: 10, background: C.primaryLight, color: C.primary, borderRadius: 10, padding: '1px 5px' }}>{currentPage}/{pageCount}</span>}
+          <span style={{ fontSize: 11, fontWeight: 500, color: C.textPrimary, flex: 1 }}>In Your Language</span>
+          {pageCount > 1 && <span style={{ fontSize: 10, background: C.primaryLight, color: C.primary, borderRadius: 'var(--radius-frame)', padding: 'var(--space-1) var(--space-1)' }}>{currentPage}/{pageCount}</span>}
           {appState === 'translating' && <Spinner size={12} color={C.primary} />}
           <TTSButton panelName="translate" text={translatedText} language={targetLanguage} small />
           {translatedText && <button onClick={e => { e.stopPropagation(); downloadTranslation() }} disabled={isDownloadingPdf} title={isDownloadingPdf ? 'Getting your PDF ready' : 'Save as PDF'} style={{ background: 'transparent', border: 'none', cursor: isDownloadingPdf ? 'default' : 'pointer', color: isDownloadingPdf ? C.primary : C.textSecondary, padding: 4, display: 'flex', alignItems: 'center', flexShrink: 0, opacity: isDownloadingPdf ? 0.8 : 1 }}>{isDownloadingPdf ? <Spinner size={14} color={C.primary} /> : <Download size={14} />}</button>}
@@ -907,28 +907,28 @@ export default function TranslateLearn() {
 
     return (
       <div style={{ padding: 24, display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 12, flexShrink: 0 }}>
           <Languages size={18} color={C.primary} />
           <span style={{ fontSize: 14, color: C.textSecondary }}>{detectedSourceLanguage ? langName(detectedSourceLanguage) : 'Starting language'}</span>
           <ArrowRight size={14} color={C.textSecondary} />
-          <span style={{ fontSize: 14, fontWeight: 600, color: C.textPrimary }}>{langName(targetLanguage)}</span>
+          <span style={{ fontSize: 14, fontWeight: 500, color: C.textPrimary }}>{langName(targetLanguage)}</span>
           {appState === 'translating' && <Spinner size={15} color={C.primary} />}
           <TTSButton panelName="translate" text={translatedText} language={targetLanguage} />
           {translatedText && (
             <button onClick={downloadTranslation} disabled={isDownloadingPdf} title={isDownloadingPdf ? 'Getting your PDF ready' : 'Save as PDF'}
-              style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'transparent', border: `1px solid ${C.border}`, borderRadius: 8, padding: '4px 10px', fontSize: 13, color: isDownloadingPdf ? C.primary : C.textSecondary, cursor: isDownloadingPdf ? 'default' : 'pointer', opacity: isDownloadingPdf ? 0.8 : 1 }}>
+              style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', background: 'transparent', border: `1px solid ${C.border}`, borderRadius: 'var(--radius-soft)', padding: 'var(--space-1) var(--space-2)', fontSize: 13, color: isDownloadingPdf ? C.primary : C.textSecondary, cursor: isDownloadingPdf ? 'default' : 'pointer', opacity: isDownloadingPdf ? 0.8 : 1 }}>
               {isDownloadingPdf ? <Spinner size={14} color={C.primary} /> : <Download size={14} />} {isDownloadingPdf ? 'Working…' : 'Save PDF'}
             </button>
           )}
         </div>
 
         {pageCount > 1 && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 12, flexShrink: 0 }}>
             <button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}
-              style={{ background: 'none', border: `1px solid ${C.border}`, borderRadius: 6, padding: '4px 8px', cursor: 'pointer' }}><ChevronLeft size={14} /></button>
+              style={{ background: 'none', border: `1px solid ${C.border}`, borderRadius: 'var(--radius-soft)', padding: 'var(--space-1) var(--space-2)', cursor: 'pointer' }}><ChevronLeft size={14} /></button>
             <span style={{ fontSize: 13, color: C.textSecondary }}>Page {currentPage} of {pageCount}</span>
             <button onClick={() => setCurrentPage(p => Math.min(pageCount, p + 1))} disabled={currentPage === pageCount}
-              style={{ background: 'none', border: `1px solid ${C.border}`, borderRadius: 6, padding: '4px 8px', cursor: 'pointer' }}><ChevronRight size={14} /></button>
+              style={{ background: 'none', border: `1px solid ${C.border}`, borderRadius: 'var(--radius-soft)', padding: 'var(--space-1) var(--space-2)', cursor: 'pointer' }}><ChevronRight size={14} /></button>
           </div>
         )}
 
@@ -940,7 +940,7 @@ export default function TranslateLearn() {
           ) : translatedText ? (
             <div style={{ fontSize: 15, color: C.textPrimary }}>
               <FormattedText text={translatedText} fontSize={15} headingSize={18} color={C.textPrimary} />
-              {appState === 'translating' && <span style={{ borderRight: '2px solid currentColor', animation: 'blink 1s step-end infinite', marginLeft: 2 }}>&nbsp;</span>}
+              {appState === 'translating' && <span style={{ borderRight: '1px solid currentColor', animation: 'blink 1s step-end infinite', marginLeft: 2 }}>&nbsp;</span>}
             </div>
           ) : (
             <div style={{ color: C.textSecondary, fontSize: 14, textAlign: 'center', marginTop: 40 }}>
@@ -951,7 +951,7 @@ export default function TranslateLearn() {
 
         {tooltipPos && highlightedText && (
           <div onClick={() => { setTooltipPos(null); handleAsk(`Explain: "${highlightedText}"`, highlightedText) }}
-            style={{ position: 'fixed', top: tooltipPos.top, left: tooltipPos.left, background: C.primary, color: 'var(--text-inverse)', padding: '6px 12px', borderRadius: 8, fontSize: 13, cursor: 'pointer', zIndex: 9999, display: 'flex', alignItems: 'center', gap: 6, boxShadow: '0 2px 8px var(--elev-overlay)' }}>
+            style={{ position: 'fixed', top: tooltipPos.top, left: tooltipPos.left, background: C.primary, color: 'var(--text-inverse)', padding: 'var(--space-2) var(--space-3)', borderRadius: 'var(--radius-soft)', fontSize: 13, cursor: 'pointer', zIndex: 9999, display: 'flex', alignItems: 'center', gap: 'var(--space-2)', boxShadow: '0 2px 8px var(--elev-overlay)' }}>
             <Zap size={13} /> Explain This to Me
           </div>
         )}
@@ -965,9 +965,9 @@ export default function TranslateLearn() {
 
     if (isSmall) return (
       <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-        <div style={{ padding: '7px 10px', display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, borderBottom: `1px solid ${C.border}` }}>
+        <div style={{ padding: 'var(--space-2) var(--space-2)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0, borderBottom: `1px solid ${C.border}` }}>
           <Sparkles size={13} color={C.primary} />
-          <span style={{ fontSize: 11, fontWeight: 600, color: C.textPrimary, flex: 1 }}>Your Tutor</span>
+          <span style={{ fontSize: 11, fontWeight: 500, color: C.textPrimary, flex: 1 }}>Your Tutor</span>
           {anyStreaming && <Spinner size={12} color={C.primary} />}
           <TTSButton panelName="explain" text={[...tutorHistory].reverse().find(e => e.type === 'summary' || e.type === 'answer')?.content || ''} language={targetLanguage} small />
           <Maximize2 size={12} color={C.textSecondary} style={{ flexShrink: 0 }} />
@@ -979,18 +979,18 @@ export default function TranslateLearn() {
               if (entry.type === 'summary') return (
                 <div key={i} style={{ padding: 8, lineHeight: 1.5, WebkitMaskImage: 'linear-gradient(to bottom,black 70%,transparent 100%)', maskImage: 'linear-gradient(to bottom,black 70%,transparent 100%)' }}>
                   {renderMarkdown(entry.content, { fontSize: 12, headingSize: 14 })}
-                  {entry.isStreaming && <span style={{ borderRight: '2px solid currentColor', animation: 'blink 1s step-end infinite' }}>&nbsp;</span>}
+                  {entry.isStreaming && <span style={{ borderRight: '1px solid currentColor', animation: 'blink 1s step-end infinite' }}>&nbsp;</span>}
                 </div>
               )
               if (entry.type === 'question') return (
-                <div key={i} style={{ background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 8, padding: '8px 12px', margin: '4px 8px', fontSize: 12, color: C.textPrimary, fontWeight: 500 }}>
+                <div key={i} style={{ background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 'var(--radius-soft)', padding: 'var(--space-2) var(--space-3)', margin: 'var(--space-1) var(--space-2)', fontSize: 12, color: C.textPrimary, fontWeight: 500 }}>
                   {entry.content}
                 </div>
               )
               if (entry.type === 'answer') return (
-                <div key={i} style={{ background: C.surfaceAlt, borderRadius: 8, padding: '8px 12px', margin: '4px 8px', lineHeight: 1.5 }}>
+                <div key={i} style={{ background: C.surfaceAlt, borderRadius: 'var(--radius-soft)', padding: 'var(--space-2) var(--space-3)', margin: 'var(--space-1) var(--space-2)', lineHeight: 1.5 }}>
                   {renderMarkdown(entry.content, { fontSize: 12, headingSize: 14 })}
-                  {entry.isStreaming && <span style={{ borderRight: '2px solid currentColor', animation: 'blink 1s step-end infinite' }}>&nbsp;</span>}
+                  {entry.isStreaming && <span style={{ borderRight: '1px solid currentColor', animation: 'blink 1s step-end infinite' }}>&nbsp;</span>}
                 </div>
               )
               return null
@@ -1003,7 +1003,7 @@ export default function TranslateLearn() {
         )}
 
         <div onClick={e => e.stopPropagation()}
-          style={{ margin: 8, height: 36, borderRadius: 18, border: `1px solid ${C.border}`, background: C.surface, display: 'flex', alignItems: 'center', padding: '0 10px', gap: 6, flexShrink: 0 }}>
+          style={{ margin: 8, height: 36, borderRadius: 'var(--radius-frame)', border: `1px solid ${C.border}`, background: C.surface, display: 'flex', alignItems: 'center', padding: '0 var(--space-2)', gap: 'var(--space-2)', flexShrink: 0 }}>
           <Search size={12} color={C.textSecondary} />
           <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
             onKeyDown={e => { e.stopPropagation(); if (e.key === 'Enter' && searchQuery.trim()) { setMainPanel('explain'); handleAsk(searchQuery, null) } }}
@@ -1020,9 +1020,9 @@ export default function TranslateLearn() {
 // -- Section --
     return (
       <div style={{ padding: 24, display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 16, flexShrink: 0 }}>
           <Sparkles size={18} color={C.primary} />
-          <span style={{ fontSize: 17, fontWeight: 700, color: C.textPrimary }}>Your Tutor</span>
+          <span style={{ fontSize: 17, fontWeight: 500, color: C.textPrimary }}>Your Tutor</span>
           <TTSButton panelName="explain" text={[...tutorHistory].reverse().find(e => e.type === 'summary' || e.type === 'answer')?.content || ''} language={targetLanguage} />
           {hasQuestions && (
             <button onClick={() => {
@@ -1048,18 +1048,18 @@ export default function TranslateLearn() {
               if (entry.type === 'summary') return (
                 <div key={i} style={{ padding: 16 }}>
                   {isStreaming && !entry.content ? <SkeletonLines /> : renderMarkdown(entry.content)}
-                  {entry.isStreaming && entry.content && <span style={{ borderRight: `2px solid ${C.primary}`, animation: 'blink 1s step-end infinite' }}>&nbsp;</span>}
+                  {entry.isStreaming && entry.content && <span style={{ borderRight: `1px solid ${C.primary}`, animation: 'blink 1s step-end infinite' }}>&nbsp;</span>}
                 </div>
               )
               if (entry.type === 'question') return (
-                <div key={i} style={{ background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 10, padding: '12px 16px', fontSize: 14, color: C.textPrimary, fontWeight: 500, margin: '8px 0' }}>
+                <div key={i} style={{ background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 'var(--radius-frame)', padding: 'var(--space-3) var(--space-4)', fontSize: 14, color: C.textPrimary, fontWeight: 500, margin: 'var(--space-2) 0' }}>
                   {entry.content}
                 </div>
               )
               if (entry.type === 'answer') return (
-                <div key={i} style={{ background: C.surfaceAlt, borderRadius: 10, padding: '12px 16px', fontSize: 14, color: C.textPrimary, lineHeight: 1.7, margin: '8px 0' }}>
+                <div key={i} style={{ background: C.surfaceAlt, borderRadius: 'var(--radius-frame)', padding: 'var(--space-3) var(--space-4)', fontSize: 14, color: C.textPrimary, lineHeight: 1.7, margin: 'var(--space-2) 0' }}>
                   {entry.isStreaming && !entry.content ? <SkeletonLines /> : renderMarkdown(entry.content)}
-                  {entry.isStreaming && entry.content && <span style={{ borderRight: `2px solid ${C.primary}`, animation: 'blink 1s step-end infinite' }}>&nbsp;</span>}
+                  {entry.isStreaming && entry.content && <span style={{ borderRight: `1px solid ${C.primary}`, animation: 'blink 1s step-end infinite' }}>&nbsp;</span>}
                 </div>
               )
               return null
@@ -1068,10 +1068,10 @@ export default function TranslateLearn() {
         </div>
 
         {!isStreaming && suggestedQs.length > 0 && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12, flexShrink: 0 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginBottom: 12, flexShrink: 0 }}>
             {suggestedQs.map((q, i) => (
               <button key={i} onClick={() => handleAsk(q, null)}
-                style={{ border: `1px solid ${C.border}`, borderRadius: 20, padding: '6px 14px', fontSize: 13, cursor: 'pointer', background: C.surface, color: C.textPrimary }}
+                style={{ border: `1px solid ${C.border}`, borderRadius: 'var(--radius-frame)', padding: 'var(--space-2) var(--space-4)', fontSize: 13, cursor: 'pointer', background: C.surface, color: C.textPrimary }}
                 onMouseEnter={e => e.currentTarget.style.background = C.hover}
                 onMouseLeave={e => e.currentTarget.style.background = C.surface}>
                 {q}
@@ -1080,7 +1080,7 @@ export default function TranslateLearn() {
           </div>
         )}
 
-        <div style={{ height: 52, borderRadius: 26, border: `1px solid ${C.border}`, background: C.surface, boxShadow: '0 1px 3px var(--elev-overlay)', display: 'flex', alignItems: 'center', padding: '0 16px', gap: 10, flexShrink: 0 }}>
+        <div style={{ height: 52, borderRadius: 'var(--radius-full)', border: `1px solid ${C.border}`, background: C.surface, boxShadow: '0 1px 3px var(--elev-overlay)', display: 'flex', alignItems: 'center', padding: '0 var(--space-4)', gap: 'var(--space-2)', flexShrink: 0 }}>
           <Search size={16} color={C.textSecondary} />
           <input ref={searchInputRef} value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') handleAsk(searchQuery, null) }}
@@ -1104,8 +1104,8 @@ export default function TranslateLearn() {
     <div style={{
       position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
       background: pdfToast.ok ? 'var(--hue-5-mark)' : 'var(--fail-mark)',
-      color: 'var(--text-inverse)', borderRadius: 10, padding: '12px 20px',
-      fontSize: 14, fontWeight: 600, zIndex: 9999,
+      color: 'var(--text-inverse)', borderRadius: 'var(--radius-frame)', padding: 'var(--space-3) var(--space-5)',
+      fontSize: 14, fontWeight: 500, zIndex: 9999,
       boxShadow: '0 4px 20px var(--elev-overlay)',
       maxWidth: 'calc(100vw - 32px)', textAlign: 'center',
     }}>
@@ -1115,8 +1115,8 @@ export default function TranslateLearn() {
 
   if (isCompact) {
     return (
-      <div style={{ position: 'relative', display: 'grid', gap: 10, minHeight: 'calc(100dvh - 116px)', background: C.surfaceAlt, borderRadius: 12, padding: 10, boxSizing: 'border-box' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, position: 'sticky', top: 0, zIndex: 5, background: C.surfaceAlt, paddingBottom: 2 }}>
+      <div style={{ position: 'relative', display: 'grid', gap: 'var(--space-2)', minHeight: 'calc(100dvh - 116px)', background: C.surfaceAlt, borderRadius: 'var(--radius-frame)', padding: 10, boxSizing: 'border-box' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 'var(--space-2)', position: 'sticky', top: 0, zIndex: 5, background: C.surfaceAlt, paddingBottom: 2 }}>
           {panelTabs.map(([key, label, Icon]) => (
             <button
               key={key}
@@ -1124,16 +1124,16 @@ export default function TranslateLearn() {
               onClick={() => setMainPanel(key)}
               style={{
                 minHeight: 42,
-                borderRadius: 10,
+                borderRadius: 'var(--radius-frame)',
                 border: `1px solid ${mainPanel === key ? C.primary : C.border}`,
                 background: mainPanel === key ? C.primaryLight : C.surface,
                 color: mainPanel === key ? C.primary : C.textSecondary,
-                fontWeight: 800,
+                fontWeight: 500,
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: 6,
-                padding: '8px 6px',
+                gap: 'var(--space-2)',
+                padding: 'var(--space-2) var(--space-2)',
                 cursor: 'pointer',
                 fontSize: 12,
               }}
@@ -1143,7 +1143,7 @@ export default function TranslateLearn() {
             </button>
           ))}
         </div>
-        <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, minHeight: 'calc(100dvh - 174px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 'var(--radius-frame)', minHeight: 'calc(100dvh - 174px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           {mainPanel === 'upload' && renderUploadPanel()}
           {mainPanel === 'translate' && renderTranslatePanel()}
           {mainPanel === 'explain' && renderExplainPanel()}
@@ -1154,7 +1154,7 @@ export default function TranslateLearn() {
   }
 
   return (
-    <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gridTemplateRows: 'minmax(0, 1fr) minmax(0, 1fr)', gridTemplateAreas: '"topLeft main" "bottomLeft main"', height: '100%', minHeight: 0, overflow: 'hidden', gap: 10, padding: 12, boxSizing: 'border-box', background: C.surfaceAlt }}>
+    <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gridTemplateRows: 'minmax(0, 1fr) minmax(0, 1fr)', gridTemplateAreas: '"topLeft main" "bottomLeft main"', height: '100%', minHeight: 0, overflow: 'hidden', gap: 'var(--space-2)', padding: 12, boxSizing: 'border-box', background: C.surfaceAlt }}>
       {/* Upload panel */}
       <div style={panelContainerStyle('upload')} onClick={gridAreaFor('upload') !== 'main' ? () => setMainPanel('upload') : undefined}>
         {renderUploadPanel()}

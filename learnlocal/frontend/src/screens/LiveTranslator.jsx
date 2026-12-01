@@ -17,14 +17,14 @@ import LanguageSelect from '../components/LanguageSelect'
 
 const C = {
   primary: 'var(--accent)',
-  primaryLight: 'var(--accent-soft)',
+  primaryLight: 'var(--surface-selected)',
   surface: 'var(--surface)',
-  surfaceAlt: 'var(--surface-soft)',
+  surfaceAlt: 'var(--surface-card)',
   border: 'var(--border)',
-  textPrimary: 'var(--text)',
-  textSecondary: 'var(--text-muted)',
+  textPrimary: 'var(--text-1)',
+  textSecondary: 'var(--text-2)',
   danger: 'var(--accent)',
-  dangerLight: 'var(--accent-soft)',
+  dangerLight: 'var(--surface-selected)',
   green: 'var(--success)',
 }
 
@@ -80,7 +80,7 @@ function renderMarkdown(text) {
         <div
           key={i}
           style={{
-            fontSize: 16, fontWeight: 700, paddingBottom: 6,
+            fontSize: 16, fontWeight: 500, paddingBottom: 6,
             borderBottom: `1px solid ${C.border}`, marginTop: 20, marginBottom: 8,
             color: C.textPrimary,
           }}
@@ -90,12 +90,12 @@ function renderMarkdown(text) {
       )
     if (line.startsWith('- ') || line.startsWith('* '))
       return (
-        <div key={i} style={{ display: 'flex', gap: 8, marginLeft: 16, lineHeight: 1.7, color: C.textPrimary, fontSize: 15 }}>
+        <div key={i} style={{ display: 'flex', gap: 'var(--space-2)', marginLeft: 16, lineHeight: 1.7, color: C.textPrimary, fontSize: 15 }}>
           <span>•</span><span>{line.slice(2)}</span>
         </div>
       )
     if (line.trim() === '') return <div key={i} style={{ height: 8 }} />
-    return <p key={i} style={{ fontSize: 15, lineHeight: 1.7, color: C.textPrimary, margin: '3px 0' }}>{line}</p>
+    return <p key={i} style={{ fontSize: 15, lineHeight: 1.7, color: C.textPrimary, margin: 'var(--space-1) 0' }}>{line}</p>
   })
   */
 }
@@ -114,7 +114,7 @@ function cleanChunkOutput(chunk) {
 // ── Pulsing dot indicator ──────────────────────────────────────
 function TypingDots() {
   return (
-    <div style={{ display: 'flex', padding: '8px 0', alignItems: 'center' }}>
+    <div style={{ display: 'flex', padding: 'var(--space-2) 0', alignItems: 'center' }}>
       <Spinner size={18} color={C.primary} />
     </div>
   )
@@ -1312,8 +1312,8 @@ export default function LiveTranslator() {
     gridTemplateColumns: isCompact ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)',
     gridTemplateRows: 'minmax(0, 1fr)',
     alignItems: 'stretch',
-    gap: 10,
-    padding: '10px 10px 0',
+    gap: 'var(--space-2)',
+    padding: 'var(--space-2) var(--space-2) 0',
     minHeight: isCompact ? 'min(68dvh, 620px)' : 0,
     overflow: isCompact ? 'visible' : 'hidden',
   }
@@ -1326,7 +1326,7 @@ export default function LiveTranslator() {
     boxSizing: 'border-box',
     background: C.surface,
     border: `1px solid ${C.border}`,
-    borderRadius: 8,
+    borderRadius: 'var(--radius-soft)',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
@@ -1343,18 +1343,18 @@ export default function LiveTranslator() {
     zIndex: 3,
     display: 'grid',
     gridTemplateColumns: '1fr 1fr',
-    gap: 8,
-    padding: '10px 10px 0',
+    gap: 'var(--space-2)',
+    padding: 'var(--space-2) var(--space-2) 0',
     background: C.surfaceAlt,
   }
   const compactTabButtonStyle = (active) => ({
     minHeight: 42,
-    borderRadius: 12,
+    borderRadius: 'var(--radius-frame)',
     border: `1px solid ${active ? C.primary : C.border}`,
     background: active ? C.primary : C.surface,
     color: active ? 'var(--text-inverse)' : C.textPrimary,
     fontSize: 13,
-    fontWeight: 700,
+    fontWeight: 500,
     cursor: 'pointer',
   })
 
@@ -1384,9 +1384,9 @@ export default function LiveTranslator() {
             {/* LEFT — Your Study Notes */}
             {(!isCompact || liveNotesTab === 'notes') && (
               <div style={panelStyle}>
-                <div style={{ padding: '10px 14px', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                <div style={{ padding: 'var(--space-2) var(--space-4)', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0 }}>
                   <Sparkles size={16} color={C.primary} />
-                  <span style={{ fontSize: 13, fontWeight: 700, color: C.textPrimary, flex: 1 }}>Your Study Notes</span>
+                  <span style={{ fontSize: 13, fontWeight: 500, color: C.textPrimary, flex: 1 }}>Your Study Notes</span>
                   <button
                     onClick={() => downloadLivePdf('notes')}
                     disabled={!liveNotes || isDownloadingLiveNotes}
@@ -1417,9 +1417,9 @@ export default function LiveTranslator() {
             {/* RIGHT — In Your Language */}
             {(!isCompact || liveNotesTab === 'transcript') && (
               <div style={{ ...panelStyle, background: C.surfaceAlt }}>
-                <div style={{ padding: '10px 14px', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                <div style={{ padding: 'var(--space-2) var(--space-4)', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0 }}>
                   <FileText size={16} color={C.textSecondary} />
-                  <span style={{ fontSize: 13, fontWeight: 700, color: C.textPrimary, flex: 1 }}>In Your Language</span>
+                  <span style={{ fontSize: 13, fontWeight: 500, color: C.textPrimary, flex: 1 }}>In Your Language</span>
                   <button
                     onClick={() => tts.speak(liveTranscriptText, joinLang, 'lc-transcript-full')}
                     disabled={!liveTranscriptText}
@@ -1451,7 +1451,7 @@ export default function LiveTranslator() {
                   {/* Original language panel (after class ends) */}
                   {liveSourceChunks.length > 0 && (
                     <div style={{ marginTop: 16, borderTop: `1px solid ${C.border}`, paddingTop: 12 }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: C.textSecondary, marginBottom: 8 }}>
+                      <div style={{ fontSize: 12, fontWeight: 500, color: C.textSecondary, marginBottom: 8 }}>
                         As your teacher said it ({joinedSession.source_language || 'original language'})
                       </div>
                       {liveSourceChunks.map((c, i) => (
@@ -1469,18 +1469,18 @@ export default function LiveTranslator() {
           {/* Bottom bar */}
           <div style={{ minHeight: 56, background: C.surface, borderTop: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', padding: isCompact ? '10px' : '0 20px', gap: isCompact ? 10 : 16, flexShrink: 0, flexWrap: 'wrap' }}>
             <CheckCircle2 size={18} color={C.green} />
-            <span style={{ fontSize: 13, color: C.green, fontWeight: 600 }}>All saved for you</span>
+            <span style={{ fontSize: 13, color: C.green, fontWeight: 500 }}>All saved for you</span>
             <div style={{ flex: 1 }} />
             <button
               onClick={leaveLiveSession}
-              style={{ fontSize: 13, color: C.primary, background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, minHeight: 38, width: isCompact ? '100%' : 'auto', textAlign: isCompact ? 'center' : 'left' }}
+              style={{ fontSize: 13, color: C.primary, background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, minHeight: 38, width: isCompact ? '100%' : 'auto', textAlign: isCompact ? 'center' : 'left' }}
             >
               ← Back to all classes
             </button>
           </div>
 
           {livePdfToast && (
-            <div style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', background: livePdfToast.ok ? 'var(--hue-5-mark)' : 'var(--fail-mark)', color: 'var(--text-inverse)', borderRadius: 10, padding: '12px 24px', fontSize: 14, fontWeight: 600, zIndex: 9999, boxShadow: '0 4px 20px var(--elev-overlay)', whiteSpace: 'normal', maxWidth: 'calc(100vw - 32px)', textAlign: 'center' }}>
+            <div style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', background: livePdfToast.ok ? 'var(--hue-5-mark)' : 'var(--fail-mark)', color: 'var(--text-inverse)', borderRadius: 'var(--radius-frame)', padding: 'var(--space-3) var(--space-6)', fontSize: 14, fontWeight: 500, zIndex: 9999, boxShadow: '0 4px 20px var(--elev-overlay)', whiteSpace: 'normal', maxWidth: 'calc(100vw - 32px)', textAlign: 'center' }}>
               {livePdfToast.msg}
             </div>
           )}
@@ -1490,15 +1490,15 @@ export default function LiveTranslator() {
 
     // ── ACTIVE / PAUSED: live translation view ───────────────────
     return (
-      <div style={{ maxWidth: 700, margin: '0 auto', padding: '16px' }}>
+      <div style={{ maxWidth: 700, margin: '0 auto', padding: 'var(--space-4)' }}>
         <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
 
         {/* Session header */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1 }}>
-            <span style={{ width: 10, height: 10, borderRadius: '50%', background: statusColor, flexShrink: 0 }} />
-            <span style={{ fontWeight: 700, fontSize: '1rem', color: C.textPrimary }}>{joinedSession.title || 'Live Class Together'}</span>
-            <span style={{ fontSize: '0.78rem', color: statusColor, background: `${statusColor}20`, borderRadius: 6, padding: '2px 8px', fontWeight: 700 }}>{statusLabel}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 16, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flex: 1 }}>
+            <span style={{ width: 10, height: 10, borderRadius: 'var(--radius-full)', background: statusColor, flexShrink: 0 }} />
+            <span style={{ fontWeight: 500, fontSize: '1rem', color: C.textPrimary }}>{joinedSession.title || 'Live Class Together'}</span>
+            <span style={{ fontSize: '0.78rem', color: statusColor, background: `${statusColor}20`, borderRadius: 'var(--radius-soft)', padding: 'var(--space-0-5) var(--space-2)', fontWeight: 500 }}>{statusLabel}</span>
           </div>
           {joinedSession.teacher_display_name && (
             <span style={{ fontSize: '0.82rem', color: C.textSecondary }}>{joinedSession.teacher_display_name}</span>
@@ -1507,37 +1507,37 @@ export default function LiveTranslator() {
             type="button"
             onClick={handleConfusionPulse}
             disabled={confusionState === 'sending' || confusionState === 'cooldown'}
-            style={{ minHeight: 36, padding: '6px 14px', border: `1px solid ${C.primary}`, borderRadius: 8, background: C.primaryLight, color: C.primary, fontWeight: 700, cursor: confusionState === 'cooldown' ? 'default' : 'pointer', fontSize: '0.85rem', opacity: confusionState === 'sending' ? 0.65 : 1 }}
+            style={{ minHeight: 36, padding: 'var(--space-2) var(--space-4)', border: `1px solid ${C.primary}`, borderRadius: 'var(--radius-soft)', background: C.primaryLight, color: C.primary, fontWeight: 500, cursor: confusionState === 'cooldown' ? 'default' : 'pointer', fontSize: '0.85rem', opacity: confusionState === 'sending' ? 0.65 : 1 }}
           >
             {confusionState === 'sending' ? 'Sending...' : confusionState === 'cooldown' ? 'Confused sent ✓' : confusionState === 'rate_limited' ? 'Already sent — wait 30s' : "I'm Confused"}
           </button>
-          <button onClick={leaveLiveSession} style={{ minHeight: 36, padding: '6px 14px', border: '1px solid var(--border)', borderRadius: 8, background: 'transparent', color: C.textSecondary, fontWeight: 600, cursor: 'pointer', fontSize: '0.85rem' }}>
+          <button onClick={leaveLiveSession} style={{ minHeight: 36, padding: 'var(--space-2) var(--space-4)', border: '1px solid var(--border)', borderRadius: 'var(--radius-soft)', background: 'transparent', color: C.textSecondary, fontWeight: 500, cursor: 'pointer', fontSize: '0.85rem' }}>
             Leave Class
           </button>
         </div>
 
         {/* Error banner */}
         {liveError && (
-          <div style={{ background: C.dangerLight, border: `1px solid ${C.danger}`, borderRadius: 10, padding: '10px 16px', color: C.danger, fontSize: 13, marginBottom: 16 }}>
+          <div style={{ background: C.dangerLight, border: `1px solid ${C.danger}`, borderRadius: 'var(--radius-frame)', padding: 'var(--space-2) var(--space-4)', color: C.danger, fontSize: 13, marginBottom: 16 }}>
             {liveError}
           </div>
         )}
 
         {/* Language selector */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '0.85rem', color: C.textSecondary, fontWeight: 600 }}>I want to read in:</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 16, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '0.85rem', color: C.textSecondary, fontWeight: 500 }}>I want to read in:</span>
           <LanguageSelect languages={languages} value={joinLang} onChange={e => changeLiveLanguage(e.target.value)}
-            style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: '7px 12px', background: C.surface, color: C.textPrimary, fontSize: '0.9rem', minHeight: 36 }} />
+            style={{ border: `1px solid ${C.border}`, borderRadius: 'var(--radius-soft)', padding: 'var(--space-2) var(--space-3)', background: C.surface, color: C.textPrimary, fontSize: '0.9rem', minHeight: 36 }} />
         </div>
 
         {/* Live transcript with timestamps */}
-        <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 16, minHeight: 200, maxHeight: 420, overflowY: 'auto', marginBottom: 16 }}>
+        <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 'var(--radius-frame)', padding: 16, minHeight: 200, maxHeight: 420, overflowY: 'auto', marginBottom: 16 }}>
           {liveChunks.length === 0 ? (
             <div style={{ color: C.textSecondary, fontSize: '0.9rem', textAlign: 'center', paddingTop: 48 }}>
               {joinedSession.status === 'paused' ? 'Your teacher has paused for a moment…' : 'Listening… your teacher\'s words will appear here…'}
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               {liveChunks.map(c => (
                 <div key={c.chunk_index} style={{ paddingBottom: 10, borderBottom: `1px solid ${C.border}` }}>
                   {c.timestamp && (
@@ -1564,7 +1564,7 @@ export default function LiveTranslator() {
           <div style={{ display: 'inline-flex', marginBottom: 18 }}>
             <Spinner size={54} color={C.primary} />
           </div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: C.textPrimary, marginBottom: 8 }}>
+          <div style={{ fontSize: 20, fontWeight: 500, color: C.textPrimary, marginBottom: 8 }}>
             Preparing live translation
           </div>
           <div style={{ fontSize: 14, lineHeight: 1.6, color: C.textSecondary }}>
@@ -1577,34 +1577,34 @@ export default function LiveTranslator() {
 
   if (phase === 'idle') {
     return (
-      <div style={{ maxWidth: 680, margin: '0 auto', padding: '32px 16px' }}>
+      <div style={{ maxWidth: 680, margin: '0 auto', padding: 'var(--space-8) var(--space-4)' }}>
         <style>{`@keyframes spin{to{transform:rotate(360deg)}} @keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}`}</style>
 
         {/* Active teacher sessions banner */}
         {activeSessions.length > 0 && (
           <div style={{ marginBottom: 28 }}>
             {activeSessions.map(session => (
-              <div key={session.id} style={{ background: 'var(--accent-wash)', border: `1.5px solid ${C.primary}`, borderRadius: 14, padding: '14px 16px', marginBottom: 10 }}>
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
+              <div key={session.id} style={{ background: 'var(--accent-wash)', border: `1px solid ${C.primary}`, borderRadius: 'var(--radius-frame)', padding: 'var(--space-4) var(--space-4)', marginBottom: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
                   <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                      <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--hue-5-mark)', flexShrink: 0 }} />
-                      <span style={{ fontWeight: 700, fontSize: '0.97rem', color: C.textPrimary }}>{session.title}</span>
-                      <span style={{ fontSize: '0.75rem', color: 'var(--hue-5-mark)', fontWeight: 700 }}>LIVE</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 4 }}>
+                      <span style={{ width: 8, height: 8, borderRadius: 'var(--radius-full)', background: 'var(--hue-5-mark)', flexShrink: 0 }} />
+                      <span style={{ fontWeight: 500, fontSize: '0.97rem', color: C.textPrimary }}>{session.title}</span>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--hue-5-mark)', fontWeight: 500 }}>LIVE</span>
                     </div>
                     {session.teacher_display_name && (
                       <div style={{ fontSize: '0.83rem', color: C.textSecondary, marginBottom: 6 }}>With: {session.teacher_display_name}</div>
                     )}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
                       <span style={{ fontSize: '0.8rem', color: C.textSecondary }}>I want to read in:</span>
                       <LanguageSelect languages={languages} value={joinLang} onChange={e => setJoinLang(e.target.value)}
-                        style={{ border: `1px solid ${C.border}`, borderRadius: 6, padding: '4px 8px', background: C.surface, color: C.textPrimary, fontSize: '0.85rem' }} />
+                        style={{ border: `1px solid ${C.border}`, borderRadius: 'var(--radius-soft)', padding: 'var(--space-1) var(--space-2)', background: C.surface, color: C.textPrimary, fontSize: '0.85rem' }} />
                     </div>
                   </div>
                   <button
                     onClick={() => joinLiveSession(session.id)}
                     disabled={joiningId === session.id}
-                    style={{ minHeight: 40, padding: '8px 18px', border: 'none', borderRadius: 10, background: C.primary, color: 'var(--text-inverse)', fontWeight: 700, cursor: 'pointer', fontSize: '0.9rem', flexShrink: 0, opacity: joiningId === session.id ? 0.7 : 1, display: 'flex', alignItems: 'center', gap: 6 }}
+                    style={{ minHeight: 40, padding: 'var(--space-2) var(--space-4)', border: 'none', borderRadius: 'var(--radius-frame)', background: C.primary, color: 'var(--text-inverse)', fontWeight: 500, cursor: 'pointer', fontSize: '0.9rem', flexShrink: 0, opacity: joiningId === session.id ? 0.7 : 1, display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}
                   >
                     {joiningId === session.id ? <Spinner size={14} color="var(--text-inverse)" /> : null}
                     Join
@@ -1620,9 +1620,9 @@ export default function LiveTranslator() {
           <div
             onClick={startRecording}
             style={{
-              width: 120, height: 120, borderRadius: '50%', background: C.primaryLight,
-              border: `2px solid ${C.border}`, display: 'flex', alignItems: 'center',
-              justifyContent: 'center', margin: '0 auto 20px', cursor: 'pointer',
+              width: 120, height: 120, borderRadius: 'var(--radius-full)', background: C.primaryLight,
+              border: `1px solid ${C.border}`, display: 'flex', alignItems: 'center',
+              justifyContent: 'center', margin: '0 auto var(--space-5)', cursor: 'pointer',
               transition: 'all 0.2s',
             }}
             onMouseEnter={e => { e.currentTarget.style.background = C.primaryLight; e.currentTarget.style.transform = 'scale(1.05)' }}
@@ -1630,7 +1630,7 @@ export default function LiveTranslator() {
           >
             <Mic size={80} color={C.primary} />
           </div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: C.textPrimary, marginBottom: 8 }}>
+          <div style={{ fontSize: 20, fontWeight: 500, color: C.textPrimary, marginBottom: 8 }}>
             Tap the big button to hear your class in your language
           </div>
           <div style={{ fontSize: 14, color: C.textSecondary, marginBottom: 20 }}>
@@ -1640,15 +1640,15 @@ export default function LiveTranslator() {
 
           {micError && (
             <div style={{
-              background: C.dangerLight, border: `1px solid ${C.danger}`, borderRadius: 10,
-              padding: '10px 16px', color: C.danger, fontSize: 13, marginBottom: 16, textAlign: 'left',
+              background: C.dangerLight, border: `1px solid ${C.danger}`, borderRadius: 'var(--radius-frame)',
+              padding: 'var(--space-2) var(--space-4)', color: C.danger, fontSize: 13, marginBottom: 16, textAlign: 'left',
             }}>
               {micError}
             </div>
           )}
 
           {/* Language selectors */}
-          <div style={{ display: 'inline-flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
+          <div style={{ display: 'inline-flex', flexDirection: 'column', gap: 'var(--space-3)', textAlign: 'left' }}>
             <div>
               <label style={{ fontSize: 12, color: C.textSecondary, display: 'block', marginBottom: 4 }}>
                 My teacher is speaking in:
@@ -1658,7 +1658,7 @@ export default function LiveTranslator() {
                 value={lessonLanguage}
                 onChange={e => setLessonLanguage(e.target.value)}
                 style={{
-                  padding: '8px 12px', borderRadius: 8, border: `1px solid ${C.border}`,
+                  padding: 'var(--space-2) var(--space-3)', borderRadius: 'var(--radius-soft)', border: `1px solid ${C.border}`,
                   background: C.surface, color: C.textPrimary, fontSize: 14, cursor: 'pointer',
                   minWidth: 200, width: '100%',
                 }}
@@ -1673,7 +1673,7 @@ export default function LiveTranslator() {
                 value={targetLanguage}
                 onChange={e => setTargetLanguage(e.target.value)}
                 style={{
-                  padding: '8px 12px', borderRadius: 8, border: `1px solid ${C.border}`,
+                  padding: 'var(--space-2) var(--space-3)', borderRadius: 'var(--radius-soft)', border: `1px solid ${C.border}`,
                   background: C.surface, color: C.textPrimary, fontSize: 14, cursor: 'pointer',
                   minWidth: 200, width: '100%',
                 }}
@@ -1685,22 +1685,22 @@ export default function LiveTranslator() {
         {/* Past sessions */}
         {(loadingPast || pastSessions.length > 0) && (
           <div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: C.textPrimary, marginBottom: 12 }}>
+            <div style={{ fontSize: 15, fontWeight: 500, color: C.textPrimary, marginBottom: 12 }}>
               Classes You Attended Before
             </div>
             {loadingPast ? (
               <div style={{ color: C.textSecondary, fontSize: 13 }}>Loading for you…</div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                 {pastSessions.map(s => (
                   <div
                     key={s.id}
                     style={{
                       background: C.surface, border: `1px solid ${C.border}`,
-                      borderRadius: 12, padding: '14px 16px',
+                      borderRadius: 'var(--radius-frame)', padding: 'var(--space-4) var(--space-4)',
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-3)' }}>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 12, color: C.textSecondary, marginBottom: 4 }}>
                           {s.created_at ? new Date(s.created_at).toLocaleString() : 'Earlier class'}
@@ -1715,9 +1715,9 @@ export default function LiveTranslator() {
                       <button
                         onClick={() => openPastSession(s.id)}
                         style={{
-                          padding: '6px 14px', borderRadius: 8, border: `1px solid ${C.primary}`,
+                          padding: 'var(--space-2) var(--space-4)', borderRadius: 'var(--radius-soft)', border: `1px solid ${C.primary}`,
                           background: C.primaryLight, color: C.primary, fontSize: 13,
-                          fontWeight: 600, cursor: 'pointer', flexShrink: 0,
+                          fontWeight: 500, cursor: 'pointer', flexShrink: 0,
                         }}
                       >
                         See My Notes
@@ -1733,18 +1733,18 @@ export default function LiveTranslator() {
         {/* Live Class Togetheres From Before (teacher-led sessions) */}
         {(loadingPastLive || pastLiveSessions.length > 0) && (
           <div style={{ marginTop: 24 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: C.textPrimary, marginBottom: 12 }}>
+            <div style={{ fontSize: 15, fontWeight: 500, color: C.textPrimary, marginBottom: 12 }}>
               Live Class Togetheres From Before
             </div>
             {loadingPastLive ? (
               <div style={{ color: C.textSecondary, fontSize: 13 }}>Loading for you…</div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                 {pastLiveSessions.map((s, i) => (
-                  <div key={i} style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: '14px 16px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+                  <div key={i} style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 'var(--radius-frame)', padding: 'var(--space-4) var(--space-4)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-3)' }}>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 600, fontSize: 13, color: C.textPrimary, marginBottom: 2 }}>
+                        <div style={{ fontWeight: 500, fontSize: 13, color: C.textPrimary, marginBottom: 2 }}>
                           {s.title || 'Live Class Together'}
                           {s.subject ? <span style={{ fontWeight: 400, color: C.textSecondary }}> · {s.subject}</span> : null}
                         </div>
@@ -1761,7 +1761,7 @@ export default function LiveTranslator() {
                       </div>
                       <button
                         onClick={() => loadPastLiveSession(s.session_id, s.target_language || 'en')}
-                        style={{ padding: '6px 14px', borderRadius: 8, border: `1px solid ${C.primary}`, background: C.primaryLight, color: C.primary, fontSize: 13, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}
+                        style={{ padding: 'var(--space-2) var(--space-4)', borderRadius: 'var(--radius-soft)', border: `1px solid ${C.primary}`, background: C.primaryLight, color: C.primary, fontSize: 13, fontWeight: 500, cursor: 'pointer', flexShrink: 0 }}
                       >
                         See My Notes
                       </button>
@@ -1802,11 +1802,11 @@ export default function LiveTranslator() {
           {/* LEFT — translated */}
           {(!isCompact || recordingTab === 'translation') && <div style={panelStyle}>
             <div style={{
-              padding: '10px 14px', borderBottom: `1px solid ${C.border}`,
-              display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0,
+              padding: 'var(--space-2) var(--space-4)', borderBottom: `1px solid ${C.border}`,
+              display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0,
             }}>
               <Languages size={16} color={C.primary} />
-              <span style={{ fontSize: 13, fontWeight: 700, color: C.textPrimary }}>In My Language</span>
+              <span style={{ fontSize: 13, fontWeight: 500, color: C.textPrimary }}>In My Language</span>
               <span style={{ fontSize: 12, color: C.textSecondary }}>— {langName(targetLanguage)}</span>
             </div>
             <div ref={leftPanelRef} style={panelScrollStyle}>
@@ -1837,11 +1837,11 @@ export default function LiveTranslator() {
           {/* RIGHT — original */}
           {(!isCompact || recordingTab === 'original') && <div style={{ ...panelStyle, background: C.surfaceAlt }}>
             <div style={{
-              padding: '10px 14px', borderBottom: `1px solid ${C.border}`,
-              display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0,
+              padding: 'var(--space-2) var(--space-4)', borderBottom: `1px solid ${C.border}`,
+              display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0,
             }}>
               <Mic size={16} color={C.textSecondary} />
-              <span style={{ fontSize: 13, fontWeight: 700, color: C.textPrimary }}>Teacher's Words</span>
+              <span style={{ fontSize: 13, fontWeight: 500, color: C.textPrimary }}>Teacher's Words</span>
               <span style={{ fontSize: 12, color: C.textSecondary }}>— {langName(lessonLanguage)}</span>
             </div>
             <div ref={rightPanelRef} style={panelScrollStyle}>
@@ -1866,20 +1866,20 @@ export default function LiveTranslator() {
         {isFinalizing && (
           <div style={{
             background: C.surface, border: `1px solid ${C.border}`,
-            borderRadius: 8, margin: '8px 10px 0',
-            padding: '10px 14px 12px', flexShrink: 0, minHeight: 62,
+            borderRadius: 'var(--radius-soft)', margin: 'var(--space-2) var(--space-2) 0',
+            padding: 'var(--space-2) var(--space-4) var(--space-3)', flexShrink: 0, minHeight: 62,
             display: 'flex', flexDirection: 'column', justifyContent: 'center',
           }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 7, minWidth: 0 }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: C.textPrimary, minWidth: 0, lineHeight: 1.35 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-3)', marginBottom: 7, minWidth: 0 }}>
+              <span style={{ fontSize: 13, fontWeight: 500, color: C.textPrimary, minWidth: 0, lineHeight: 1.35 }}>
                 {translationStatusText || 'Turning your class into your language'}
               </span>
-              <span style={{ fontSize: 13, color: C.textSecondary, fontWeight: 600, flexShrink: 0 }}>
+              <span style={{ fontSize: 13, color: C.textSecondary, fontWeight: 500, flexShrink: 0 }}>
                 {translationProgress}%
               </span>
             </div>
             <div style={{
-              height: 8, borderRadius: 999, background: C.primaryLight,
+              height: 8, borderRadius: 'var(--radius-full)', background: C.primaryLight,
               overflow: 'hidden', border: `1px solid ${C.border}`,
             }}>
               <div style={{
@@ -1893,20 +1893,20 @@ export default function LiveTranslator() {
         {/* Bottom bar */}
         <div style={{
           minHeight: 60, background: C.surface, borderTop: `1px solid ${C.border}`,
-          display: 'flex', alignItems: 'center', padding: isCompact ? '10px' : '8px 16px', gap: isCompact ? 10 : 16,
+          display: 'flex', alignItems: 'center', padding: isCompact ? 'var(--space-2)' : 'var(--space-2) var(--space-4)', gap: isCompact ? 'var(--space-2)' : 'var(--space-4)',
           flexShrink: 0, flexWrap: 'wrap',
         }}>
           {/* Recording indicator */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
             {isFinalizing ? (
               <Spinner size={14} color={C.primary} />
             ) : (
               <div style={{
-                width: 10, height: 10, borderRadius: '50%', background: C.primary,
+                width: 10, height: 10, borderRadius: 'var(--radius-full)', background: C.primary,
                 animation: 'pulse 1.2s ease-in-out infinite',
               }} />
             )}
-            <span style={{ fontSize: 13, color: C.textPrimary, fontWeight: 600 }}>
+            <span style={{ fontSize: 13, color: C.textPrimary, fontWeight: 500 }}>
               {isFinalizing ? 'Working on it' : 'Listening and translating'}
             </span>
           </div>
@@ -1923,9 +1923,9 @@ export default function LiveTranslator() {
             <button
               onClick={stopListeningAndTranslate}
               style={{
-                height: 44, padding: '0 18px', borderRadius: 12, border: 'none',
-                background: C.primary, color: 'var(--text-inverse)', fontSize: 14, fontWeight: 700,
-                cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8,
+                height: 44, padding: '0 var(--space-4)', borderRadius: 'var(--radius-frame)', border: 'none',
+                background: C.primary, color: 'var(--text-inverse)', fontSize: 14, fontWeight: 500,
+                cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 'var(--space-2)',
                 justifyContent: 'center', width: isCompact ? '100%' : 'auto',
               }}
             >
@@ -1980,11 +1980,11 @@ export default function LiveTranslator() {
           {/* LEFT — AI Notes */}
           {(!isCompact || notesTab === 'notes') && <div style={panelStyle}>
             <div style={{
-              padding: '10px 14px', borderBottom: `1px solid ${C.border}`,
-              display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0,
+              padding: 'var(--space-2) var(--space-4)', borderBottom: `1px solid ${C.border}`,
+              display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0,
             }}>
               <Sparkles size={16} color={C.primary} />
-              <span style={{ fontSize: 13, fontWeight: 700, color: C.textPrimary, flex: 1 }}>Your Study Notes</span>
+              <span style={{ fontSize: 13, fontWeight: 500, color: C.textPrimary, flex: 1 }}>Your Study Notes</span>
               <button
                 onClick={() => downloadPdf('notes')}
                 disabled={!notesText || isDownloadingNotes}
@@ -2029,11 +2029,11 @@ export default function LiveTranslator() {
           {/* RIGHT — Transcript */}
           {(!isCompact || notesTab === 'transcript') && <div style={{ ...panelStyle, background: C.surfaceAlt }}>
             <div style={{
-              padding: '10px 14px', borderBottom: `1px solid ${C.border}`,
-              display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0,
+              padding: 'var(--space-2) var(--space-4)', borderBottom: `1px solid ${C.border}`,
+              display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0,
             }}>
               <FileText size={16} color={C.textSecondary} />
-              <span style={{ fontSize: 13, fontWeight: 700, color: C.textPrimary, flex: 1 }}>In Your Language</span>
+              <span style={{ fontSize: 13, fontWeight: 500, color: C.textPrimary, flex: 1 }}>In Your Language</span>
               <button
                 onClick={() => tts.speak(transcriptText, targetLanguage, 'transcript-full')}
                 disabled={!transcriptText}
@@ -2081,7 +2081,7 @@ export default function LiveTranslator() {
           flexShrink: 0, flexWrap: 'wrap',
         }}>
           <CheckCircle2 size={18} color={C.green} />
-          <span style={{ fontSize: 13, color: C.green, fontWeight: 600 }}>All saved for you</span>
+          <span style={{ fontSize: 13, color: C.green, fontWeight: 500 }}>All saved for you</span>
           <div style={{ flex: 1 }} />
           <button
             onClick={() => {
@@ -2100,7 +2100,7 @@ export default function LiveTranslator() {
             }}
             style={{
               fontSize: 13, color: C.primary, background: 'none', border: 'none',
-              cursor: 'pointer', fontWeight: 600,
+              cursor: 'pointer', fontWeight: 500,
               minHeight: 38, width: isCompact ? '100%' : 'auto', textAlign: isCompact ? 'center' : 'left',
             }}
           >
@@ -2111,8 +2111,8 @@ export default function LiveTranslator() {
         <div style={{
           position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
           background: pdfToast.ok ? 'var(--hue-5-mark)' : 'var(--fail-mark)',
-          color: 'var(--text-inverse)', borderRadius: 10, padding: '12px 24px',
-          fontSize: 14, fontWeight: 600, zIndex: 9999,
+          color: 'var(--text-inverse)', borderRadius: 'var(--radius-frame)', padding: 'var(--space-3) var(--space-6)',
+          fontSize: 14, fontWeight: 500, zIndex: 9999,
           boxShadow: '0 4px 20px var(--elev-overlay)',
           whiteSpace: 'normal', maxWidth: 'calc(100vw - 32px)', textAlign: 'center',
         }}>

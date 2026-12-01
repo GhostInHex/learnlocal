@@ -11,7 +11,7 @@ const BASE = window.location.origin
 
 const MASTERY_COLORS = {
   red:   { bar: 'var(--warn-mark)', bg: 'var(--warn-wash)' },
-  amber: { bar: 'var(--color-warning)', bg: 'var(--color-surface-2)' },
+  amber: { bar: 'var(--color-warning)', bg: 'var(--surface-card)' },
   green: { bar: 'var(--hue-5-mark)', bg: 'var(--hue-5-wash)' },
   grey:  { bar: 'var(--text-3)', bg: 'var(--surface-card)' },
 }
@@ -38,23 +38,23 @@ function MasteryBar({ topic, mastery, level }) {
   return (
     <div style={{ marginBottom: 12 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4, fontSize: '0.85rem' }}>
-        <span style={{ color: 'var(--color-text)' }}>{topic}</span>
-        <span style={{ color: 'var(--color-text-muted)' }}>{Math.round(mastery * 100)}%</span>
+        <span style={{ color: 'var(--text-1)' }}>{topic}</span>
+        <span style={{ color: 'var(--text-2)' }}>{Math.round(mastery * 100)}%</span>
       </div>
-      <div style={{ height: 8, background: 'var(--color-border)', borderRadius: 4, overflow: 'hidden' }}>
+      <div style={{ height: 8, background: 'var(--border-strong)', borderRadius: 'var(--radius-inner)', overflow: 'hidden' }}>
         <div style={{
           height: '100%', width: `${mastery * 100}%`,
-          background: col.bar, borderRadius: 4, transition: 'width 0.5s',
+          background: col.bar, borderRadius: 'var(--radius-inner)', transition: 'width 0.5s',
         }} />
       </div>
-      <div style={{ fontSize: '0.75rem', color: 'var(--color-text-hint)', marginTop: 2 }}>{level}</div>
+      <div style={{ fontSize: '0.75rem', color: 'var(--text-3)', marginTop: 2 }}>{level}</div>
     </div>
   )
 }
 
 function ScoreSparkline({ quizzes, topic }) {
   const relevant = quizzes.filter(q => q.topic === topic).slice(0, 10).reverse()
-  if (relevant.length === 0) return <span style={{ color: 'var(--color-text-hint)', fontSize: '0.8rem' }}>Nothing yet</span>
+  if (relevant.length === 0) return <span style={{ color: 'var(--text-3)', fontSize: '0.8rem' }}>Nothing yet</span>
 
   const W = 180, H = 46
   const PAD = 6
@@ -74,11 +74,11 @@ function ScoreSparkline({ quizzes, topic }) {
 
   return (
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ display: 'block', maxWidth: '100%' }}>
-      <rect x="0" y="0" width={W} height={H} rx="10" fill="var(--color-surface-2)" />
-      <line x1={PAD} x2={W - PAD} y1={H / 2} y2={H / 2} stroke="var(--color-border)" strokeWidth="1" />
-      {points.length > 1 && <polyline points={pts} fill="none" stroke="var(--color-primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
+      <rect x="0" y="0" width={W} height={H} rx="10" fill="var(--surface-card)" />
+      <line x1={PAD} x2={W - PAD} y1={H / 2} y2={H / 2} stroke="var(--border-strong)" strokeWidth="1" />
+      {points.length > 1 && <polyline points={pts} fill="none" stroke="var(--button-primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
       {points.map(({ x, y, score }, i) => (
-        <circle key={i} cx={x} cy={y} r={4} fill={score >= 0.75 ? 'var(--color-success)' : score >= 0.4 ? 'var(--color-primary)' : 'var(--color-danger)'} />
+        <circle key={i} cx={x} cy={y} r={4} fill={score >= 0.75 ? 'var(--color-success)' : score >= 0.4 ? 'var(--button-primary)' : 'var(--color-danger)'} />
       ))}
     </svg>
   )
@@ -212,23 +212,23 @@ export default function StudentProgress() {
     }
   }
 
-  const sectionHead = { fontSize: '1rem', fontWeight: 700, color: 'var(--color-text)', marginBottom: 16, marginTop: 0 }
+  const sectionHead = { fontSize: '1rem', fontWeight: 500, color: 'var(--text-1)', marginBottom: 16, marginTop: 0 }
   const card = {
-    background: 'var(--color-surface)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius-lg)',
-    padding: '20px 16px',
+    background: 'var(--surface-page)',
+    border: '1px solid var(--border-strong)',
+    borderRadius: 'var(--radius-frame)',
+    padding: 'var(--space-5) var(--space-4)',
     marginBottom: 24,
   }
 
   if (isLoading) return (
-    <div style={{ minHeight: '100vh', background: 'var(--color-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--surface-canvas)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <Spinner size={32} />
     </div>
   )
 
   if (error || !progress) return (
-    <div style={{ minHeight: '100vh', background: 'var(--color-bg)', padding: 24, color: 'var(--color-danger)' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--surface-canvas)', padding: 24, color: 'var(--color-danger)' }}>
       We could not load this learner's page just now. <Link to="/teacher">← Go back</Link>
     </div>
   )
@@ -236,14 +236,14 @@ export default function StudentProgress() {
   const { student, mastery_by_topic, recent_quizzes, sessions, level } = progress
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--color-bg)', color: 'var(--color-text)' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--surface-canvas)', color: 'var(--text-1)' }}>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
 
-      <header style={{ padding: '14px 20px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)', display: 'flex', alignItems: 'center', gap: 12 }}>
-        <Link to="/teacher" style={{ color: 'var(--color-text-muted)', textDecoration: 'none', fontSize: '0.9rem', minHeight: 44, display: 'inline-flex', alignItems: 'center', paddingRight: 12 }}>
+      <header style={{ padding: 'var(--space-4) var(--space-5)', borderBottom: '1px solid var(--border-strong)', background: 'var(--surface-page)', display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+        <Link to="/teacher" style={{ color: 'var(--text-2)', textDecoration: 'none', fontSize: '0.9rem', minHeight: 44, display: 'inline-flex', alignItems: 'center', paddingRight: 12 }}>
           ← Back to class home
         </Link>
-        <span style={{ fontWeight: 700, fontSize: '1.05rem', flex: 1 }}>
+        <span style={{ fontWeight: 500, fontSize: '1.05rem', flex: 1 }}>
           {student.name} — Learning progress
         </span>
         <button
@@ -252,15 +252,15 @@ export default function StudentProgress() {
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 6,
-            padding: '8px 16px',
+            gap: 'var(--space-2)',
+            padding: 'var(--space-2) var(--space-4)',
             minHeight: 40,
-            background: 'var(--color-primary)',
+            background: 'var(--button-primary)',
             color: 'var(--text-inverse)',
             border: 'none',
-            borderRadius: 'var(--radius-md)',
+            borderRadius: 'var(--radius-soft)',
             fontSize: '0.9rem',
-            fontWeight: 600,
+            fontWeight: 500,
             cursor: 'pointer',
           }}
         >
@@ -270,10 +270,10 @@ export default function StudentProgress() {
         <MasteryBadge level={level} />
       </header>
 
-      <main style={{ maxWidth: 860, margin: '0 auto', padding: '24px 16px' }}>
+      <main style={{ maxWidth: 860, margin: '0 auto', padding: 'var(--space-6) var(--space-4)' }}>
 
         {/* Summary strip */}
-        <div style={{ display: 'flex', gap: 16, marginBottom: 24, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-4)', marginBottom: 24, flexWrap: 'wrap' }}>
           {[
             ['Home language', student.language],
             ['Class level', student.grade_level],
@@ -281,9 +281,9 @@ export default function StudentProgress() {
             ['Last here', relativeTime(student.last_active)],
             ['Topics explored', mastery_by_topic.length],
           ].map(([label, val]) => (
-            <div key={label} style={{ ...card, padding: '14px 18px', marginBottom: 0, flex: 1, minWidth: 100, textAlign: 'center' }}>
-              <div style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--color-primary)' }}>{val}</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', marginTop: 2 }}>{label}</div>
+            <div key={label} style={{ ...card, padding: 'var(--space-4) var(--space-4)', marginBottom: 0, flex: 1, minWidth: 100, textAlign: 'center' }}>
+              <div style={{ fontSize: '1.2rem', fontWeight: 500, color: 'var(--button-primary)' }}>{val}</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-2)', marginTop: 2 }}>{label}</div>
             </div>
           ))}
         </div>
@@ -292,7 +292,7 @@ export default function StudentProgress() {
         <section style={card}>
           <h2 style={sectionHead}>How Each Topic Is Growing</h2>
           {mastery_by_topic.length === 0
-            ? <p style={{ color: 'var(--color-text-hint)' }}>No topics checked yet - learning will show up here soon.</p>
+            ? <p style={{ color: 'var(--text-3)' }}>No topics checked yet - learning will show up here soon.</p>
             : mastery_by_topic.map(m => (
                 <MasteryBar key={m.topic} topic={m.topic} mastery={m.mastery} level={m.level} />
               ))
@@ -304,8 +304,8 @@ export default function StudentProgress() {
           <section style={card}>
             <h2 style={sectionHead}>Recent Practice Scores (last 10 for each topic)</h2>
             {mastery_by_topic.map(m => (
-              <div key={m.topic} style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12 }}>
-                <span style={{ width: 160, fontSize: '0.85rem', color: 'var(--color-text-muted)', flexShrink: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.topic}</span>
+              <div key={m.topic} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', marginBottom: 12 }}>
+                <span style={{ width: 160, fontSize: '0.85rem', color: 'var(--text-2)', flexShrink: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.topic}</span>
                 <ScoreSparkline quizzes={recent_quizzes} topic={m.topic} />
               </div>
             ))}
@@ -316,23 +316,23 @@ export default function StudentProgress() {
         <section style={card}>
           <h2 style={sectionHead}>Recent Learning Time</h2>
           {sessions.length === 0
-            ? <p style={{ color: 'var(--color-text-hint)' }}>No learning time yet - it will appear here.</p>
+            ? <p style={{ color: 'var(--text-3)' }}>No learning time yet - it will appear here.</p>
             : (
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                   <thead>
-                    <tr style={{ borderBottom: '1px solid var(--color-border)' }}>
+                    <tr style={{ borderBottom: '1px solid var(--border-strong)' }}>
                       {['When', 'Messages shared', 'Topics covered'].map(h => (
-                        <th key={h} style={{ padding: '8px 12px', textAlign: 'left', color: 'var(--color-text-muted)', fontWeight: 600 }}>{h}</th>
+                        <th key={h} style={{ padding: 'var(--space-2) var(--space-3)', textAlign: 'left', color: 'var(--text-2)', fontWeight: 500 }}>{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {sessions.map((s, i) => (
-                      <tr key={s.id} style={{ borderBottom: i < sessions.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
-                        <td style={{ padding: '8px 12px', color: 'var(--color-text-muted)' }}>{relativeTime(s.started_at)}</td>
-                        <td style={{ padding: '8px 12px' }}>{s.message_count}</td>
-                        <td style={{ padding: '8px 12px', color: 'var(--color-text-muted)', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <tr key={s.id} style={{ borderBottom: i < sessions.length - 1 ? '1px solid var(--border-strong)' : 'none' }}>
+                        <td style={{ padding: 'var(--space-2) var(--space-3)', color: 'var(--text-2)' }}>{relativeTime(s.started_at)}</td>
+                        <td style={{ padding: 'var(--space-2) var(--space-3)' }}>{s.message_count}</td>
+                        <td style={{ padding: 'var(--space-2) var(--space-3)', color: 'var(--text-2)', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {(() => { try { return JSON.parse(s.topics_covered || '[]').join(', ') || '—' } catch { return '—' } })()}
                         </td>
                       </tr>
@@ -347,15 +347,15 @@ export default function StudentProgress() {
         {/* Parent report card */}
         <section style={card}>
           <h2 style={sectionHead}>Report Card for Home</h2>
-          <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginTop: 0 }}>
+          <p style={{ color: 'var(--text-2)', fontSize: '0.9rem', marginTop: 0 }}>
             A one-page summary to share with parents — works on paper, no internet needed.
           </p>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
             <button
               type="button"
               onClick={handleDownloadCard}
               disabled={cardBusy}
-              style={{ padding: '8px 20px', minHeight: 40, background: 'var(--color-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer', opacity: cardBusy ? 0.7 : 1 }}
+              style={{ padding: 'var(--space-2) var(--space-5)', minHeight: 40, background: 'var(--button-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)', fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer', opacity: cardBusy ? 0.7 : 1 }}
             >
               {cardBusy ? 'Preparing…' : 'Download Report Card (PDF)'}
             </button>
@@ -363,25 +363,25 @@ export default function StudentProgress() {
               type="button"
               onClick={handleCopySms}
               disabled={smsBusy}
-              style={{ padding: '8px 20px', minHeight: 40, background: 'var(--color-surface-2)', color: 'var(--color-text)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer' }}
+              style={{ padding: 'var(--space-2) var(--space-5)', minHeight: 40, background: 'var(--surface-card)', color: 'var(--text-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-soft)', fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer' }}
             >
               {smsBusy ? 'Copying…' : 'Copy SMS Summary'}
             </button>
           </div>
           {cardError && <p style={{ color: 'var(--color-danger)', fontSize: '0.85rem' }}>{cardError}</p>}
           {smsText && (
-            <pre style={{ background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: 12, fontSize: '0.85rem', whiteSpace: 'pre-wrap', marginTop: 12 }}>{smsText}</pre>
+            <pre style={{ background: 'var(--surface-card)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-soft)', padding: 12, fontSize: '0.85rem', whiteSpace: 'pre-wrap', marginTop: 12 }}>{smsText}</pre>
           )}
         </section>
 
         {/* AI Report */}
         <section style={card}>
           <h2 style={sectionHead}>Progress Story</h2>
-          <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 16, flexWrap: 'wrap', alignItems: 'center' }}>
             <select
               value={reportLang}
               onChange={e => setReportLang(e.target.value)}
-              style={{ padding: '8px 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', background: 'var(--color-surface-2)', color: 'var(--color-text)', fontSize: '0.9rem' }}
+              style={{ padding: 'var(--space-2) var(--space-3)', borderRadius: 'var(--radius-soft)', border: '1px solid var(--border-strong)', background: 'var(--surface-card)', color: 'var(--text-1)', fontSize: '0.9rem' }}
             >
               {[['en','English'],['ar','Arabic'],['fr','French'],['sw','Swahili'],['so','Somali'],['am','Amharic']].map(([code, label]) => (
                 <option key={code} value={code}>{label}</option>
@@ -390,10 +390,10 @@ export default function StudentProgress() {
             <button
               onClick={handleGenerateReport}
               style={{
-                padding: '8px 20px', minHeight: 40,
-                background: streaming ? 'var(--color-danger)' : 'var(--color-primary)',
-                color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)',
-                fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer',
+                padding: 'var(--space-2) var(--space-5)', minHeight: 40,
+                background: streaming ? 'var(--color-danger)' : 'var(--button-primary)',
+                color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)',
+                fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer',
               }}
             >
               {streaming ? 'Stop for now' : 'Write the Progress Story'}
@@ -401,17 +401,17 @@ export default function StudentProgress() {
           </div>
           {(reportText || streaming) && (
             <div style={{
-              background: 'var(--color-surface-2)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius-md)',
-              padding: '16px',
+              background: 'var(--surface-card)',
+              border: '1px solid var(--border-strong)',
+              borderRadius: 'var(--radius-soft)',
+              padding: 'var(--space-4)',
               fontSize: '0.9rem',
               lineHeight: 1.7,
               whiteSpace: 'normal',
-              color: 'var(--color-text)',
+              color: 'var(--text-1)',
               minHeight: 80,
             }}>
-              <FormattedText text={reportText} fontSize={14} headingSize={16} color="var(--color-text)" />
+              <FormattedText text={reportText} fontSize={14} headingSize={16} color="var(--text-1)" />
               {streaming && <span style={{ display: 'inline-flex', marginLeft: 8, verticalAlign: 'middle' }}><Spinner size={14} /></span>}
             </div>
           )}
@@ -422,29 +422,29 @@ export default function StudentProgress() {
       {/* Export Modal */}
       {exportOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16 }}>
-          <div style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ background: 'var(--accent-wash)', color: 'var(--color-primary)', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
+          <div style={{ background: 'var(--surface-page)', borderRadius: 'var(--radius-frame)', padding: 24, width: '100%', maxWidth: 420, boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 'var(--space-4)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <div style={{ background: 'var(--accent-wash)', color: 'var(--button-primary)', padding: 10, borderRadius: 'var(--radius-frame)', display: 'inline-flex' }}>
                 <DownloadSimple size={20} weight="duotone" />
               </div>
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Save This Learner's Profile</h3>
-                <div style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>{student.name}</div>
+                <div style={{ color: 'var(--text-2)', fontSize: '0.85rem' }}>{student.name}</div>
               </div>
             </div>
-            <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>Type the learner's PIN to download a protected ZIP file.</p>
+            <p style={{ margin: 0, color: 'var(--text-2)', fontSize: '0.9rem' }}>Type the learner's PIN to download a protected ZIP file.</p>
             <input
               value={exportPin}
               onChange={(e) => setExportPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
               maxLength={4}
               inputMode="numeric"
               placeholder="0000"
-              style={{ border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '10px 14px', fontSize: '1rem', fontWeight: 700, letterSpacing: 4, textAlign: 'center', background: 'var(--color-surface-2)', color: 'var(--color-text)' }}
+              style={{ border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-soft)', padding: 'var(--space-2) var(--space-4)', fontSize: '1rem', fontWeight: 500, letterSpacing: 4, textAlign: 'center', background: 'var(--surface-card)', color: 'var(--text-1)' }}
             />
-            {exportError && <div style={{ background: 'var(--warn-wash)', color: 'var(--warn-text)', borderRadius: 10, padding: 10, fontSize: '0.85rem' }}>{exportError}</div>}
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button type="button" onClick={() => { setExportOpen(false); setExportPin(''); setExportError('') }} style={{ flex: 1, minHeight: 44, padding: '10px 14px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', background: 'var(--color-surface-2)', color: 'var(--color-text)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer' }}>Not now</button>
-              <button type="button" onClick={submitExport} disabled={exportBusy || !exportPin} style={{ flex: 1, minHeight: 44, padding: '10px 14px', borderRadius: 'var(--radius-md)', border: 'none', background: 'var(--color-primary)', color: 'var(--text-inverse)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: exportBusy || !exportPin ? 0.7 : 1 }}>
+            {exportError && <div style={{ background: 'var(--warn-wash)', color: 'var(--warn-text)', borderRadius: 'var(--radius-frame)', padding: 10, fontSize: '0.85rem' }}>{exportError}</div>}
+            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+              <button type="button" onClick={() => { setExportOpen(false); setExportPin(''); setExportError('') }} style={{ flex: 1, minHeight: 44, padding: 'var(--space-2) var(--space-4)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-soft)', background: 'var(--surface-card)', color: 'var(--text-1)', fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer' }}>Not now</button>
+              <button type="button" onClick={submitExport} disabled={exportBusy || !exportPin} style={{ flex: 1, minHeight: 44, padding: 'var(--space-2) var(--space-4)', borderRadius: 'var(--radius-soft)', border: 'none', background: 'var(--button-primary)', color: 'var(--text-inverse)', fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-2)', opacity: exportBusy || !exportPin ? 0.7 : 1 }}>
                 {exportBusy ? 'Saving...' : 'Download ZIP'}
               </button>
             </div>
@@ -455,21 +455,21 @@ export default function StudentProgress() {
       {/* Delete Confirmation Modal */}
       {deletePromptOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 10000, padding: 16 }}>
-          <div style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ background: 'var(--fail-wash)', color: 'var(--fail-text)', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
+          <div style={{ background: 'var(--surface-page)', borderRadius: 'var(--radius-frame)', padding: 24, width: '100%', maxWidth: 420, boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 'var(--space-4)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <div style={{ background: 'var(--fail-wash)', color: 'var(--fail-text)', padding: 10, borderRadius: 'var(--radius-frame)', display: 'inline-flex' }}>
                 <WarningCircle size={20} weight="duotone" />
               </div>
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Remove this learner's record?</h3>
-                <div style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>{student.name}</div>
+                <div style={{ color: 'var(--text-2)', fontSize: '0.85rem' }}>{student.name}</div>
               </div>
             </div>
-            <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>Your ZIP is saved on this device. Would you like to remove this learner's record here as well?</p>
-            {deletePromptError && <div style={{ background: 'var(--warn-wash)', color: 'var(--warn-text)', borderRadius: 10, padding: 10, fontSize: '0.85rem' }}>{deletePromptError}</div>}
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button type="button" onClick={() => { setDeletePromptOpen(false); setDeletePromptError(''); navigate('/teacher?view=manage', { replace: true }); }} style={{ flex: 1, minHeight: 44, padding: '10px 14px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', background: 'var(--color-surface-2)', color: 'var(--color-text)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer' }} disabled={deletePromptBusy}>Keep It</button>
-              <button type="button" onClick={confirmDeleteAfterExport} disabled={deletePromptBusy} style={{ flex: 1, minHeight: 44, padding: '10px 14px', borderRadius: 'var(--radius-md)', border: 'none', background: 'var(--color-primary)', color: 'var(--text-inverse)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: deletePromptBusy ? 0.7 : 1 }}>
+            <p style={{ margin: 0, color: 'var(--text-2)', fontSize: '0.9rem' }}>Your ZIP is saved on this device. Would you like to remove this learner's record here as well?</p>
+            {deletePromptError && <div style={{ background: 'var(--warn-wash)', color: 'var(--warn-text)', borderRadius: 'var(--radius-frame)', padding: 10, fontSize: '0.85rem' }}>{deletePromptError}</div>}
+            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+              <button type="button" onClick={() => { setDeletePromptOpen(false); setDeletePromptError(''); navigate('/teacher?view=manage', { replace: true }); }} style={{ flex: 1, minHeight: 44, padding: 'var(--space-2) var(--space-4)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-soft)', background: 'var(--surface-card)', color: 'var(--text-1)', fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer' }} disabled={deletePromptBusy}>Keep It</button>
+              <button type="button" onClick={confirmDeleteAfterExport} disabled={deletePromptBusy} style={{ flex: 1, minHeight: 44, padding: 'var(--space-2) var(--space-4)', borderRadius: 'var(--radius-soft)', border: 'none', background: 'var(--button-primary)', color: 'var(--text-inverse)', fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: deletePromptBusy ? 0.7 : 1 }}>
                 {deletePromptBusy ? 'Removing...' : 'Remove Record'}
               </button>
             </div>

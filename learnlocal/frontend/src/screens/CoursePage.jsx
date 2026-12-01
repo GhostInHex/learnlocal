@@ -31,7 +31,7 @@ function fileLabel(path) {
 function TypeBadge({ path }) {
   const { label, bg, color, border } = fileLabel(path)
   return (
-    <span style={{ padding: '2px 8px', borderRadius: 'var(--radius-sm)', fontSize: '0.7rem', fontWeight: 700, background: bg, color, border: `1px solid ${border}` }}>
+    <span style={{ padding: 'var(--space-0-5) var(--space-2)', borderRadius: 'var(--radius-inner)', fontSize: '0.7rem', fontWeight: 500, background: bg, color, border: `1px solid ${border}` }}>
       {label}
     </span>
   )
@@ -74,7 +74,7 @@ export function QuizFlow({ quiz, studentId, onDone }) {
 
   if (result) {
     const pct = Math.round(result.score * 100)
-    const color = pct >= 75 ? 'var(--color-success)' : pct >= 40 ? 'var(--color-primary)' : 'var(--color-text-muted)'
+    const color = pct >= 75 ? 'var(--color-success)' : pct >= 40 ? 'var(--button-primary)' : 'var(--text-2)'
     const message = pct === 100
       ? 'Wow, you knew every one - amazing work!'
       : pct >= 75
@@ -84,11 +84,11 @@ export function QuizFlow({ quiz, studentId, onDone }) {
           : 'Good try - rest a little, then come back when you are ready.'
 
     return (
-      <div style={{ padding: '28px 16px', textAlign: 'center', maxWidth: 460, margin: '0 auto' }}>
-        <div style={{ fontSize: '3rem', fontWeight: 800, color, marginBottom: 6 }}>{pct}%</div>
-        <div style={{ color: 'var(--color-text-muted)', marginBottom: 20 }}>{Math.round(result.score * questions.length)} of {questions.length} answered well</div>
-        <div style={{ fontSize: '1rem', color: 'var(--color-text)', marginBottom: 24 }}>{message}</div>
-        <button onClick={onDone} style={{ padding: '12px 28px', background: 'var(--color-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: 'pointer', fontSize: '0.95rem' }}>
+      <div style={{ padding: 'var(--space-8) var(--space-4)', textAlign: 'center', maxWidth: 460, margin: '0 auto' }}>
+        <div style={{ fontSize: '3rem', fontWeight: 500, color, marginBottom: 6 }}>{pct}%</div>
+        <div style={{ color: 'var(--text-2)', marginBottom: 20 }}>{Math.round(result.score * questions.length)} of {questions.length} answered well</div>
+        <div style={{ fontSize: '1rem', color: 'var(--text-1)', marginBottom: 24 }}>{message}</div>
+        <button onClick={onDone} style={{ minHeight: 44, padding: 'var(--space-3) var(--space-8)', background: 'var(--button-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)', fontWeight: 500, cursor: 'pointer', fontSize: '0.95rem' }}>
           Back to My Learning
         </button>
       </div>
@@ -96,23 +96,23 @@ export function QuizFlow({ quiz, studentId, onDone }) {
   }
 
   return (
-    <div style={{ padding: '20px 16px', maxWidth: 560, margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
-        <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{idx + 1} / {questions.length}</span>
-        <div style={{ flex: 1, height: 4, background: 'var(--color-border)', borderRadius: 2, overflow: 'hidden' }}>
-          <div style={{ height: '100%', background: 'var(--color-primary)', width: `${((idx + 1) / questions.length) * 100}%`, transition: 'width 0.3s' }} />
+    <div style={{ padding: 'var(--space-5) var(--space-4)', maxWidth: 560, margin: '0 auto' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 20 }}>
+        <span style={{ fontSize: '0.8rem', color: 'var(--text-2)', whiteSpace: 'nowrap' }}>{idx + 1} / {questions.length}</span>
+        <div style={{ flex: 1, height: 4, background: 'var(--border-strong)', borderRadius: 'var(--radius-inner)', overflow: 'hidden' }}>
+          <div style={{ height: '100%', background: 'var(--button-primary)', width: `${((idx + 1) / questions.length) * 100}%`, transition: 'width 0.3s' }} />
         </div>
       </div>
 
-      <div style={{ background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '18px', marginBottom: 14, fontWeight: 600, lineHeight: 1.5 }}>
+      <div style={{ background: 'var(--surface-card)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-frame)', padding: 'var(--space-4)', marginBottom: 14, fontWeight: 500, lineHeight: 1.5 }}>
         {question.question}
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginBottom: 16 }}>
         {(question.options || []).map((opt, i) => {
-          let bg = 'var(--color-surface)'
-          let border = 'var(--color-border)'
-          let color = 'var(--color-text)'
+          let bg = 'var(--surface-page)'
+          let border = 'var(--border-strong)'
+          let color = 'var(--text-1)'
           let endIcon = null
           let endLabel = null
 
@@ -125,25 +125,25 @@ export function QuizFlow({ quiz, studentId, onDone }) {
               endLabel = 'You got it'
             } else if (opt === sel) {
               bg = 'var(--hue-3-wash)'
-              border = 'var(--color-primary)'
-              color = 'var(--color-text)'
+              border = 'var(--button-primary)'
+              color = 'var(--text-1)'
               endIcon = <XCircle size={20} weight="bold" />
               endLabel = 'Let\'s look again'
             }
           } else if (opt === sel) {
-            border = 'var(--color-primary)'
-            bg = 'var(--color-surface-2)'
+            border = 'var(--button-primary)'
+            bg = 'var(--surface-card)'
           }
 
           return (
             <button
               key={i}
               onClick={() => !confirmed && setSel(opt)}
-              style={{ padding: '12px 14px', textAlign: 'left', background: bg, border: `2px solid ${border}`, color, borderRadius: 'var(--radius-md)', fontSize: '0.92rem', cursor: confirmed ? 'default' : 'pointer', transition: 'all 0.12s', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}
+              style={{ padding: 'var(--space-3) var(--space-4)', textAlign: 'left', background: bg, border: `1px solid ${border}`, color, borderRadius: 'var(--radius-soft)', fontSize: '0.92rem', cursor: confirmed ? 'default' : 'pointer', transition: 'all 0.12s', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}
             >
               <span>{opt}</span>
               {endIcon ? (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.85rem', fontWeight: 700 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: '0.85rem', fontWeight: 500 }}>
                   {endIcon}
                   <span>{endLabel}</span>
                 </span>
@@ -154,18 +154,18 @@ export function QuizFlow({ quiz, studentId, onDone }) {
       </div>
 
       {confirmed && question.explanation && (
-        <div style={{ background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '10px 14px', fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: 14, lineHeight: 1.6, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ background: 'var(--surface-card)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-soft)', padding: 'var(--space-2) var(--space-4)', fontSize: '0.85rem', color: 'var(--text-2)', marginBottom: 14, lineHeight: 1.6, display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
           <Lightbulb size={15} />
           <span>{question.explanation}</span>
         </div>
       )}
 
       {!confirmed ? (
-        <button onClick={confirm} disabled={!sel} style={{ width: '100%', padding: '12px', background: sel ? 'var(--color-primary)' : 'var(--color-primary-dim)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: sel ? 'pointer' : 'default', fontSize: '0.95rem' }}>
+        <button onClick={confirm} disabled={!sel} style={{ minHeight: 44, width: '100%', padding: 'var(--space-3)', background: sel ? 'var(--button-primary)' : 'var(--text-3)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)', fontWeight: 500, cursor: sel ? 'pointer' : 'default', fontSize: '0.95rem' }}>
           Check My Answer
         </button>
       ) : (
-        <button onClick={next} style={{ width: '100%', padding: '12px', background: 'var(--color-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: 'pointer', fontSize: '0.95rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <button onClick={next} style={{ minHeight: 44, width: '100%', padding: 'var(--space-3)', background: 'var(--button-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)', fontWeight: 500, cursor: 'pointer', fontSize: '0.95rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-2)' }}>
           <span>{idx + 1 < questions.length ? 'Next Question' : 'See How I Did'}</span>
           {idx + 1 < questions.length && <ArrowRight size={14} />}
         </button>
@@ -199,46 +199,46 @@ export default function CoursePage() {
   }
 
   return (
-    <div style={{ padding: '24px 20px', maxWidth: 900, margin: '0 auto' }}>
+    <div style={{ padding: 'var(--space-6) var(--space-5)', maxWidth: 900, margin: '0 auto' }}>
       {viewing && <MaterialViewer material={viewing} onClose={() => setViewing(null)} />}
 
       <div className="surface-card" style={{ padding: 20, marginBottom: 20 }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 6 }}>
           <BookOpenText size={22} weight="duotone" />
-          <h1 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0 }}>{decoded}</h1>
+          <h1 style={{ fontSize: 20, lineHeight: 24, fontWeight: 500, margin: 0 }}>{decoded}</h1>
         </div>
-        <p style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem', margin: '0 0 12px' }}>
+        <p style={{ color: 'var(--text-2)', fontSize: '0.88rem', margin: '0 0 var(--space-3)' }}>
           {materials.length} reading{materials.length !== 1 ? 's' : ''} and {quizzes.length} practice quiz{quizzes.length !== 1 ? 'zes' : ''} waiting for you
         </p>
         {subjectMastery.length > 0 ? (
-          <div style={{ display: 'grid', gap: 8 }}>
+          <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
             {subjectMastery.map(m => {
               const pct = Math.round(m.mastery * 100)
               const bar = m.mastery < 0.40 ? 'var(--warn-mark)' : m.mastery < 0.75 ? 'var(--warn-mark)' : 'var(--hue-5-mark)'
               return (
                 <div key={m.topic}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: 3 }}>
-                    <span style={{ color: 'var(--color-text-muted)' }}>{m.topic}</span>
-                    <span style={{ fontWeight: 600, color: bar }}>{pct}%</span>
+                    <span style={{ color: 'var(--text-2)' }}>{m.topic}</span>
+                    <span style={{ fontWeight: 500, color: bar }}>{pct}%</span>
                   </div>
-                  <div style={{ height: 6, background: 'var(--color-border)', borderRadius: 3, overflow: 'hidden' }}>
-                    <div style={{ width: `${pct}%`, height: '100%', background: bar, borderRadius: 3, transition: 'width 0.4s' }} />
+                  <div style={{ height: 6, background: 'var(--border-strong)', borderRadius: 'var(--radius-inner)', overflow: 'hidden' }}>
+                    <div style={{ width: `${pct}%`, height: '100%', background: bar, borderRadius: 'var(--radius-inner)', transition: 'width 0.4s' }} />
                   </div>
                 </div>
               )
             })}
           </div>
         ) : (
-          <div style={{ fontSize: '0.82rem', color: 'var(--color-text-hint)' }}>You have not started here yet - begin anytime you like.</div>
+          <div style={{ fontSize: '0.82rem', color: 'var(--text-3)' }}>You have not started here yet - begin anytime you like.</div>
         )}
       </div>
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 18, flexWrap: 'wrap' }}>
-        <button onClick={() => { setTab('materials'); setTakingQuiz(null) }} style={{ padding: '9px 14px', borderRadius: 'var(--radius-md)', fontWeight: tab === 'materials' ? 700 : 500, background: tab === 'materials' ? 'var(--color-primary)' : 'transparent', color: tab === 'materials' ? 'var(--text-inverse)' : 'var(--color-text-muted)', border: tab === 'materials' ? 'none' : '1px solid var(--color-border)', cursor: 'pointer', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+      <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 18, flexWrap: 'wrap' }}>
+        <button onClick={() => { setTab('materials'); setTakingQuiz(null) }} style={{ minHeight: 32, padding: 'var(--space-2) var(--space-4)', borderRadius: 'var(--radius-soft)', fontWeight: 500, background: tab === 'materials' ? 'var(--button-primary)' : 'transparent', color: tab === 'materials' ? 'var(--text-inverse)' : 'var(--text-2)', border: tab === 'materials' ? 'none' : '1px solid var(--border-strong)', cursor: 'pointer', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
           <FileText size={16} />
           <span>Read & Learn {!matLoad && `(${materials.length})`}</span>
         </button>
-        <button onClick={() => { setTab('quizzes'); setTakingQuiz(null) }} style={{ padding: '9px 14px', borderRadius: 'var(--radius-md)', fontWeight: tab === 'quizzes' ? 700 : 500, background: tab === 'quizzes' ? 'var(--color-primary)' : 'transparent', color: tab === 'quizzes' ? 'var(--text-inverse)' : 'var(--color-text-muted)', border: tab === 'quizzes' ? 'none' : '1px solid var(--color-border)', cursor: 'pointer', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+        <button onClick={() => { setTab('quizzes'); setTakingQuiz(null) }} style={{ minHeight: 32, padding: 'var(--space-2) var(--space-4)', borderRadius: 'var(--radius-soft)', fontWeight: 500, background: tab === 'quizzes' ? 'var(--button-primary)' : 'transparent', color: tab === 'quizzes' ? 'var(--text-inverse)' : 'var(--text-2)', border: tab === 'quizzes' ? 'none' : '1px solid var(--border-strong)', cursor: 'pointer', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
           <PencilSimpleLine size={16} />
           <span>Practice Quizzes {!quizLoad && `(${quizzes.length})`}</span>
         </button>
@@ -246,23 +246,23 @@ export default function CoursePage() {
 
       {tab === 'materials' && (
         matLoad ? (
-          <p style={{ color: 'var(--color-text-muted)' }}>Getting things ready...</p>
+          <p style={{ color: 'var(--text-2)' }}>Getting things ready...</p>
         ) : materials.length === 0 ? (
-          <div className="surface-card" style={{ padding: '36px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+          <div className="surface-card" style={{ padding: 'var(--space-10)', textAlign: 'center', color: 'var(--text-2)' }}>
             <FileText size={34} />
             <div style={{ marginTop: 8 }}>No readings here yet - your teacher will add some soon.</div>
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 'var(--space-3)' }}>
             {materials.map((m) => (
-              <div key={m.id} className="surface-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                  <span style={{ fontWeight: 700, fontSize: '0.92rem', flex: 1, lineHeight: 1.4 }}>{m.title}</span>
+              <div key={m.id} className="surface-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-2)' }}>
+                  <span style={{ fontWeight: 500, fontSize: '0.92rem', flex: 1, lineHeight: 1.4 }}>{m.title}</span>
                   <TypeBadge path={m.file_path} />
                 </div>
-                {m.faiss_indexed ? <span style={{ fontSize: '0.72rem', color: 'var(--color-success)', display: 'inline-flex', alignItems: 'center', gap: 6 }}><CheckCircle size={13} />Ready to explore with help</span> : null}
-                <span style={{ fontSize: '0.74rem', color: 'var(--color-text-hint)' }}>{relTime(m.created_at)}</span>
-                <button onClick={() => setViewing(m)} style={{ padding: '9px', background: 'var(--color-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: 'pointer', fontSize: '0.88rem', marginTop: 'auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                {m.faiss_indexed ? <span style={{ fontSize: '0.72rem', color: 'var(--color-success)', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}><CheckCircle size={13} />Ready to explore with help</span> : null}
+                <span style={{ fontSize: '0.74rem', color: 'var(--text-3)' }}>{relTime(m.created_at)}</span>
+                <button onClick={() => setViewing(m)} style={{ padding: 'var(--space-2)', background: 'var(--button-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)', fontWeight: 500, cursor: 'pointer', fontSize: '0.88rem', marginTop: 'auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-2)' }}>
                   <ArrowSquareOut size={14} />
                   <span>Open</span>
                 </button>
@@ -275,34 +275,34 @@ export default function CoursePage() {
       {tab === 'quizzes' && (
         takingQuiz ? (
           <div className="surface-card" style={{ overflow: 'hidden' }}>
-            <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', gap: 12 }}>
-              <button onClick={() => setTakingQuiz(null)} style={{ background: 'none', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)', borderRadius: 'var(--radius-md)', padding: '6px 12px', cursor: 'pointer', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <div style={{ padding: 'var(--space-4) var(--space-4)', borderBottom: '1px solid var(--border-strong)', display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+              <button onClick={() => setTakingQuiz(null)} style={{ background: 'none', border: '1px solid var(--border-strong)', color: 'var(--text-2)', borderRadius: 'var(--radius-soft)', padding: 'var(--space-2) var(--space-3)', cursor: 'pointer', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <X size={14} />
                 <span>Back</span>
               </button>
-              <span style={{ fontWeight: 700 }}>{takingQuiz.title}</span>
+              <span style={{ fontWeight: 500 }}>{takingQuiz.title}</span>
             </div>
             <QuizFlow quiz={takingQuiz} studentId={studentId} onDone={() => setTakingQuiz(null)} />
           </div>
         ) : quizLoad ? (
-          <p style={{ color: 'var(--color-text-muted)' }}>Getting things ready...</p>
+          <p style={{ color: 'var(--text-2)' }}>Getting things ready...</p>
         ) : quizzes.length === 0 ? (
-          <div className="surface-card" style={{ padding: '36px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+          <div className="surface-card" style={{ padding: 'var(--space-10)', textAlign: 'center', color: 'var(--text-2)' }}>
             <ClipboardText size={34} />
             <div style={{ marginTop: 8 }}>No practice here yet - check back soon for something new.</div>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
             {quizzes.map((q) => (
-              <div key={q.id} className="surface-card" style={{ padding: 16, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+              <div key={q.id} className="surface-card" style={{ padding: 16, display: 'flex', alignItems: 'center', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
                 <PencilSimpleLine size={20} />
                 <div style={{ flex: 1, minWidth: 140 }}>
-                  <div style={{ fontWeight: 700, marginBottom: 2 }}>{q.title}</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>
+                  <div style={{ fontWeight: 500, marginBottom: 2 }}>{q.title}</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-2)' }}>
                     {q.question_count} question{q.question_count !== 1 ? 's' : ''} · {q.assigned_to === 'all' ? 'For everyone' : 'Just for you'}
                   </div>
                 </div>
-                <button onClick={() => setTakingQuiz(q)} style={{ padding: '9px 18px', background: 'var(--color-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: 'pointer', fontSize: '0.88rem', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <button onClick={() => setTakingQuiz(q)} style={{ padding: 'var(--space-2) var(--space-4)', background: 'var(--button-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)', fontWeight: 500, cursor: 'pointer', fontSize: '0.88rem', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                   <Play size={14} />
                   <span>Start Practice</span>
                 </button>

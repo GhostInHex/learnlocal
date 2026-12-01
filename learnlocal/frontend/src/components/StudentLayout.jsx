@@ -63,10 +63,10 @@ function ChangePinModal({ studentId, onClose }) {
   const inputStyle = {
     minHeight: 44,
     border: '1px solid var(--border)',
-    borderRadius: 12,
-    padding: '9px 14px',
-    background: 'var(--surface-soft)',
-    color: 'var(--text)',
+    borderRadius: 'var(--radius-frame)',
+    padding: 'var(--space-2) var(--space-4)',
+    background: 'var(--surface-card)',
+    color: 'var(--text-1)',
     fontSize: '1.1rem',
     letterSpacing: '0.25em',
     width: '100%',
@@ -75,19 +75,19 @@ function ChangePinModal({ studentId, onClose }) {
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', padding: 18 }}>
-      <form onSubmit={submit} style={{ width: '100%', maxWidth: 340, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 18, padding: 22, display: 'grid', gap: 14, boxShadow: 'var(--shadow)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ width: 38, height: 38, borderRadius: 10, background: 'var(--accent-soft)', display: 'grid', placeItems: 'center', color: 'var(--accent)' }}>
+      <form onSubmit={submit} style={{ width: '100%', maxWidth: 340, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-frame)', padding: 'var(--space-6)', display: 'grid', gap: 'var(--space-4)', boxShadow: 'var(--shadow)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <span style={{ width: 38, height: 38, borderRadius: 'var(--radius-frame)', background: 'var(--surface-selected)', display: 'grid', placeItems: 'center', color: 'var(--accent)' }}>
             <Key size={18} weight="duotone" />
           </span>
-          <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>Set a new PIN</h2>
-          <button type="button" onClick={onClose} style={{ marginLeft: 'auto', border: 'none', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
+          <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 500 }}>Set a new PIN</h2>
+          <button type="button" onClick={onClose} style={{ marginLeft: 'auto', border: 'none', background: 'transparent', color: 'var(--text-2)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
             <X size={18} />
           </button>
         </div>
 
         {done ? (
-          <div style={{ textAlign: 'center', padding: '12px 0', color: 'var(--success)', fontWeight: 700 }}>All set - your new PIN is ready to use!</div>
+          <div style={{ textAlign: 'center', padding: 'var(--space-3) 0', color: 'var(--success)', fontWeight: 500 }}>All set - your new PIN is ready to use!</div>
         ) : (
           <>
             {[
@@ -95,7 +95,7 @@ function ChangePinModal({ studentId, onClose }) {
               ['new_pin', 'Your new PIN'],
               ['confirm_pin', 'Type the new PIN again'],
             ].map(([key, label]) => (
-              <label key={key} style={{ display: 'grid', gap: 6, fontSize: '0.83rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+              <label key={key} style={{ display: 'grid', gap: 'var(--space-2)', fontSize: '0.83rem', color: 'var(--text-2)', fontWeight: 500 }}>
                 {label}
                 <input
                   type="text"
@@ -110,7 +110,7 @@ function ChangePinModal({ studentId, onClose }) {
               </label>
             ))}
             {error && <div style={{ color: 'var(--danger)', fontSize: '0.84rem' }}>{error}</div>}
-            <button type="submit" disabled={saving} style={{ minHeight: 44, borderRadius: 12, border: 'none', background: 'var(--accent)', color: 'var(--accent-contrast)', fontWeight: 700, cursor: saving ? 'default' : 'pointer', opacity: saving ? 0.72 : 1, fontSize: '0.95rem' }}>
+            <button type="submit" disabled={saving} style={{ minHeight: 44, borderRadius: 'var(--radius-frame)', border: 'none', background: 'var(--accent)', color: 'var(--accent-contrast)', fontWeight: 500, cursor: saving ? 'default' : 'pointer', opacity: saving ? 0.72 : 1, fontSize: '0.95rem' }}>
               {saving ? 'Saving…' : 'Save new PIN'}
             </button>
           </>
@@ -159,18 +159,18 @@ function NavButton({ to, end, Icon, label, onClick }) {
       style={({ isActive }) => ({
         display: 'flex',
         alignItems: 'center',
-        gap: 11,
+        gap: 'var(--space-3)',
         textDecoration: 'none',
-        borderRadius: 12,
+        borderRadius: 'var(--radius-frame)',
         border: 'none',
         borderLeft: `3px solid ${isActive ? 'var(--accent)' : 'transparent'}`,
-        background: isActive ? 'var(--accent-soft)' : 'transparent',
-        color: isActive ? 'var(--accent-strong)' : 'var(--text)',
-        padding: '9px 12px 9px 10px',
+        background: isActive ? 'var(--surface-selected)' : 'transparent',
+        color: isActive ? 'var(--accent-strong)' : 'var(--text-1)',
+        padding: 'var(--space-2) var(--space-3) var(--space-2) var(--space-2)',
       })}
     >
       <Icon size={20} weight="duotone" style={{ flexShrink: 0 }} />
-      <span style={{ fontWeight: 600, fontSize: '0.95rem', lineHeight: 1.2 }}>{label}</span>
+      <span style={{ fontWeight: 500, fontSize: '0.95rem', lineHeight: 1.2 }}>{label}</span>
     </NavLink>
   )
 }
@@ -180,11 +180,11 @@ function NavGroupLabel({ children }) {
     <div
       style={{
         fontSize: '0.68rem',
-        fontWeight: 700,
+        fontWeight: 500,
         letterSpacing: '0.09em',
         textTransform: 'uppercase',
-        color: 'var(--text-muted)',
-        padding: '0 12px',
+        color: 'var(--text-2)',
+        padding: '0 var(--space-3)',
         marginTop: 6,
       }}
     >
@@ -230,26 +230,26 @@ function Sidebar({ studentId, student, onNavigate }) {
   )
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 16, padding: '20px 16px 16px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '0 6px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 'var(--space-4)', padding: 'var(--space-5) var(--space-4) var(--space-4)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', padding: '0 var(--space-2)' }}>
         <img src="/icons/icon.svg" alt="LearnLocal" style={{ width: 40, height: 40, display: 'block', objectFit: 'contain' }} />
         <div>
-          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.18rem', lineHeight: 1.1 }}>LearnLocal</div>
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Learning for every learner</div>
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: '1.18rem', lineHeight: 1.1 }}>LearnLocal</div>
+          <div style={{ fontSize: '0.76rem', color: 'var(--text-2)' }}>Learning for every learner</div>
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '13px 6px', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', padding: 'var(--space-3) var(--space-2)', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
         <div
           style={{
             width: 44,
             height: 44,
-            borderRadius: '50%',
+            borderRadius: 'var(--radius-full)',
             background: avatarColor(student?.name || ''),
             color: 'var(--text-inverse)',
             display: 'grid',
             placeItems: 'center',
-            fontWeight: 800,
+            fontWeight: 500,
             fontSize: '1.05rem',
             flexShrink: 0,
           }}
@@ -257,8 +257,8 @@ function Sidebar({ studentId, student, onNavigate }) {
           {getInitials(student?.name)}
         </div>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{student?.name || 'Learner'}</div>
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Class {student?.grade_level || '-'} - {student?.language?.toUpperCase() || '--'}</div>
+          <div style={{ fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{student?.name || 'Learner'}</div>
+          <div style={{ fontSize: '0.76rem', color: 'var(--text-2)' }}>Class {student?.grade_level || '-'} - {student?.language?.toUpperCase() || '--'}</div>
         </div>
       </div>
 
@@ -266,15 +266,15 @@ function Sidebar({ studentId, student, onNavigate }) {
         <NetworkStatusPill variant="inline" fullWidth dropdownAlign="left" />
       </div>
 
-      <nav style={{ display: 'flex', flexDirection: 'column', gap: 3 }} aria-label="Main sections">
-        <div data-tour="student-learn" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <nav style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }} aria-label="Main sections">
+        <div data-tour="student-learn" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
           <NavGroupLabel>Learn</NavGroupLabel>
           {primaryLinks.map(({ route, end, label, Icon, key }) => (
             <NavButton key={key} to={route} end={end} label={label} Icon={Icon} onClick={onNavigate} />
           ))}
         </div>
 
-        <div data-tour="student-tools" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <div data-tour="student-tools" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
           <NavGroupLabel>Tools</NavGroupLabel>
           {EXTRA_ITEMS.map(({ suffix, label, Icon }) => (
             <NavButton key={suffix} to={`/student/${studentId}${suffix}`} label={label} Icon={Icon} onClick={onNavigate} />
@@ -283,7 +283,7 @@ function Sidebar({ studentId, student, onNavigate }) {
         </div>
       </nav>
 
-      <div style={{ marginTop: 'auto', display: 'grid', gap: 8, borderTop: '1px solid var(--border)', paddingTop: 14 }}>
+      <div style={{ marginTop: 'auto', display: 'grid', gap: 'var(--space-2)', borderTop: '1px solid var(--border)', paddingTop: 14 }}>
         <GetAppBanner compact />
         <button type="button" onClick={() => { setFontDraft(fontChoice); setFontModalOpen(true) }} className="pill-button" aria-label="Choose a reading font">
           <TextAa size={18} weight="duotone" />
@@ -316,21 +316,21 @@ function Sidebar({ studentId, student, onNavigate }) {
           onClick={() => setFontModalOpen(false)}
         >
           <div
-            style={{ width: '100%', maxWidth: 420, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 18, padding: 22, display: 'grid', gap: 14, boxShadow: 'var(--shadow)' }}
+            style={{ width: '100%', maxWidth: 420, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-frame)', padding: 22, display: 'grid', gap: 'var(--space-4)', boxShadow: 'var(--shadow)' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ width: 38, height: 38, borderRadius: 10, background: 'var(--accent-soft)', display: 'grid', placeItems: 'center', color: 'var(--accent)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <span style={{ width: 38, height: 38, borderRadius: 'var(--radius-frame)', background: 'var(--surface-selected)', display: 'grid', placeItems: 'center', color: 'var(--accent)' }}>
                 <TextAa size={18} weight="duotone" />
               </span>
-              <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>Pick your reading font</h2>
-              <button type="button" onClick={() => setFontModalOpen(false)} style={{ marginLeft: 'auto', border: 'none', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
+              <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 500 }}>Pick your reading font</h2>
+              <button type="button" onClick={() => setFontModalOpen(false)} style={{ marginLeft: 'auto', border: 'none', background: 'transparent', color: 'var(--text-2)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
                 <X size={18} />
               </button>
             </div>
 
-            <div style={{ display: 'grid', gap: 10 }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface-soft)', cursor: 'pointer' }}>
+            <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--border)', borderRadius: 'var(--radius-frame)', background: 'var(--surface-card)', cursor: 'pointer' }}>
                 <input
                   type="radio"
                   name="font-choice"
@@ -340,7 +340,7 @@ function Sidebar({ studentId, student, onNavigate }) {
                 />
                 <span>Standard lettering</span>
               </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface-soft)', cursor: 'pointer' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--border)', borderRadius: 'var(--radius-frame)', background: 'var(--surface-card)', cursor: 'pointer' }}>
                 <input
                   type="radio"
                   name="font-choice"
@@ -350,7 +350,7 @@ function Sidebar({ studentId, student, onNavigate }) {
                 />
                 <span>Geist, clean modern lettering</span>
               </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface-soft)', cursor: 'pointer' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', padding: 'var(--space-2) var(--space-3)', border: '1px solid var(--border)', borderRadius: 'var(--radius-frame)', background: 'var(--surface-card)', cursor: 'pointer' }}>
                 <input
                   type="radio"
                   name="font-choice"
@@ -362,11 +362,11 @@ function Sidebar({ studentId, student, onNavigate }) {
               </label>
             </div>
 
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button type="button" onClick={() => setFontModalOpen(false)} style={{ minHeight: 44, borderRadius: 12, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontWeight: 700, cursor: 'pointer', flex: 1 }}>
+            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+              <button type="button" onClick={() => setFontModalOpen(false)} style={{ minHeight: 44, borderRadius: 'var(--radius-frame)', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-1)', fontWeight: 500, cursor: 'pointer', flex: 1 }}>
                 Keep current
               </button>
-              <button type="button" onClick={() => { applyFontChoice(fontDraft); setFontModalOpen(false) }} style={{ minHeight: 44, borderRadius: 12, border: 'none', background: 'var(--accent)', color: 'var(--accent-contrast)', fontWeight: 700, cursor: 'pointer', flex: 1 }}>
+              <button type="button" onClick={() => { applyFontChoice(fontDraft); setFontModalOpen(false) }} style={{ minHeight: 44, borderRadius: 'var(--radius-frame)', border: 'none', background: 'var(--accent)', color: 'var(--accent-contrast)', fontWeight: 500, cursor: 'pointer', flex: 1 }}>
                 Use this font
               </button>
             </div>
@@ -407,13 +407,13 @@ export default function StudentLayout() {
         height: 100vh;
         background: var(--bg);
         font-family: var(--font-sans);
-        color: var(--text);
+        color: var(--text-1);
         text-align: center;
         padding: 20px;
       ">
         <div style="max-width: 520px;">
           <h1 style="font-size: 1.5rem; margin-bottom: 16px;">It is safe to close this window now</h1>
-          <p style="color: var(--text-muted); margin: 0; line-height: 1.6;">
+          <p style="color: var(--text-2); margin: 0; line-height: 1.6;">
             Still here? Press <strong>Ctrl+W</strong> (Windows/Linux) or <strong>Cmd+W</strong> (Mac),
             or close the app from your device controls.
           </p>
@@ -558,12 +558,12 @@ export default function StudentLayout() {
             left: 0,
             right: 0,
             height: 32,
-            background: 'var(--accent-soft)',
+            background: 'var(--surface-selected)',
             color: 'var(--accent-strong)',
             display: 'grid',
             placeItems: 'center',
             fontSize: '0.84rem',
-            fontWeight: 700,
+            fontWeight: 500,
             zIndex: 2500,
             borderBottom: '1px solid var(--border)',
           }}
@@ -598,7 +598,7 @@ export default function StudentLayout() {
           <header
             style={{
               margin: 0,
-              padding: '12px 14px',
+              padding: 'var(--space-3) var(--space-4)',
               borderBottom: '1px solid var(--border)',
               background: 'var(--bg)',
               position: 'sticky',
@@ -606,13 +606,13 @@ export default function StudentLayout() {
               zIndex: 20,
               display: 'flex',
               alignItems: 'center',
-              gap: 8,
+              gap: 'var(--space-2)',
             }}
           >
             <button className="icon-only" onClick={() => setMenuOpen(true)} aria-label="Open the menu">
               <List size={20} weight="bold" />
             </button>
-            <div style={{ fontWeight: 700, flex: 1, fontFamily: 'var(--font-display)', fontSize: '1.05rem' }}>My Learning Space</div>
+            <div style={{ fontWeight: 500, flex: 1, fontFamily: 'var(--font-display)', fontSize: '1.05rem' }}>My Learning Space</div>
             <span className="icon-only" aria-hidden>
               <Sparkle size={18} weight="duotone" />
             </span>
@@ -657,7 +657,7 @@ export default function StudentLayout() {
         overflowX: 'hidden',
         overflowY: isMobile ? 'visible' : 'auto',
       }}>
-        <Suspense fallback={<div style={{ padding: 24, color: 'var(--text-muted)' }}>Loading...</div>}>
+        <Suspense fallback={<div style={{ padding: 24, color: 'var(--text-2)' }}>Loading...</div>}>
           <Outlet context={{ student, studentId }} />
         </Suspense>
       </main>
@@ -670,25 +670,25 @@ export default function StudentLayout() {
                     display: 'grid',
           placeItems: 'center',
           zIndex: 3000,
-          padding: '16px',
+          padding: 'var(--space-4)',
         }}>
           <div style={{
             background: 'var(--surface)',
             border: '1px solid var(--border)',
-            borderRadius: '18px',
-            padding: '28px',
+            borderRadius: 'var(--radius-frame)',
+            padding: 'var(--space-8)',
             maxWidth: '400px',
             width: '100%',
             boxShadow: 'var(--elev-overlay)',
             display: 'grid',
-            gap: '20px',
+            gap: 'var(--space-5)',
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
               <div style={{
                 width: '44px',
                 height: '44px',
-                borderRadius: '12px',
-                background: 'var(--accent-soft)',
+                borderRadius: 'var(--radius-frame)',
+                background: 'var(--surface-selected)',
                 display: 'grid',
                 placeItems: 'center',
                 color: 'var(--accent)',
@@ -696,13 +696,13 @@ export default function StudentLayout() {
               }}>
                 <DoorOpen size={22} weight="duotone" />
               </div>
-              <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--text)' }}>Leave LearnLocal?</h2>
+              <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 500, color: 'var(--text-1)' }}>Leave LearnLocal?</h2>
             </div>
 
             <p style={{
               margin: 0,
               fontSize: '0.95rem',
-              color: 'var(--text-muted)',
+              color: 'var(--text-2)',
               lineHeight: '1.5',
             }}>
               Checking in: are you alright? If something feels off, reach out to your teacher before you head out.
@@ -710,8 +710,8 @@ export default function StudentLayout() {
 
             <div style={{
               display: 'flex',
-              gap: '12px',
-              marginTop: '12px',
+              gap: 'var(--space-3)',
+              marginTop: 'var(--space-3)',
             }}>
               <button
                 type="button"
@@ -719,18 +719,18 @@ export default function StudentLayout() {
                 disabled={isExiting}
                 style={{
                   flex: 1,
-                  padding: '12px 16px',
+                  padding: 'var(--space-3) var(--space-4)',
                   border: '1px solid var(--border)',
                   background: 'var(--surface)',
-                  color: 'var(--text)',
-                  borderRadius: '10px',
+                  color: 'var(--text-1)',
+                  borderRadius: 'var(--radius-frame)',
                   fontSize: '0.95rem',
                   fontWeight: '600',
                   cursor: isExiting ? 'not-allowed' : 'pointer',
                   transition: 'background 0.2s',
                   opacity: isExiting ? 0.65 : 1,
                 }}
-                onMouseOver={(e) => { e.currentTarget.style.background = 'var(--surface-soft)' }}
+                onMouseOver={(e) => { e.currentTarget.style.background = 'var(--surface-card)' }}
                 onMouseOut={(e) => { e.currentTarget.style.background = 'var(--surface)' }}
               >
                 Stay here
@@ -741,11 +741,11 @@ export default function StudentLayout() {
                 disabled={isExiting}
                 style={{
                   flex: 1,
-                  padding: '12px 16px',
+                  padding: 'var(--space-3) var(--space-4)',
                   border: 'none',
                   background: 'var(--accent)',
                   color: 'var(--accent-contrast)',
-                  borderRadius: '10px',
+                  borderRadius: 'var(--radius-frame)',
                   fontSize: '0.95rem',
                   fontWeight: '600',
                   cursor: isExiting ? 'not-allowed' : 'pointer',
