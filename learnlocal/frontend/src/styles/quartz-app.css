@@ -2474,6 +2474,38 @@ table td {
   font-weight: 500;
 }
 
+.t5-mu-table th {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.t5-mu-table td {
+  padding: 12px 12px;
+  border-bottom: none;
+}
+
+.t5-mu-table tbody tr:not(:last-child) td {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.t5-mu-bold {
+  font-weight: 500;
+}
+
+.t5-mu-dim {
+  color: var(--color-text-muted);
+}
+
+.t5-mu-nowrap {
+  white-space: nowrap;
+}
+
+.t5-mu-nomatch {
+  padding: 16px 12px;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
 .t5-mu-ready-yes {
   background: var(--hue-5-wash);
   color: var(--hue-5-label);

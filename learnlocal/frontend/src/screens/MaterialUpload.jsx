@@ -103,37 +103,26 @@ export default function MaterialUpload({ embedded = false }) {
     mutation.mutate({ file: selectedFile, title: title.trim(), subject: subject.trim() || undefined })
   }
 
-  const inputStyle = {
-    width: '100%', padding: '12px 16px', borderRadius: 'var(--radius-soft)',
-    border: '1px solid var(--color-border)', background: 'var(--color-surface-2)',
-    color: 'var(--color-text)', fontSize: '1rem', boxSizing: 'border-box',
-  }
-  const card = {
-    background: 'var(--color-surface)', border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius-frame)', padding: '24px 16px', marginBottom: 24,
-  }
-  const sectionHead = { fontSize: '1rem', fontWeight: 500, marginBottom: 16, marginTop: 0 }
-
   const content = (
     <>
       {!embedded && (
-        <header style={{ padding: '16px 24px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ fontWeight: 500, fontSize: '1.05rem' }}>Add Teaching Materials</span>
+        <header className="t5-mu-bar">
+          <span className="t5-mu-bar-title">Add Teaching Materials</span>
         </header>
       )}
 
-      <main style={{ maxWidth: embedded ? 1040 : 800, margin: '0 auto', padding: embedded ? 0 : '24px 16px', width: '100%', boxSizing: 'border-box' }}>
+      <main className={embedded ? 't5-mu-page-embedded' : 't5-mu-page'}>
         {embedded && (
-          <section style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
+          <section className="t5-mu-embedded-head">
             <FileText size={24} weight="duotone" color="var(--color-text)" />
-            <h1 style={{ margin: 0, fontSize: '1.3rem', color: 'var(--color-text)' }}>Add Teaching Materials</h1>
+            <h1 className="t5-mu-embedded-h1">Add Teaching Materials</h1>
           </section>
         )}
 
         {/* Upload form */}
-        <section style={card}>
-          <h2 style={sectionHead}>Add a File for Your Class</h2>
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <section className="t5-mu-card">
+          <h2 className="t5-mu-head">Add a File for Your Class</h2>
+          <form onSubmit={handleSubmit} className="t5-mu-form">
 
             {/* Drop zone — uses <label> so tap-to-browse works natively on iOS/Android */}
             <label
@@ -141,27 +130,18 @@ export default function MaterialUpload({ embedded = false }) {
               onDragOver={e => { e.preventDefault(); setDragOver(true) }}
               onDragLeave={() => setDragOver(false)}
               onDrop={onDrop}
-              style={{
-                display: 'block',
-                border: `2px dashed ${dragOver ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                borderRadius: 'var(--radius-frame)',
-                padding: '32px 24px',
-                textAlign: 'center',
-                cursor: 'pointer',
-                background: dragOver ? 'var(--color-surface-2)' : 'transparent',
-                transition: 'all 0.15s',
-              }}
+              className={`t5-mu-drop${dragOver ? ' t5-mu-drop-on' : ''}`}
             >
               {selectedFile ? (
                 <div>
-                  <div style={{ fontSize: '1.1rem', fontWeight: 500, color: 'var(--color-primary)' }}>{selectedFile.name}</div>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: 4 }}>{formatSize(selectedFile.size)}</div>
+                  <div className="t5-mu-file-name">{selectedFile.name}</div>
+                  <div className="t5-mu-file-size">{formatSize(selectedFile.size)}</div>
                 </div>
               ) : (
                 <div>
-                  <div style={{ marginBottom: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><FileText size={30} /></div>
-                  <div style={{ color: 'var(--color-text-muted)', fontSize: '0.95rem' }}>Tap to choose a file, or drop it here</div>
-                  <div style={{ color: 'var(--color-text-hint)', fontSize: '0.8rem', marginTop: 6 }}>PDF, TXT, PNG, JPG or WEBP, up to 50 MB</div>
+                  <div className="t5-mu-drop-icon"><FileText size={30} /></div>
+                  <div className="t5-mu-drop-hint">Tap to choose a file, or drop it here</div>
+                  <div className="t5-mu-drop-sub">PDF, TXT, PNG, JPG or WEBP, up to 50 MB</div>
                 </div>
               )}
               <input
@@ -169,35 +149,29 @@ export default function MaterialUpload({ embedded = false }) {
                 ref={fileInputRef}
                 type="file"
                 accept={ACCEPT}
-                style={{ display: 'none' }}
+                className="t5-mu-hidden"
                 onChange={e => { if (e.target.files[0]) handleFile(e.target.files[0]); e.target.value = '' }}
               />
             </label>
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: 6 }}>Title *</label>
-              <input style={inputStyle} value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Year 3 Fractions Practice Sheet" required />
+              <label className="t5-mu-label">Title *</label>
+              <input className="t5-mu-input" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Year 3 Fractions Practice Sheet" required />
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: 6 }}>Subject *</label>
+              <label className="t5-mu-label">Subject *</label>
               <SubjectComboInput value={subject} onChange={setSubject} required error={error.startsWith('Subject') ? error : ''} />
             </div>
 
-            {error && <p style={{ color: 'var(--danger)', margin: 0, fontSize: '0.9rem' }}>{error}</p>}
-            {uploadProgress && <p style={{ color: 'var(--color-primary)', margin: 0, fontSize: '0.9rem' }}>{uploadProgress}</p>}
-            {mutation.isSuccess && <p style={{ color: 'var(--color-success)', margin: 0, fontSize: '0.9rem' }}>Added and ready for the tutor to use.</p>}
+            {error && <p className="t5-mu-err">{error}</p>}
+            {uploadProgress && <p className="t5-mu-progress">{uploadProgress}</p>}
+            {mutation.isSuccess && <p className="t5-mu-done">Added and ready for the tutor to use.</p>}
 
             <button
               type="submit"
               disabled={mutation.isPending}
-              style={{
-                padding: '12px', minHeight: 44,
-                background: mutation.isPending ? 'var(--color-primary-dim)' : 'var(--color-primary)',
-                color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)',
-                fontSize: '1rem', fontWeight: 500, cursor: mutation.isPending ? 'default' : 'pointer',
-                alignSelf: 'flex-start',
-              }}
+              className={`t5-mu-submit ${mutation.isPending ? 't5-mu-submit-busy' : 't5-mu-submit-idle'}`}
             >
               {mutation.isPending ? 'Adding…' : 'Add This Material'}
             </button>
@@ -205,48 +179,44 @@ export default function MaterialUpload({ embedded = false }) {
         </section>
 
         {/* Materials list */}
-        <section style={card}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-            <h2 style={{ ...sectionHead, marginBottom: 0 }}>Materials in Your Library</h2>
+        <section className="t5-mu-card">
+          <div className="t5-mu-list-head">
+            <h2 className="t5-mu-head t5-mu-head-flat">Materials in Your Library</h2>
             <input
               value={materialSearch}
               onChange={(e) => setMaterialSearch(e.target.value)}
               placeholder="Search by title or teacher name..."
-              style={{ ...inputStyle, maxWidth: 320, minHeight: 44, fontSize: '0.9rem' }}
+              className="t5-mu-input t5-mu-search"
             />
           </div>
           {isLoading ? (
-            <div style={{ display: 'flex', justifyContent: 'center', padding: 20 }}><Spinner /></div>
+            <div className="t5-mu-loading"><Spinner /></div>
           ) : !materials?.length ? (
-            <p style={{ color: 'var(--color-text-hint)' }}>Nothing has been added yet.</p>
+            <p className="t5-mu-empty">Nothing has been added yet.</p>
           ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem', minWidth: 720 }}>
+            <div className="t5-mu-table-wrap">
+              <table className="t5-mu-table">
                 <thead>
-                  <tr style={{ borderBottom: '1px solid var(--color-border)' }}>
+                  <tr>
                     {['Title', 'Subject', 'Added by', 'Ready to use', 'Added'].map(h => (
-                      <th key={h} style={{ padding: '8px 12px', textAlign: 'left', color: 'var(--color-text-muted)', fontWeight: 500 }}>{h}</th>
+                      <th key={h}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {filteredMaterials.length === 0 ? (
-                    <tr><td colSpan={5} style={{ padding: '16px 12px', textAlign: 'center', color: 'var(--color-text-muted)' }}>Nothing matches that search.</td></tr>
-                  ) : filteredMaterials.map((m, i) => (
-                    <tr key={m.id} style={{ borderBottom: i < filteredMaterials.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
-                      <td style={{ padding: '12px 12px', fontWeight: 500 }}>{m.title}</td>
-                      <td style={{ padding: '12px 12px', color: 'var(--color-text-muted)' }}>{m.subject || '—'}</td>
-                      <td style={{ padding: '12px 12px', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{m.uploaded_by_username || m.uploaded_by_display_name || '-'}</td>
-                      <td style={{ padding: '12px 12px' }}>
-                        <span style={{
-                          padding: '2px 8px', borderRadius: 'var(--radius-inner)', fontSize: '0.78rem', fontWeight: 500,
-                          background: m.faiss_indexed ? 'var(--hue-5-wash)' : 'var(--color-surface-2)',
-                          color: m.faiss_indexed ? 'var(--hue-5-label)' : 'var(--color-text-muted)',
-                        }}>
+                    <tr><td colSpan={5} className="t5-mu-nomatch">Nothing matches that search.</td></tr>
+                  ) : filteredMaterials.map((m) => (
+                    <tr key={m.id}>
+                      <td className="t5-mu-bold">{m.title}</td>
+                      <td className="t5-mu-dim">{m.subject || '—'}</td>
+                      <td className="t5-mu-dim t5-mu-nowrap">{m.uploaded_by_username || m.uploaded_by_display_name || '-'}</td>
+                      <td>
+                        <span className={`t5-mu-ready ${m.faiss_indexed ? 't5-mu-ready-yes' : 't5-mu-ready-no'}`}>
                           {m.faiss_indexed ? 'Ready' : 'Pending'}
                         </span>
                       </td>
-                      <td style={{ padding: '12px 12px', color: 'var(--color-text-muted)' }}>{relativeTime(m.created_at)}</td>
+                      <td className="t5-mu-dim">{relativeTime(m.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>
