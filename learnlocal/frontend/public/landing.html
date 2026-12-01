@@ -4,11 +4,34 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>LearnLocal — Accessible Offline Education</title>
+  <script>
+    /* Theme must be set before first paint so the page never flashes the wrong mode.
+       The parent app drives this via ?theme= (LandingScreen) or by writing the same
+       learnlocal-theme key to localStorage. Query wins so the app toggle stays authoritative. */
+    (function () {
+      try {
+        var q = new URLSearchParams(location.search).get('theme');
+        var t = q === 'dark' || q === 'light'
+          ? q
+          : (function () { try { return localStorage.getItem('learnlocal-theme') === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } })();
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+      window.addEventListener('storage', function (e) {
+        if (e.key === 'learnlocal-theme' && (e.newValue === 'dark' || e.newValue === 'light')) {
+          document.documentElement.setAttribute('data-theme', e.newValue);
+        }
+      });
+    })();
+  </script>
+  <meta name="color-scheme" content="light dark" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@340;400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
+      color-scheme: light;
       --ink-c: 20% 0.024 262;
       --paper-c: 99.7% 0.001 250;
       --grey-c: 95.6% 0.004 255;
@@ -60,9 +83,14 @@
       --warn-line: #b97410;
       --warn-text: #855412;
       --focus-ring: var(--ink);
+      --glare-c: oklch(var(--paper-c) / 0.8);
+      --streak-center: oklch(var(--paper-c) / 0.5);
+      --backdrop: oklch(20% 0.024 262 / 0.55);
+      --dropdown-shadow: 0 29px 54px oklch(var(--ink-c) / 0.22);
       font-size: 16px;
     }
     :root[data-theme='dark'] {
+      color-scheme: dark;
       --ink-c: 96.5% 0.006 250;
       --paper-c: 18.5% 0.016 262;
       --grey-c: 23.5% 0.018 262;
@@ -99,7 +127,14 @@
       --chip-border: var(--border-strong);
       --pulse: var(--ink);
       --warn-mark: #fda93f;
+      --warn-wash: #422a0e;
+      --warn-line: var(--warn-mark);
+      --warn-text: #f5ad5a;
       --focus-ring: var(--ink);
+      --glare-c: oklch(var(--paper-c) / 0.35);
+      --streak-center: oklch(var(--paper-c) / 0.55);
+      --backdrop: oklch(20% 0.024 262 / 0.55);
+      --dropdown-shadow: 0 29px 54px oklch(20% 0.024 262 / 0.35);
     }
 
     *, *::before, *::after {
@@ -124,7 +159,7 @@
       background-color: var(--surface-canvas);
       color: var(--text-1);
       font-family: var(--font-sans);
-      overflow-x: hidden;
+      overflow-x: clip;
     }
 
     ::selection {
@@ -178,9 +213,9 @@
     .hero {
       position: relative;
       width: 100%;
-      min-height: max(100dvh, 1376px);
+      min-height: 100dvh;
       background-color: var(--bg-hero);
-      overflow: hidden;
+      overflow: clip;
       perspective: 2240px;
       transform-style: preserve-3d;
     }
@@ -193,10 +228,10 @@
       transform-style: preserve-3d;
     }
 
-    /* 1. MESH WIRE LAYER */
+    /* 1. MESH WIRE LAYER (bleed only inside hero, never widens the page) */
     .mesh-layer {
       z-index: 1;
-      inset: -48px;
+      inset: -48px 0;
       user-select: none;
     }
 
@@ -316,54 +351,54 @@
       background-color: var(--warning);
     }
 
-    /* Exact chip coordinates & sizes */
+    /* Chip positions scale with viewport (vw) and clamp to a usable band */
     .chip-1 {
       width: 44px;
       height: 44px;
-      left: calc(50% - 1024px);
-      top: 488px;
+      left: calc(50% - clamp(320px, 34vw, 1024px));
+      top: clamp(360px, 36vw, 488px);
     }
     .chip-2 {
       width: 32px;
       height: 64px;
-      left: calc(50% - 982px);
-      top: 691px;
+      left: calc(50% - clamp(300px, 32.5vw, 982px));
+      top: clamp(480px, 44vw, 691px);
     }
     .chip-3 {
       width: 80px;
       height: 32px;
-      left: calc(50% - 547px);
-      top: 706px;
+      left: calc(50% - clamp(200px, 18vw, 547px));
+      top: clamp(500px, 45vw, 706px);
     }
     .chip-4 {
       width: 72px;
       height: 32px;
-      left: calc(50% + 464px);
-      top: 706px;
+      left: calc(50% + clamp(140px, 15.5vw, 464px));
+      top: clamp(500px, 45vw, 706px);
     }
     .chip-5 {
       width: 88px;
       height: 32px;
-      left: calc(50% + 912px);
-      top: 706px;
+      left: calc(50% + clamp(280px, 30vw, 912px));
+      top: clamp(500px, 45vw, 706px);
     }
     .chip-6 {
       width: 80px;
       height: 40px;
-      left: calc(50% - 1000px);
-      top: 970px;
+      left: calc(50% - clamp(300px, 33vw, 1000px));
+      top: clamp(660px, 62vw, 970px);
     }
     .chip-7 {
       width: 44px;
       height: 44px;
-      left: calc(50% + 966px);
-      top: 488px;
+      left: calc(50% + clamp(290px, 32vw, 966px));
+      top: clamp(360px, 36vw, 488px);
     }
     .chip-8 {
       width: 52px;
       height: 52px;
-      left: calc(50% + 918px);
-      top: 970px;
+      left: calc(50% + clamp(270px, 30vw, 918px));
+      top: clamp(660px, 62vw, 970px);
     }
 
     /* 3. SYNC NODE */
@@ -374,8 +409,8 @@
 
     .sync-node {
       position: absolute;
-      left: calc(50% + 738px);
-      top: 581px;
+      left: calc(50% + clamp(220px, 24vw, 738px));
+      top: clamp(420px, 37vw, 581px);
       width: 96px;
       height: 96px;
       border-radius: var(--radius-frame);
@@ -525,7 +560,7 @@
       transform-origin: top center;
       transition: clip-path 200ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 200ms;
       border-block-start: 1px solid oklch(var(--paper-c) / 0.08);
-      box-shadow: 0 29px 54px oklch(var(--ink-c) / 0.22);
+      box-shadow: var(--dropdown-shadow);
       overscroll-behavior: contain;
     }
 
@@ -645,15 +680,14 @@
 
     .headline-block {
       position: absolute;
-      inset-block-start: 168px;
+      inset-block-start: clamp(112px, 10vw, 168px);
       inset-inline-start: 50%;
       transform: translateX(-50%);
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      width: 1088px;
-      max-width: calc(100% - 52px);
+      width: min(1088px, calc(100% - 52px));
       pointer-events: auto;
     }
 
@@ -661,11 +695,11 @@
       display: inline-flex;
       align-items: center;
       gap: 12px;
-      font-size: 26px;
+      font-size: clamp(14px, 1.5vw, 24px);
       font-weight: 500;
       letter-spacing: -0.015em;
       color: var(--text-1);
-      margin-block-end: 32px;
+      margin-block-end: clamp(20px, 2vw, 32px);
       white-space: nowrap;
     }
 
@@ -683,12 +717,12 @@
     }
 
     .hero-h1 {
-      font-size: 101px;
+      font-size: clamp(44px, 5vw, 80px);
       font-weight: 400;
       line-height: 1.02;
       letter-spacing: -0.045em;
       color: var(--ink);
-      margin-block-end: 32px;
+      margin-block-end: clamp(20px, 2vw, 32px);
       text-wrap: balance;
     }
 
@@ -729,11 +763,11 @@
 
     .hero-subcopy {
       max-width: 608px;
-      font-size: 28px;
+      font-size: clamp(16px, 1.25vw, 20px);
       line-height: 1.48;
       color: var(--muted);
       letter-spacing: -0.01em;
-      margin-block-end: 40px;
+      margin-block-end: clamp(24px, 2.5vw, 40px);
       text-wrap: pretty;
     }
 
@@ -747,8 +781,8 @@
 
     .btn-hero {
       min-height: var(--control-lg);
-      padding-inline: 40px;
-      font-size: 24px;
+      padding-inline: clamp(24px, 2.5vw, 40px);
+      font-size: clamp(16px, 1.12vw, 18px);
       font-weight: 500;
     }
 
@@ -761,8 +795,8 @@
       position: absolute;
       inset-inline-start: 40px;
       inset-block-end: 40px;
-      width: 816px;
-      max-width: calc(100% - 80px);
+      width: min(816px, 42vw);
+      min-width: 260px;
       pointer-events: auto;
     }
 
@@ -770,7 +804,7 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      margin-block-end: 40px;
+      margin-block-end: clamp(16px, 2.5vw, 40px);
     }
 
     .sys-ready-tag {
@@ -843,7 +877,7 @@
     }
 
     .info-paragraph {
-      font-size: 48px;
+      font-size: clamp(22px, 2vw, 32px);
       font-weight: 400;
       line-height: 1.16;
       letter-spacing: -0.035em;
@@ -866,11 +900,13 @@
       gap: 12px;
       perspective: 1440px;
       transform-style: preserve-3d;
+      max-width: calc(100% - 64px);
     }
 
     .edu-card-wrap {
-      width: 468px;
-      min-height: 330px;
+      flex: 1 1 0;
+      width: clamp(260px, 24vw, 468px);
+      min-height: 260px;
       perspective: 1440px;
       transform-style: preserve-3d;
     }
@@ -878,7 +914,7 @@
     .edu-card {
       position: relative;
       width: 100%;
-      min-height: 330px;
+      min-height: 260px;
       border-radius: var(--radius-soft); /* Concentric outer radius = 0.25rem inner + padding polish (better-ui) */
       background-color: var(--card-bg);
       border: 1px solid var(--card-border);
@@ -902,7 +938,7 @@
       width: 352px;
       height: 352px;
       border-radius: 50%;
-      background: radial-gradient(circle, oklch(var(--paper-c) / 0.8) 0%, oklch(var(--paper-c) / 0) 70%);
+      background: radial-gradient(circle, var(--glare-c) 0%, oklch(var(--paper-c) / 0) 70%);
       pointer-events: none;
       top: -176px;
       left: -176px;
@@ -1232,7 +1268,7 @@
       width: 100%;
       background-color: var(--surface-card);
       color: var(--text-1);
-      padding-block-start: 160px;
+      padding-block-start: clamp(64px, 8vw, 160px);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1264,10 +1300,9 @@
     }
 
     .impact-statement {
-      margin-block-start: 102px;
-      width: 1408px;
-      max-width: calc(100% - 64px);
-      font-size: 90px;
+      margin-block-start: clamp(40px, 5vw, 102px);
+      width: min(1408px, calc(100% - 64px));
+      font-size: clamp(36px, 4.5vw, 72px);
       font-weight: 400;
       line-height: 1.08;
       letter-spacing: -0.04em;
@@ -1343,18 +1378,17 @@
       }
     }
 
-    /* STATS ROW (13rem below statement) */
+    /* STATS ROW */
     .stats-grid {
-      margin-block-start: 208px;
-      width: 1792px;
-      max-width: calc(100% - 64px);
+      margin-block-start: clamp(64px, 8vw, 208px);
+      width: min(1792px, calc(100% - 64px));
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       align-items: center;
     }
 
     .stat-col {
-      padding: 20px 52px;
+      padding: 20px clamp(16px, 3.25vw, 52px);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1369,7 +1403,7 @@
 
     .stat-number {
       font-family: var(--font-sans);
-      font-size: 84px;
+      font-size: clamp(40px, 3.5vw, 56px);
       font-weight: 500;
       letter-spacing: -0.04em;
       font-variant-numeric: tabular-nums;
@@ -1378,20 +1412,20 @@
     }
 
     .stat-label {
-      font-size: 34px;
+      font-size: clamp(16px, 1.25vw, 20px);
       font-weight: 400;
       line-height: 1.3;
       color: var(--text-3);
       letter-spacing: -0.015em;
     }
 
-    /* DATA PANEL (17rem below stats) */
+    /* DATA PANEL */
     .data-panel {
       position: relative;
-      margin-block-start: 272px;
+      margin-block-start: clamp(80px, 11vw, 272px);
       width: 100%;
-      min-height: 416px;
-      padding-block: 64px;
+      min-height: 340px;
+      padding-block: clamp(40px, 4vw, 64px);
       border-start-start-radius: var(--radius-frame);
       border-start-end-radius: var(--radius-frame);
       background: var(--surface-card);
@@ -1422,13 +1456,13 @@
       position: absolute;
       top: -40%;
       left: 0;
-      width: 544px;
+      width: clamp(320px, 34vw, 544px);
       height: 180%;
       background: linear-gradient(
         90deg,
         oklch(var(--paper-c) / 0) 0%,
         oklch(var(--ink-c) / 0.10) 35%,
-        oklch(var(--paper-c) / 0.50) 50%,
+        var(--streak-center) 50%,
         oklch(var(--ink-c) / 0.10) 65%,
         oklch(var(--paper-c) / 0) 100%
       );
@@ -1443,9 +1477,8 @@
     .panel-telemetry-inner {
       position: relative;
       z-index: 3;
-      width: 1792px;
-      max-width: calc(100% - 80px);
-      min-height: 288px;
+      width: min(1792px, calc(100% - 80px));
+      min-height: 240px;
       border: 1px solid var(--border-hair);
       background: var(--surface-raised);
       display: grid;
@@ -1453,7 +1486,7 @@
     }
 
     .telemetry-cell {
-      padding: 32px 40px;
+      padding: clamp(20px, 2vw, 32px) clamp(20px, 2.5vw, 40px);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -1498,7 +1531,7 @@
     }
 
     .telemetry-title {
-      font-size: 36px;
+      font-size: clamp(20px, 1.75vw, 28px);
       font-weight: 500;
       line-height: 1.2;
       letter-spacing: -0.02em;
@@ -1530,11 +1563,11 @@
       color: var(--text-1);
       border: 1px solid var(--card-border);
       padding: 40px;
-      box-shadow: 0 38px 76px oklch(var(--ink-c) / 0.24);
+      box-shadow: 0 38px 76px oklch(20% 0.024 262 / 0.28);
     }
 
     .quartz-dialog::backdrop {
-      background: oklch(var(--ink-c) / 0.55);
+      background: var(--backdrop);
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -1651,6 +1684,75 @@
       border: 0;
     }
 
+    /* Mid-range tablets and short desktop: switch hero to flow layout */
+    @media (max-width: 1180px) {
+      .hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: clamp(28px, 4vw, 48px);
+        padding-block: clamp(20px, 3vw, 32px) 40px;
+        padding-inline: clamp(20px, 3vw, 32px);
+        min-height: 100dvh;
+      }
+
+      .nav-bar-wrap {
+        position: relative;
+        inset: auto;
+        width: 100%;
+      }
+
+      .headline-layer {
+        position: relative;
+        inset: auto;
+        transform: none !important;
+        pointer-events: auto;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+      }
+
+      .headline-block {
+        position: relative;
+        inset: auto;
+        transform: none;
+        width: min(680px, 100%);
+        max-width: 100%;
+      }
+
+      .info-layer {
+        position: relative;
+        inset: auto;
+        transform: none !important;
+        pointer-events: auto;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+      }
+
+      .info-block {
+        position: relative;
+        inset: auto;
+        width: min(640px, 100%);
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .cards-cluster {
+        position: relative;
+        inset: auto;
+        width: min(860px, 100%);
+        max-width: 100%;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .edu-card-wrap {
+        flex: 1 1 280px;
+        width: auto;
+      }
+    }
+
     /* ==========================================================================
        RESPONSIVE (< 760px) & ACCESSIBILITY
        ========================================================================== */
@@ -1709,7 +1811,7 @@
       }
 
       .hero-h1 {
-        font-size: 74px;
+        font-size: clamp(38px, 11vw, 44px);
       }
 
       .hero-subcopy {
@@ -1738,7 +1840,7 @@
       }
 
       .info-paragraph {
-        font-size: 38px;
+        font-size: clamp(22px, 6vw, 26px);
       }
 
       .cards-cluster {
@@ -1753,16 +1855,16 @@
       .edu-card {
         width: 100%;
         height: auto;
-        min-height: 330px;
+        min-height: 260px;
       }
 
       .impact-statement {
-        font-size: 54px;
+        font-size: clamp(32px, 9vw, 40px);
         width: calc(100% - 58px);
       }
 
       .stats-grid {
-        margin-block-start: 112px;
+        margin-block-start: clamp(44px, 10vw, 80px);
         grid-template-columns: minmax(0, 1fr);
         width: calc(100% - 58px);
       }
@@ -1778,7 +1880,7 @@
       }
 
       .data-panel {
-        margin-block-start: 144px;
+        margin-block-start: clamp(56px, 10vw, 88px);
         height: auto;
         padding-block: 40px;
       }

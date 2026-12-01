@@ -253,7 +253,7 @@ export default function StudentHome() {
               <Sparkle size={14} weight="fill" />
               Your learning space
             </div>
-            <h1 style={{ margin: 'var(--space-2) 0 var(--space-2)', fontSize: 20, lineHeight: 24, fontWeight: 500, color: 'var(--text-1)' }}>
+            <h1 style={{ margin: 'var(--space-2) 0 var(--space-2)', fontSize: 20, lineHeight: 1.2, fontWeight: 500, color: 'var(--text-1)' }}>
               {student?.name || 'Learner'}
             </h1>
             <div style={{ color: 'var(--text-2)', fontSize: '0.92rem', maxWidth: 460 }}>

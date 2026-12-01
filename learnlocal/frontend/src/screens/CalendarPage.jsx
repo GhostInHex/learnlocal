@@ -150,19 +150,19 @@ export default function CalendarPage() {
   }
 
   return (
-    <section style={{ display:'grid', gap: 'var(--space-3)' }}>
+    <section style={{ display:'grid', gap: 'var(--space-3)', alignContent:'start', maxWidth:1150, marginInline:'auto', width:'100%' }}>
       {selected && <EventDetailModal event={selected} onClose={() => setSelected(null)} />}
       {viewingMaterial && <MaterialViewer material={viewingMaterial} onClose={() => setViewingMaterial(null)} />}
 
-      <div className="surface-card" style={{ padding:16 }}>
-        <h1 style={{ margin:0, display:'inline-flex', alignItems:'center', gap: 'var(--space-2)', fontSize:20, lineHeight:24, fontWeight:500 }}>
+      <div className="surface-card" style={{ padding:'var(--space-4)' }}>
+        <h1 style={{ margin:0, display:'flex', alignItems:'center', gap: 'var(--space-2)', fontSize:20, lineHeight:1.2, fontWeight:500 }}>
           <CalendarDots size={22} weight="duotone" />
           <span>My Timetable</span>
         </h1>
-        <div style={{ marginTop:8, color:'var(--text-2)', fontSize:'0.84rem' }}>
+        <div style={{ marginTop:6, color:'var(--text-2)', fontSize:'0.84rem' }}>
           Here is what your teacher has planned. Tap any class to see more.
         </div>
-        <div className="tid-banner" style={{ marginTop:10 }}>
+        <div className="tid-banner" style={{ marginTop:8 }}>
           One step at a time - just look at what is coming up next.
         </div>
       </div>
@@ -170,7 +170,7 @@ export default function CalendarPage() {
       {isLoading ? (
         <div className="surface-card" style={{ padding:24, display:'flex', justifyContent:'center' }}><Spinner /></div>
       ) : (
-        <div className="surface-card" style={{ padding:16 }}>
+        <div className="surface-card" style={{ padding:'var(--space-4)' }}>
           {/* Month nav */}
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:12 }}>
             <button onClick={prev} className="pill-button" style={{ padding: 'var(--space-2) var(--space-4)' }}>←</button>
@@ -193,7 +193,7 @@ export default function CalendarPage() {
               const dayEvs = eventsForDay(events, day)
               return (
                 <div key={i} style={{
-                  minHeight:54, padding: 'var(--space-1) var(--space-1) var(--space-0-5)',
+                  minHeight:46, padding: 'var(--space-1) var(--space-1) var(--space-0-5)',
                   borderRadius: 'var(--radius-soft)',
                   background: isToday ? 'var(--accent-wash)' : 'transparent',
                   border: `1px solid ${isToday ? 'var(--accent)' : 'var(--border)'}`,
@@ -222,7 +222,7 @@ export default function CalendarPage() {
       )}
 
       {/* Upcoming */}
-      <div className="surface-card" style={{ padding:16 }}>
+      <div className="surface-card" style={{ padding:'var(--space-4)' }}>
         <div style={{ fontWeight: 500, marginBottom:10, fontSize:'0.95rem' }}>Coming Up This Week</div>
         {upcoming.length===0 ? (
           <div style={{ color:'var(--text-2)', textAlign:'center', padding: 'var(--space-4) 0', fontSize:'0.9rem' }}>
@@ -257,7 +257,7 @@ export default function CalendarPage() {
       </div>
 
       {/* Class News (merged from News & Notes) */}
-      <div className="surface-card" style={{ padding:16 }}>
+      <div className="surface-card" style={{ padding:'var(--space-4)' }}>
         <div style={{ fontWeight: 500, marginBottom:4, fontSize:'0.95rem' }}>Class News</div>
         <div style={{ color:'var(--text-2)', fontSize:'0.82rem', marginBottom:10 }}>Fresh tasks and readings from your teacher, alongside your week.</div>
         {qLoading || mLoading ? (
