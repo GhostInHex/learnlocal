@@ -38,9 +38,9 @@ function fmtTime(iso) {
 function EventDetailModal({ event, onClose }) {
   if (!event) return null
   return (
-    <div style={{ position:'fixed', inset:0, background:'var(--surface-overlay)', zIndex:200, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}
+    <div className="modal-backdrop" style={{ position:'fixed', inset:0, background:'var(--surface-overlay)', zIndex:200, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}
       onMouseDown={e => e.target === e.currentTarget && onClose()}>
-      <div style={{ background:'var(--bg)', borderRadius: 'var(--radius-frame)', padding:28, maxWidth:420, width:'100%', boxShadow:'0 8px 32px var(--elev-overlay)', border:'1px solid var(--border)' }}>
+      <div className="modal-panel" style={{ background:'var(--bg)', borderRadius: 'var(--radius-frame)', padding:28, maxWidth:420, width:'100%', boxShadow:'0 8px 32px var(--elev-overlay)', border:'1px solid var(--border)' }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:16 }}>
           <div style={{ display:'inline-flex', alignItems:'center', gap: 'var(--space-2)' }}>
             <span className="icon-only" style={{ width:40, height:40, background:'var(--accent-wash)', color:'var(--accent)' }}>
