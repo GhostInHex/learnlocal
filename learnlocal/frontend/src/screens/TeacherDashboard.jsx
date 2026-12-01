@@ -35,6 +35,7 @@ import MaterialUpload from './MaterialUpload'
 import TeacherQuizBuilder from './TeacherQuizBuilder'
 import DiagnosticsPanel from './DiagnosticsPanel'
 import LiveClassTeacherPanel from './LiveClassTeacherPanel'
+import TeacherHackathonTools from '../components/TeacherHackathonTools'
 
 const GRADE_LEVELS = ['Pre-K', 'K', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th']
 
@@ -1695,6 +1696,8 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
                 <div style={metricCardStyle}><div style={{ fontSize: '2rem', fontWeight: 800, color: alertedStudents.length > 0 ? '#EF9F27' : 'var(--color-success)' }}>{isLoading ? '—' : alertedStudents.length}</div><div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: 4 }}>Students to check in on</div></div>
                 <div style={metricCardStyle}><div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--color-primary)' }}>{isLoading ? '—' : (heatmapData?.topics?.length ?? '—')}</div><div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: 4 }}>Topics covered so far</div></div>
               </div>
+
+              <TeacherHackathonTools students={allStudents} />
 
               {alertedStudents.length > 0 && (
                 <section style={{ marginBottom: isMobile ? '24px' : '32px' }}>

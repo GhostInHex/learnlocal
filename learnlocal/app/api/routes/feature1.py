@@ -21,11 +21,12 @@ from pathlib import Path
 from typing import AsyncGenerator
 from urllib.parse import quote
 
-from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import Response, StreamingResponse
 from loguru import logger
 from pydantic import BaseModel
 
+from app.api.routes.auth import get_current_teacher
 from app.api.sse import sse as _sse
 from app.core.config import settings
 from app.core.languages import language_prompt_label
@@ -1600,3 +1601,26 @@ async def tts_speak_stream(body: TTSSpeakRequest) -> StreamingResponse:
         media_type="application/octet-stream",
         headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-cache"},
     )
+
+
+@tts_router.get("/status")
+async def tts_status() -> dict:
+    from app.services import tts_client
+    return tts_client.get_tts_status()
+
+
+@tts_router.post("/warm-cache")
+async def tts_warm_cache(
+    body: TTSSpeakRequest,
+    _teacher: dict = Depends(get_current_teacher),
+) -> dict:
+    """Pre-synthesize and cache audio for offline playback (uses ElevenLabs when online, else local TTS)."""
+    if not body.text or not body.text.strip():
+        raise HTTPException(status_code=400, detail="text must not be empty.")
+    from app.services import tts_client
+    wav = await tts_client.speak(body.text.strip()[:2000], body.language)
+    return {
+        "ok": bool(wav),
+        "bytes": len(wav),
+        "status": tts_client.get_tts_status(),
+    }

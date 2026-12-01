@@ -4,7 +4,8 @@
   "description": "LearnLocal: offline AI learning system for classrooms with no internet",
   "main": "electron/main.js",
   "scripts": {
-    "start": "electron .",
+    "start": "node launch.js",
+    "dev": "node launch.js",
     "build:win": "electron-builder --win",
     "build:mac": "electron-builder --mac",
     "build:all": "electron-builder --win --mac"

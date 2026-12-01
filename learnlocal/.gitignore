@@ -35,3 +35,7 @@ frontend/package-lock.json
 # Claude Code
 .claude/
 data/bey_agents.json
+
+# Generated per-install TLS certificates
+data/ssl/*.pem
+data/.pack_secret
