@@ -14,22 +14,24 @@ import HomeScreen from './screens/HomeScreen'
 import SetupScreen from './screens/SetupScreen'
 import StudentLayout from './components/StudentLayout'
 import StudentHome from './screens/StudentHome'
-import StudentSession from './screens/StudentSession'
-import CoursesPage from './screens/CoursesPage'
-import CoursePage from './screens/CoursePage'
-import AssignmentsPage from './screens/AssignmentsPage'
-import GradesPage from './screens/GradesPage'
-import CalendarPage from './screens/CalendarPage'
-import AnnouncementsPage from './screens/AnnouncementsPage'
-import TranslateLearn from './screens/TranslateLearn'
-import LiveTranslator from './screens/LiveTranslator'
-import LiveQuizJoin from './screens/livequiz/LiveQuizJoin'
-import LiveQuizPlay from './screens/livequiz/LiveQuizPlay'
-import LiveQuizCodeEntry from './screens/livequiz/LiveQuizCodeEntry'
 import { getTeacherMe } from './api/client'
 import OfflineScreen from './screens/OfflineScreen'
+import { syncStudentWithServer } from './lib/offlineStore'
 
-// Teacher-only screens loaded lazily — never downloaded by students
+// Lazy-loaded student, live-quiz & teacher screens for fast mobile startup
+const StudentSession = lazy(() => import('./screens/StudentSession'))
+const CoursesPage = lazy(() => import('./screens/CoursesPage'))
+const CoursePage = lazy(() => import('./screens/CoursePage'))
+const AssignmentsPage = lazy(() => import('./screens/AssignmentsPage'))
+const GradesPage = lazy(() => import('./screens/GradesPage'))
+const CalendarPage = lazy(() => import('./screens/CalendarPage'))
+const AnnouncementsPage = lazy(() => import('./screens/AnnouncementsPage'))
+const TranslateLearn = lazy(() => import('./screens/TranslateLearn'))
+const LiveTranslator = lazy(() => import('./screens/LiveTranslator'))
+const DailyPracticePage = lazy(() => import('./screens/DailyPracticePage'))
+const LiveQuizJoin = lazy(() => import('./screens/livequiz/LiveQuizJoin'))
+const LiveQuizPlay = lazy(() => import('./screens/livequiz/LiveQuizPlay'))
+const LiveQuizCodeEntry = lazy(() => import('./screens/livequiz/LiveQuizCodeEntry'))
 const TeacherDashboard = lazy(() => import('./screens/TeacherDashboard'))
 const StudentProgress = lazy(() => import('./screens/StudentProgress'))
 const LiveQuizHost = lazy(() => import('./screens/livequiz/LiveQuizHost'))
@@ -41,6 +43,8 @@ const queryClient = new QueryClient({
     queries: {
       retry: 1,
       refetchOnWindowFocus: false,
+      staleTime: 30_000,
+      gcTime: 300_000,
     },
   },
 })
@@ -91,7 +95,17 @@ function StudentRoute({ children }) {
 }
 
 function NetworkHeartbeat() {
-  const { teacherToken } = useAuth()
+  const { teacherToken, studentId } = useAuth()
+
+  useEffect(() => {
+    if (!studentId || teacherToken) return undefined
+    syncStudentWithServer(studentId).catch(() => {})
+    const onOnline = () => {
+      syncStudentWithServer(studentId).catch(() => {})
+    }
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
+  }, [studentId, teacherToken])
 
   useEffect(() => {
     if (teacherToken) return undefined
@@ -126,7 +140,8 @@ function NetworkHeartbeat() {
 }
 
 function NetworkGate({ children }) {
-  const [state, setState] = useState('checking')
+  const isOfflineTest = new URLSearchParams(window.location.search).get('offline_test') === '1'
+  const [state, setState] = useState(isOfflineTest ? 'down' : 'up')
   const failCountRef = useRef(0)
 
   useEffect(() => {
@@ -158,12 +173,8 @@ function NetworkGate({ children }) {
           clearTimeout(timer)
           if (!cancelled) {
             failCountRef.current++
-            // Only show offline screen after 2 consecutive failures — prevents
-            // a false-positive flash when a device has just joined the WiFi.
-            setState((prev) => {
-              if (failCountRef.current >= 2) return prev === 'up' ? 'up' : 'down'
-              return prev
-            })
+            // Transition to offline screen after 2 consecutive failures
+            if (failCountRef.current >= 2) setState('down')
           }
         })
     }
@@ -179,9 +190,9 @@ function NetworkGate({ children }) {
     }
   }, [])
 
-  // When down: start retrying every 3 s
+  // When down: start retrying every 3 s (unless offline_test=1)
   useEffect(() => {
-    if (state !== 'down') return
+    if (state !== 'down' || isOfflineTest) return
     const id = setInterval(() => {
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), 6000)
@@ -238,6 +249,7 @@ export default function App() {
           <CanonicalOriginRedirect />
           <NetworkHeartbeat />
           <NetworkGate>
+          <Suspense fallback={_TeacherShell}>
           <Routes>
             <Route path="/" element={<HomeScreen />} />
             <Route path="/setup" element={<SetupScreen />} />
@@ -268,8 +280,10 @@ export default function App() {
               <Route path="session" element={<StudentSession />} />
               <Route path="translate-learn" element={<TranslateLearn />} />
               <Route path="live-translator" element={<LiveTranslator />} />
+              <Route path="practice" element={<DailyPracticePage />} />
             </Route>
           </Routes>
+          </Suspense>
           </NetworkGate>
         </BrowserRouter>
       </AuthProvider>

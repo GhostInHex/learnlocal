@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -127,6 +127,7 @@ function ChangePinModal({ studentId, onClose }) {
 
 const NAV_ITEMS = [
   { to: '', label: 'Home', Icon: House, end: true, key: 'home' },
+  { to: 'practice', label: "Today's Practice", Icon: ListChecks, key: 'practice' },
   { to: 'courses', label: 'My Courses', Icon: BookOpen, key: 'courses' },
   { to: 'assignments', label: 'My Work', Icon: ListChecks, key: 'assignments' },
   { to: 'grades', label: 'My Progress', Icon: ChartBar, key: 'grades' },
@@ -666,7 +667,9 @@ export default function StudentLayout() {
         overflowX: 'hidden',
         overflowY: isMobile ? 'visible' : 'auto',
       }}>
-        <Outlet context={{ student, studentId }} />
+        <Suspense fallback={<div style={{ padding: 24, color: 'var(--text-muted)' }}>Loading...</div>}>
+          <Outlet context={{ student, studentId }} />
+        </Suspense>
       </main>
 
       {showQuickExitModal && (

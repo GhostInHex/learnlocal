@@ -22,7 +22,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import RedirectResponse
 
-from app.api.routes import auth, chat, dashboard, feature1, live_class, live_quiz, materials, network, persona, quiz, sessions, settings as settings_routes, students, teacher, teacher_quiz, translate as translate_routes
+from app.api.routes import auth, chat, dashboard, feature1, live_class, live_quiz, materials, network, persona, practice, quiz, sessions, settings as settings_routes, students, sync, teacher, teacher_quiz, translate as translate_routes
 from app.api.routes.auth import get_current_admin
 from app.api.routes.feature1 import tts_router
 from app.core.config import settings
@@ -335,7 +335,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -362,6 +362,8 @@ app.include_router(live_class.router, prefix="/api")
 app.include_router(settings_routes.router)
 app.include_router(live_quiz.router)
 app.include_router(persona.router)
+app.include_router(practice.router)
+app.include_router(sync.router)
 
 
 @app.get("/api/health", tags=["system"])

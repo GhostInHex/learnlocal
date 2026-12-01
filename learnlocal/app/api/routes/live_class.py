@@ -530,6 +530,16 @@ async def upload_audio_chunk(
     detected = hint_language or session.get("source_language", "en")
 
     async with aiosqlite.connect(settings.DB_PATH) as conn:
+        cur = await conn.execute(
+            "SELECT 1 FROM live_class_chunks WHERE session_id=? AND chunk_index=?",
+            (session_id, chunk_index),
+        )
+        if await cur.fetchone():
+            cur_max = await conn.execute(
+                "SELECT COALESCE(MAX(chunk_index), -1) + 1 FROM live_class_chunks WHERE session_id=?",
+                (session_id,),
+            )
+            chunk_index = (await cur_max.fetchone())[0]
         await conn.execute(
             "INSERT OR IGNORE INTO live_class_chunks (session_id, chunk_index, source_text, detected_language, created_at) "
             "VALUES (?, ?, ?, ?, ?)",
@@ -1135,3 +1145,90 @@ async def export_live_class_pdf(body: LiveClassExportRequest) -> Response:
         target_language=body.target_language,
         student=student,
     )
+
+
+# ── Live Confusion Meter & 1-Tap Re-Explain (W3) ───────────────
+
+class ConfusedPulseRequest(BaseModel):
+    student_id: str
+
+
+@router.post("/{session_id}/confused")
+async def report_confusion(session_id: str, body: ConfusedPulseRequest) -> dict:
+    """Anonymous 'I'm confused' pulse from a student during live class (30s cooldown)."""
+    session = await _get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    if not await db_service.is_live_class_participant(session_id, body.student_id):
+        raise HTTPException(status_code=403, detail="Join the live class before sending a confusion pulse.")
+    pulse = await db_service.record_confusion_pulse(session_id, body.student_id, cooldown_seconds=30)
+    stats = await db_service.get_confusion_stats(session_id)
+    return {"ok": True, "rate_limited": pulse.get("rate_limited", False), **stats}
+
+
+@router.get("/{session_id}/confusion-stats")
+async def confusion_stats(
+    session_id: str,
+    teacher: dict = Depends(get_current_teacher),
+) -> dict:
+    """Real-time confusion meter for the teacher."""
+    session = await _get_session(session_id)
+    if not session or session["teacher_id"] != teacher["id"]:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    return await db_service.get_confusion_stats(session_id)
+
+
+@router.post("/{session_id}/re-explain")
+async def re_explain_last_chunks(
+    session_id: str,
+    teacher: dict = Depends(get_current_teacher),
+) -> dict:
+    """Generate a simpler re-explanation of the last 2 minutes and broadcast to all languages."""
+    session = await _get_session(session_id)
+    if not session or session["teacher_id"] != teacher["id"]:
+        raise HTTPException(status_code=404, detail="Session not found.")
+
+    recent_rows = await db_service.get_recent_live_class_chunks(session_id, limit=3)
+
+    recent_text = " ".join(r["source_text"] for r in reversed(recent_rows) if r["source_text"]).strip()
+    if not recent_text:
+        raise HTTPException(status_code=400, detail="No live class speech to re-explain yet.")
+
+    simpler = f"Simple recap: {recent_text}"
+    try:
+        from app.services.model_client import MODEL_SWITCH_TOKEN, ROUTE_TUTOR, route_generate_with_fallback
+        prompt = (
+            "Students in a multi-grade classroom tapped 'I am confused'. "
+            "Rewrite the teacher's last explanation in 2-3 very simple, clear sentences with an everyday example:\n\n"
+            f"{recent_text[:1200]}"
+        )
+        chunks: list[str] = []
+        async for tok in route_generate_with_fallback(
+            prompt=prompt,
+            route_type=ROUTE_TUTOR,
+            ollama_options={"num_predict": 160},
+            profile="tutor_fast",
+        ):
+            if tok == MODEL_SWITCH_TOKEN:
+                chunks.clear()
+            else:
+                chunks.append(tok)
+        if chunks:
+            simpler = "".join(chunks).strip()
+    except Exception as exc:
+        logger.warning("Re-explain fallback used: {}", exc)
+
+    next_index = (recent_rows[0]["chunk_index"] + 1) if recent_rows else 0
+    now = _now_iso()
+    langs = await db_service.upsert_live_class_chunk(
+        session_id=session_id,
+        chunk_index=next_index,
+        source_text=simpler,
+        detected_language=session.get("source_language", "en"),
+        created_at=now,
+    )
+
+    if langs:
+        await asyncio.gather(*[_claim_and_translate(session_id, next_index, simpler, lang) for lang in langs])
+
+    return {"ok": True, "chunk_index": next_index, "simpler_explanation": simpler, "languages_updated": langs}

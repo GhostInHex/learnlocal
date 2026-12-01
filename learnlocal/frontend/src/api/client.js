@@ -679,3 +679,129 @@ export function getLiveClassStreamToken(sessionId) {
 export function getLiveClassNotes(sessionId, targetLanguage) {
   return request(`/api/live-class/${sessionId}/notes?target_language=${encodeURIComponent(targetLanguage)}`)
 }
+
+// Daily Practice, Fluency Coach & Hint Ladder (P1, W2, W5)
+export function getDailyPractice(studentId) {
+  return request(`/api/practice/daily/${encodeURIComponent(studentId)}`)
+}
+
+export function submitDailyPractice(body) {
+  return request('/api/practice/daily/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function getHintLadder(body) {
+  return request('/api/practice/hint-ladder', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function submitFluencyCheck(formData) {
+  return request('/api/practice/fluency', {
+    method: 'POST',
+    body: formData,
+  })
+}
+
+// Teacher Multi-Grade Planner & Photo Grading (M1, W1)
+export function generateMultigradePlan(subject) {
+  const qs = subject ? `?subject=${encodeURIComponent(subject)}` : ''
+  return request(`/api/teacher/multigrade-plan${qs}`, { method: 'POST' })
+}
+
+export function downloadMultigradePlanPdf(subject) {
+  const qs = subject ? `?subject=${encodeURIComponent(subject)}` : ''
+  return requestBlob(`/api/teacher/multigrade-plan/pdf${qs}`)
+}
+
+export function gradeWorksheetPhoto(formData) {
+  return request('/api/teacher/grade-photo', {
+    method: 'POST',
+    body: formData,
+  })
+}
+
+// Sync Hub, AWS S3, Content Packs & Multi-Classroom Roster Sync (S2, S3)
+export function getSyncStatus() {
+  return request('/api/sync/status')
+}
+
+export function pushSyncHub(subject) {
+  const qs = subject ? `?subject=${encodeURIComponent(subject)}` : ''
+  return request(`/api/sync/push${qs}`, { method: 'POST' })
+}
+
+export function pullSyncHub() {
+  return request('/api/sync/pull', { method: 'POST' })
+}
+
+export function exportContentPackBlob(subject) {
+  const qs = subject ? `?subject=${encodeURIComponent(subject)}` : ''
+  return requestBlob(`/api/sync/packs/export${qs}`)
+}
+
+export function importContentPackFile(file) {
+  const fd = new FormData()
+  fd.append('file', file)
+  return request('/api/sync/packs/import', { method: 'POST', body: fd })
+}
+
+export function exportRosterSync() {
+  return request('/api/sync/roster/export')
+}
+
+export function importRosterSync(payload) {
+  return request('/api/sync/roster/import', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+// Live Confusion Meter (W3)
+export function reportLiveConfusion(sessionId, studentId) {
+  return request(`/api/live-class/${sessionId}/confused`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ student_id: studentId }),
+  })
+}
+
+export function getLiveConfusionStats(sessionId) {
+  return request(`/api/live-class/${sessionId}/confusion-stats`)
+}
+
+export function reExplainLiveClass(sessionId) {
+  return request(`/api/live-class/${sessionId}/re-explain`, { method: 'POST' })
+}
+
+// TTS & ElevenLabs Cache Status (W4)
+export function getTtsStatus() {
+  return request('/api/tts/status')
+}
+
+export function warmTtsCache(text, language = 'en') {
+  return request('/api/tts/warm-cache', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, language }),
+  })
+}
+
+// Settings / Sponsor Keys
+export function getApiKeysStatus() {
+  return request('/api/settings/api-keys')
+}
+
+export function saveApiKeys(body) {
+  return request('/api/settings/api-keys', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}

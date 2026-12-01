@@ -12,7 +12,7 @@ import {
 } from '@phosphor-icons/react'
 import FormattedText, { normalizeOutputText } from '../components/FormattedText'
 import Spinner from '../components/Spinner'
-import { saveBlobAsPdf } from '../api/client'
+import { reportLiveConfusion, saveBlobAsPdf } from '../api/client'
 import LanguageSelect from '../components/LanguageSelect'
 
 const C = {
@@ -1476,6 +1476,13 @@ export default function LiveTranslator() {
           {joinedSession.teacher_display_name && (
             <span style={{ fontSize: '0.82rem', color: C.textSecondary }}>{joinedSession.teacher_display_name}</span>
           )}
+          <button
+            type="button"
+            onClick={() => reportLiveConfusion(joinedSession.id, studentId).catch(() => {})}
+            style={{ minHeight: 36, padding: '6px 14px', border: `1px solid ${C.primary}`, borderRadius: 8, background: C.primaryLight, color: C.primary, fontWeight: 700, cursor: 'pointer', fontSize: '0.85rem' }}
+          >
+            I&apos;m Confused
+          </button>
           <button onClick={leaveLiveSession} style={{ minHeight: 36, padding: '6px 14px', border: '1px solid var(--border,#ddd)', borderRadius: 8, background: 'transparent', color: C.textSecondary, fontWeight: 600, cursor: 'pointer', fontSize: '0.85rem' }}>
             Leave Class
           </button>
