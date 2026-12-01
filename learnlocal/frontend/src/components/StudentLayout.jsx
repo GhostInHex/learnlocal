@@ -302,7 +302,7 @@ function Sidebar({ studentId, student, onNavigate }) {
           className="pill-button"
           onClick={() => {
             logout()
-            navigate('/')
+            navigate('/login')
           }}
         >
           <SignOut size={18} weight="duotone" />

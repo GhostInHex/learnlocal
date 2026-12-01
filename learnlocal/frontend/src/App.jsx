@@ -11,6 +11,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from '
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import HomeScreen from './screens/HomeScreen'
+import LandingScreen from './screens/LandingScreen'
 import SetupScreen from './screens/SetupScreen'
 import StudentLayout from './components/StudentLayout'
 import StudentHome from './screens/StudentHome'
@@ -81,7 +82,7 @@ function TeacherRoute({ children }) {
 
   if (state === 'checking') return <div className="page-shell" style={{ minHeight: '100vh' }} />
   if (state === 'ready') return children
-  return <Navigate to={`/${state === 'expired' ? '?reason=session_expired' : ''}`} replace state={{ from: location.pathname }} />
+  return <Navigate to={`/login${state === 'expired' ? '?reason=session_expired' : ''}`} replace state={{ from: location.pathname }} />
 }
 
 function StudentRoute({ children }) {
@@ -89,7 +90,7 @@ function StudentRoute({ children }) {
   const { studentId: storedStudentId } = useAuth()
   const activeId = storedStudentId
 
-  if (!activeId) return <Navigate to="/" replace />
+  if (!activeId) return <Navigate to="/login" replace />
   if (studentId && studentId !== activeId) return <Navigate to={`/student/${activeId}`} replace />
   return children
 }
@@ -140,11 +141,14 @@ function NetworkHeartbeat() {
 }
 
 function NetworkGate({ children }) {
-  const isOfflineTest = new URLSearchParams(window.location.search).get('offline_test') === '1'
+  const { pathname, search } = useLocation()
+  const isOfflineTest = new URLSearchParams(search).get('offline_test') === '1'
+  const isPublicLanding = pathname === '/' && !isOfflineTest
   const [state, setState] = useState(isOfflineTest ? 'down' : 'checking')
   const failCountRef = useRef(0)
 
   useEffect(() => {
+    if (isPublicLanding) return undefined
     let cancelled = false
     let intervalId = null
 
@@ -188,11 +192,11 @@ function NetworkGate({ children }) {
       cancelled = true
       if (intervalId) clearInterval(intervalId)
     }
-  }, [])
+  }, [isPublicLanding])
 
   // When down: start retrying every 3 s (unless offline_test=1)
   useEffect(() => {
-    if (state !== 'down' || isOfflineTest) return
+    if (isPublicLanding || state !== 'down' || isOfflineTest) return
     const id = setInterval(() => {
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), 6000)
@@ -201,8 +205,9 @@ function NetworkGate({ children }) {
         .catch(() => clearTimeout(timer))
     }, 3000)
     return () => clearInterval(id)
-  }, [state])
+  }, [isPublicLanding, state, isOfflineTest])
 
+  if (isPublicLanding) return children
   if (state === 'checking') return <div className="page-shell" style={{ minHeight: '100vh' }} />
   if (state === 'down') return <OfflineScreen />
   return children
@@ -251,7 +256,8 @@ export default function App() {
           <NetworkGate>
           <Suspense fallback={_TeacherShell}>
           <Routes>
-            <Route path="/" element={<HomeScreen />} />
+            <Route path="/" element={<LandingScreen />} />
+            <Route path="/login" element={<HomeScreen />} />
             <Route path="/setup" element={<SetupScreen />} />
             <Route path="/session/:studentId" element={<LegacySessionRedirect />} />
 

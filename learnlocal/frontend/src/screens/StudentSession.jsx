@@ -302,7 +302,7 @@ export default function StudentSession() {
         await loadSavedChats()
       } catch (err) {
         if (err.message?.includes('404') || err.message?.includes('not found')) {
-          navigate('/')
+          navigate('/login')
         } else {
           setUiMessage(err.message || 'Your tutor is still waking up.')
         }

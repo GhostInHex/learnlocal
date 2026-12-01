@@ -286,7 +286,7 @@ export default function LiveQuizPlay() {
             Your teacher has ended your turn in this quiz. You are welcome to join the next game with a new code.
           </p>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => navigate('/login')}
             style={{
               border: 'none',
               borderRadius: 12,
@@ -328,7 +328,7 @@ export default function LiveQuizPlay() {
         position: 'relative',
       }}>
         <button
-          onClick={() => navigate('/')}
+          onClick={() => navigate('/login')}
           style={{
             position: 'absolute', top: 20, left: 20,
             display: 'flex', alignItems: 'center', gap: 6,
@@ -436,7 +436,7 @@ export default function LiveQuizPlay() {
           justifyContent: 'space-between',
         }}>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => navigate('/login')}
             style={{
               display: 'flex', alignItems: 'center', gap: 6,
               background: 'transparent', border: 'none',
@@ -661,7 +661,7 @@ export default function LiveQuizPlay() {
           {/* Back button */}
           <div style={{ marginBottom: 24 }}>
             <button
-              onClick={() => navigate('/')}
+              onClick={() => navigate('/login')}
               style={{
                 display: 'flex', alignItems: 'center', gap: 8,
                 background: 'var(--surface)', border: '1px solid var(--border)',
