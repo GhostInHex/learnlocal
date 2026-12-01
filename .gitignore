@@ -85,3 +85,7 @@ learnlocal/uvicorn_check.*.log
 
 # Root-level stray lock file
 /package-lock.json
+
+# Cloudflare Wrangler
+.wrangler/
+.dev.vars
