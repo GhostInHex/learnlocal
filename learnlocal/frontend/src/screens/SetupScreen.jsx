@@ -90,7 +90,7 @@ export default function SetupScreen() {
         title: 'Switch on your classroom Wi-Fi hotspot',
         description: "In Windows, go to Settings, then Network, then Mobile Hotspot, and switch it on. Keep the name 'LearnLocal' so your students can spot the right network easily.",
         action: (
-          <a href="ms-settings:network-mobilehotspot" style={{ ...inputStyle, minHeight: 42, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', fontWeight: 700, color: 'var(--accent)', background: 'rgba(181,84,44,0.12)' }}>
+          <a href="ms-settings:network-mobilehotspot" style={{ ...inputStyle, minHeight: 42, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', fontWeight: 700, color: 'var(--accent)', background: 'var(--accent-wash)' }}>
             Open hotspot settings
           </a>
         ),
@@ -158,7 +158,7 @@ export default function SetupScreen() {
             ))}
           </div>
 
-          <button type="button" onClick={finishHotspotStep} style={{ minHeight: 48, border: 'none', borderRadius: 12, background: 'var(--accent)', color: '#fff', fontWeight: 800, cursor: 'pointer' }}>
+          <button type="button" onClick={finishHotspotStep} style={{ minHeight: 48, border: 'none', borderRadius: 12, background: 'var(--accent)', color: 'var(--text-inverse)', fontWeight: 800, cursor: 'pointer' }}>
             Done, take me to my dashboard
           </button>
         </section>
@@ -212,7 +212,7 @@ export default function SetupScreen() {
             <input {...secretInputProps} name="learnlocal_setup_password_confirm" style={{ ...inputStyle, WebkitTextSecurity: 'disc' }} value={form.confirm} onChange={(e) => setForm((f) => ({ ...f, confirm: e.target.value }))} />
           </label>
           {error && <div style={{ color: 'var(--warning)', fontSize: '0.84rem' }}>{error}</div>}
-          <button type="submit" disabled={saving} style={{ minHeight: 46, border: 'none', borderRadius: 12, background: 'var(--accent)', color: '#fff', fontWeight: 700, cursor: saving ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}>
+          <button type="submit" disabled={saving} style={{ minHeight: 46, border: 'none', borderRadius: 12, background: 'var(--accent)', color: 'var(--text-inverse)', fontWeight: 700, cursor: saving ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}>
             <ChalkboardTeacher size={18} weight="duotone" />
             {saving ? 'Creating your account...' : 'Create my teacher account'}
           </button>

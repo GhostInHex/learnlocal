@@ -66,11 +66,11 @@ function OfflinePracticeSession({ bundle, studentId, onExit }) {
   ).length
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg, #faf5ee)', color: 'var(--text, #2c241b)', padding: '20px 16px 48px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)', padding: '20px 16px 48px' }}>
       <div style={{ maxWidth: 640, margin: '0 auto', display: 'grid', gap: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div>
-            <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--accent, #b5542c)' }}>
+            <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--accent)' }}>
               Offline Study Mode · {queuedCount} queued to sync
             </span>
             <h2 style={{ margin: '4px 0 0', fontSize: 22 }}>LearnLocal Offline</h2>
@@ -98,11 +98,11 @@ function OfflinePracticeSession({ bundle, studentId, onExit }) {
         </div>
 
         {tab === 'practice' && (
-          <div style={{ background: 'var(--surface, #fff)', border: '1px solid var(--border, #e5dacb)', borderRadius: 16, padding: 20, display: 'grid', gap: 14 }}>
+          <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 20, display: 'grid', gap: 14 }}>
             {submitted ? (
               <div style={{ display: 'grid', gap: 10, textAlign: 'center', padding: 12 }}>
                 <div style={{ fontSize: 28, fontWeight: 700 }}>{scoreCount} / {questions.length}</div>
-                <div style={{ color: 'var(--text-muted, #7a6c5b)' }}>
+                <div style={{ color: 'var(--text-muted)' }}>
                   Saved on your phone! Your teacher&apos;s heatmap will update automatically when you rejoin classroom Wi-Fi.
                 </div>
                 <button type="button" className="btn btn-secondary" onClick={() => { setSubmitted(false); setIdx(0) }}>
@@ -111,7 +111,7 @@ function OfflinePracticeSession({ bundle, studentId, onExit }) {
               </div>
             ) : currentQ ? (
               <>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--text-muted, #7a6c5b)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--text-muted)' }}>
                   <span>Question {idx + 1} of {questions.length} · {currentQ.topic}</span>
                   <span>{currentQ.difficulty}</span>
                 </div>
@@ -131,8 +131,8 @@ function OfflinePracticeSession({ bundle, studentId, onExit }) {
                           textAlign: 'left',
                           padding: '12px 14px',
                           borderRadius: 12,
-                          border: selected ? '2px solid var(--accent, #b5542c)' : '1px solid var(--border, #e5dacb)',
-                          background: selected ? 'var(--accent-soft, #f7e8de)' : 'transparent',
+                          border: selected ? '2px solid var(--accent)' : '1px solid var(--border)',
+                          background: selected ? 'var(--accent-soft)' : 'transparent',
                           fontWeight: selected ? 600 : 400,
                           cursor: 'pointer',
                         }}
@@ -152,7 +152,7 @@ function OfflinePracticeSession({ bundle, studentId, onExit }) {
                       {hintLevel === 0 ? 'Need a Hint? (Step 1)' : `Show Next Hint (${hintLevel}/${currentQ.hints.length})`}
                     </button>
                     {hintLevel > 0 && (
-                      <div style={{ padding: 10, borderRadius: 10, background: 'var(--accent-soft, #f7e8de)', fontSize: 14 }}>
+                      <div style={{ padding: 10, borderRadius: 10, background: 'var(--accent-soft)', fontSize: 14 }}>
                         {currentQ.hints.slice(0, hintLevel).map((h, i) => (
                           <div key={i}>Hint {i + 1}: {h}</div>
                         ))}
@@ -182,10 +182,10 @@ function OfflinePracticeSession({ bundle, studentId, onExit }) {
         )}
 
         {tab === 'cards' && (
-          <div style={{ background: 'var(--surface, #fff)', border: '1px solid var(--border, #e5dacb)', borderRadius: 16, padding: 20, display: 'grid', gap: 14 }}>
+          <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 20, display: 'grid', gap: 14 }}>
             {currentCard ? (
               <>
-                <div style={{ fontSize: 13, color: 'var(--text-muted, #7a6c5b)' }}>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                   Card {cardIdx + 1} of {flashcards.length} · {currentCard.topic}
                 </div>
                 <div
@@ -197,7 +197,7 @@ function OfflinePracticeSession({ bundle, studentId, onExit }) {
                     textAlign: 'center',
                     padding: 20,
                     borderRadius: 14,
-                    background: 'var(--bg, #faf5ee)',
+                    background: 'var(--bg)',
                     cursor: 'pointer',
                     fontSize: 17,
                     fontWeight: flipped ? 400 : 600,
@@ -263,8 +263,8 @@ export default function OfflineScreen() {
         alignItems: 'center',
         justifyContent: 'center',
         gap: 20,
-        background: 'var(--bg, #faf5ee)',
-        color: 'var(--text, #2c241b)',
+        background: 'var(--bg)',
+        color: 'var(--text)',
         padding: 32,
         textAlign: 'center',
       }}
@@ -282,7 +282,7 @@ export default function OfflineScreen() {
           width: 80, height: 80,
           borderRadius: 22,
           overflow: 'hidden',
-          boxShadow: '0 4px 24px rgba(84, 56, 32, 0.2)',
+          boxShadow: '0 4px 24px var(--elev-overlay)',
           flexShrink: 0,
         }}
       >
@@ -294,13 +294,13 @@ export default function OfflineScreen() {
           style={{
             fontSize: 24, fontWeight: 700,
             fontFamily: 'var(--font-display)',
-            color: 'var(--text, #2c241b)',
+            color: 'var(--text)',
             marginBottom: 8,
           }}
         >
           You are not connected to classroom Wi-Fi
         </div>
-        <div style={{ fontSize: 15, color: 'var(--text-muted, #7a6c5b)', lineHeight: 1.6, maxWidth: 380 }}>
+        <div style={{ fontSize: 15, color: 'var(--text-muted)', lineHeight: 1.6, maxWidth: 380 }}>
           {bundle
             ? 'Your lessons and Daily Practice are saved on this device. You can keep studying offline and sync later.'
             : 'Join your classroom Wi-Fi network, and LearnLocal will pick up right where you left off.'}
@@ -323,11 +323,11 @@ export default function OfflineScreen() {
         <div
           style={{
             width: 12, height: 12, borderRadius: '50%',
-            background: 'var(--accent, #b5542c)',
+            background: 'var(--accent)',
             animation: 'ol-pulse 1.2s ease-in-out infinite',
           }}
         />
-        <span style={{ fontSize: 13, color: 'var(--text-muted, #7a6c5b)' }}>
+        <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
           {`Listening for classroom Wi-Fi${'.'.repeat(dots)}`}
         </span>
       </div>
