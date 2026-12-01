@@ -1303,7 +1303,6 @@ async def explain_material(body: ExplainRequest) -> StreamingResponse:
                 return
 
             summary_chunks: list[str] = []
-            # FUTURE: replace with fine-tuned model
             gen = route_generate(
                 prompt,
                 "TUTOR",
@@ -1397,7 +1396,7 @@ async def ask_question(body: AskRequest):
                     messages=messages, tools=[], image_b64=None,
                     model_preference=body.model_preference,
                     ollama_options={"num_ctx": 4096, "num_predict": 512},
-                    force_local=True,  # FUTURE: replace with fine-tuned model
+                    force_local=True,
                     lane="student_chat",
                     feature="feature1.suggest_questions",
                     profile="tutor_fast",
@@ -1462,7 +1461,6 @@ async def ask_question(body: AskRequest):
                 return
 
             answer_chunks: list[str] = []
-            # FUTURE: replace with fine-tuned model
             gen = route_generate(
                 prompt,
                 "TUTOR",
