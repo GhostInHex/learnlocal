@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getSubjects } from '../api/client'
+import { Button } from './ui/button'
+import { Input } from './ui/input'
+import { cn } from '../lib/utils'
 
 export default function SubjectComboInput({ value, onChange, required, error }) {
   const { data: subjects = [] } = useQuery({ queryKey: ['subjects'], queryFn: getSubjects })
@@ -79,16 +82,9 @@ export default function SubjectComboInput({ value, onChange, required, error }) 
     }
   }
 
-  const inputStyle = {
-    width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-md)',
-    border: `1px solid ${error ? '#FF9800' : 'var(--color-border)'}`,
-    background: 'var(--color-surface)', color: 'var(--color-text)',
-    fontSize: '0.9rem', boxSizing: 'border-box', outline: 'none',
-  }
-
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
-      <input
+    <div ref={ref} className="relative">
+      <Input
         ref={inputRef}
         value={filter}
         onChange={e => handleDraftChange(e.target.value)}
@@ -107,31 +103,23 @@ export default function SubjectComboInput({ value, onChange, required, error }) 
         }}
         placeholder="Try 'Mathematics'"
         aria-required={required ? 'true' : undefined}
-        style={inputStyle}
+        className={cn('bg-card text-[0.9rem]', error && 'border-orange-400')}
         autoComplete="off"
       />
 
-  {error && <div style={{ color: '#FF9800', fontSize: '0.8rem', marginTop: 4 }}>{error}</div>}
+      {error && <div className="mt-1 text-xs text-orange-400">{error}</div>}
 
       {open && filtered.length > 0 && (
-        <div style={{
-          background: 'var(--color-surface)', border: '1px solid var(--color-border)',
-          borderRadius: 'var(--radius-md)', boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-          marginTop: 4, maxHeight: 200, overflowY: 'auto',
-        }}>
+        <div className="z-50 mt-1 max-h-[200px] overflow-y-auto rounded-[var(--radius-md)] border bg-card shadow-[0_4px_12px_rgba(0,0,0,0.1)]">
           {filtered.map(s => (
             <button
               key={s}
               type="button"
               onMouseDown={e => { e.preventDefault(); select(s) }}
-              style={{
-                width: '100%', textAlign: 'left', border: 'none',
-                padding: '8px 12px', cursor: 'pointer', fontSize: '0.9rem',
-                background: s === value ? 'var(--color-surface-2)' : 'transparent',
-                color: 'var(--color-text)',
-              }}
-              onMouseEnter={e => e.currentTarget.style.background = 'var(--color-surface-2)'}
-              onMouseLeave={e => e.currentTarget.style.background = s === value ? 'var(--color-surface-2)' : 'transparent'}
+              className={cn(
+                'w-full cursor-pointer border-0 bg-transparent px-3 py-2 text-left text-[0.9rem] text-foreground hover:bg-muted',
+                s === value && 'bg-muted'
+              )}
             >
               {s}
             </button>
@@ -140,45 +128,34 @@ export default function SubjectComboInput({ value, onChange, required, error }) 
       )}
 
       {showAddPrompt && (
-        <div style={{
-          marginTop: 6, background: 'var(--color-surface-2)', border: '1px solid var(--color-border)',
-          borderRadius: 10, padding: '8px 10px', fontSize: '0.82rem', color: 'var(--color-text)',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
-          flexWrap: 'wrap',
-        }}>
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border bg-muted px-2.5 py-2 text-[0.82rem] text-foreground">
           <span>
             {awaitingConfirm
               ? `Shall we add "${pendingSubject}" to your subjects?`
               : `New subject "${trimmed}" - add it to the list?`}
           </span>
-          <span style={{ display: 'inline-flex', gap: 6, marginLeft: 'auto' }}>
+          <span className="ml-auto inline-flex gap-1.5">
             {awaitingConfirm && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onMouseDown={cancelNew}
                 onClick={cancelNew}
-                style={{
-                  background: 'transparent', color: 'var(--color-text-muted)',
-                  border: '1px solid var(--color-border)', borderRadius: 8,
-                  padding: '4px 10px', fontSize: '0.8rem', fontWeight: 600,
-                  cursor: 'pointer', flexShrink: 0,
-                }}
+                className="h-8 shrink-0 px-2.5 text-[0.8rem] font-semibold"
               >
                 Not yet
-              </button>
+              </Button>
             )}
-            <button
+            <Button
               type="button"
+              size="sm"
               onMouseDown={awaitingConfirm ? confirmNew : requestAdd}
               onClick={awaitingConfirm ? confirmNew : requestAdd}
-              style={{
-                background: 'var(--color-primary)', color: '#fff', border: 'none',
-                borderRadius: 8, padding: '4px 10px', fontSize: '0.8rem',
-                fontWeight: 600, cursor: 'pointer', flexShrink: 0,
-              }}
+              className="h-8 shrink-0 px-2.5 text-[0.8rem] font-semibold"
             >
               {awaitingConfirm ? 'Yes, add it' : 'Add it'}
-            </button>
+            </Button>
           </span>
         </div>
       )}

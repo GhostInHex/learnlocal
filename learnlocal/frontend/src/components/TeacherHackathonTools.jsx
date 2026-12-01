@@ -1,17 +1,17 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
-  ArrowsClockwise,
+  RefreshCw,
   Camera,
-  CaretDown,
-  CaretUp,
-  CloudArrowDown,
-  CloudArrowUp,
-  DownloadSimple,
-  Key,
-  Sparkle,
-  UsersThree,
-} from '@phosphor-icons/react'
+  ChevronDown,
+  ChevronUp,
+  CloudDownload,
+  CloudUpload,
+  Download,
+  KeyRound,
+  Sparkles,
+  Users,
+} from 'lucide-react'
 import {
   downloadMultigradePlanPdf,
   exportContentPackBlob,
@@ -27,6 +27,11 @@ import {
   pushSyncHub,
   saveApiKeys,
 } from '../api/client'
+import { Alert, AlertDescription } from './ui/alert'
+import { Button } from './ui/button'
+import { Card, CardContent } from './ui/card'
+import { Input } from './ui/input'
+import { Label } from './ui/label'
 
 export default function TeacherHackathonTools({ students = [] }) {
   const { data: syncStatus, refetch: refetchSync } = useQuery({
@@ -198,25 +203,6 @@ export default function TeacherHackathonTools({ students = [] }) {
     refetchTts()
   }
 
-  const fieldStyle = {
-    width: '100%',
-    boxSizing: 'border-box',
-    padding: '9px 12px',
-    borderRadius: 'var(--radius-md, 10px)',
-    border: '1px solid var(--color-border, var(--border))',
-    background: 'var(--color-bg, var(--bg))',
-    color: 'var(--color-text, var(--text))',
-    fontSize: '0.88rem',
-  }
-
-  const labelStyle = {
-    display: 'block',
-    fontSize: '0.76rem',
-    fontWeight: 600,
-    color: 'var(--color-text-muted, var(--text-muted))',
-    marginBottom: 4,
-  }
-
   const isCloudSync = syncStatus?.mode === 'aws_s3'
   const syncModeLabel = isCloudSync ? 'Cloud Sync (AWS S3)' : 'Offline Ready (USB & Local Hub)'
   const lastSyncText = syncStatus?.last_sync
@@ -224,226 +210,240 @@ export default function TeacherHackathonTools({ students = [] }) {
     : 'Share lessons & student rosters across devices without internet'
 
   return (
-    <div style={{ display: 'grid', gap: 18, marginBottom: 28 }}>
+    <div className="mb-7 grid gap-[18px]">
       {/* Multi-Grade Planner & Photo Grader */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 18, alignItems: 'stretch' }}>
-        <div className="surface-card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 14 }}>
-          <div style={{ display: 'grid', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: '1rem', color: 'var(--color-text, var(--text))' }}>
-              <UsersThree size={20} weight="duotone" style={{ color: 'var(--color-primary, var(--accent))', flexShrink: 0 }} />
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] items-stretch gap-[18px]">
+        <Card className="flex flex-col justify-between gap-3.5">
+          <CardContent className="grid gap-2.5 p-[18px_20px]">
+            <div className="flex items-center gap-2 text-base font-bold text-foreground">
+              <Users className="h-5 w-5 shrink-0 text-primary" />
               <span>Multi-Grade Classroom Planner</span>
             </div>
             {plan ? (
-              <div style={{ display: 'grid', gap: 8, fontSize: '0.85rem' }}>
-                <div style={{ color: 'var(--color-text-muted, var(--text-muted))' }}>
-                  Focus: <strong style={{ color: 'var(--color-text, var(--text))' }}>{plan.focus_topic}</strong>
+              <div className="grid gap-2 text-[0.85rem]">
+                <div className="text-muted-foreground">
+                  Focus: <strong className="text-foreground">{plan.focus_topic}</strong>
                 </div>
                 {plan.groups?.map((g) => (
-                  <div key={g.key} style={{ padding: '10px 12px', borderRadius: 'var(--radius-md, 10px)', background: 'var(--color-bg, var(--bg))', border: '1px solid var(--color-border, var(--border))' }}>
-                    <div style={{ fontWeight: 700, color: 'var(--color-text, var(--text))' }}>{g.label} ({g.students?.length || 0} students)</div>
-                    <div style={{ color: 'var(--color-text-muted, var(--text-muted))', marginTop: 2 }}>{g.activity}</div>
+                  <div key={g.key} className="rounded-[var(--radius-md)] border bg-muted px-3 py-2.5">
+                    <div className="font-bold text-foreground">{g.label} ({g.students?.length || 0} students)</div>
+                    <div className="mt-0.5 text-muted-foreground">{g.activity}</div>
                   </div>
                 ))}
               </div>
             ) : (
-              <p style={{ margin: 0, fontSize: '0.86rem', lineHeight: 1.5, color: 'var(--color-text-muted, var(--text-muted))' }}>
+              <p className="m-0 text-[0.86rem] leading-relaxed text-muted-foreground">
                 Groups students by mastery level (Foundational / Developing / Ready) and builds a 3-rotation 40-minute plan with printable worksheets.
               </p>
             )}
-            {planError && <div style={{ fontSize: '0.83rem', color: 'var(--color-danger, #c53030)' }}>{planError}</div>}
-          </div>
+            {planError && <div className="text-[0.83rem] text-destructive">{planError}</div>}
+          </CardContent>
 
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 4 }}>
-            <button type="button" className="pill-button primary" style={{ whiteSpace: 'nowrap', flex: '1 1 auto', justifyContent: 'center', fontWeight: 600 }} disabled={planLoading} onClick={handleGeneratePlan}>
-              <Sparkle size={16} weight="duotone" />
+          <div className="flex flex-wrap gap-2 px-[20px] pb-[18px] pt-1">
+            <Button type="button" onClick={handleGeneratePlan} disabled={planLoading} className="flex-[1_1_auto] justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold">
+              <Sparkles className="h-4 w-4" />
               <span>{planLoading ? 'Planning...' : 'Generate 40-Min Plan'}</span>
-            </button>
-            <button type="button" className="pill-button" style={{ whiteSpace: 'nowrap', justifyContent: 'center', fontWeight: 600 }} onClick={handleDownloadPlanPdf}>
-              <DownloadSimple size={16} />
+            </Button>
+            <Button type="button" variant="outline" onClick={handleDownloadPlanPdf} className="justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold">
+              <Download className="h-4 w-4" />
               <span>Export PDF</span>
-            </button>
+            </Button>
           </div>
-        </div>
+        </Card>
 
-        <form onSubmit={handleGradePhoto} className="surface-card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
-          <div style={{ display: 'grid', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: '1rem', color: 'var(--color-text, var(--text))' }}>
-              <Camera size={20} weight="duotone" style={{ color: 'var(--color-primary, var(--accent))', flexShrink: 0 }} />
-              <span>Photo Worksheet Grader</span>
-            </div>
+        <Card>
+          <form onSubmit={handleGradePhoto}>
+            <CardContent className="grid gap-2.5 p-[18px_20px]">
+              <div className="flex items-center gap-2 text-base font-bold text-foreground">
+                <Camera className="h-5 w-5 shrink-0 text-primary" />
+                <span>Photo Worksheet Grader</span>
+              </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <Label className="mb-1 block text-xs text-muted-foreground" htmlFor="grade-student-select">Student</Label>
+                  <select id="grade-student-select" value={gradeStudentId || students[0]?.id || ''} onChange={(e) => setGradeStudentId(e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-[0.88rem] text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                    {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <Label className="mb-1 block text-xs text-muted-foreground" htmlFor="grade-topic-input">Topic</Label>
+                  <Input id="grade-topic-input" value={gradeTopic} onChange={(e) => setGradeTopic(e.target.value)} placeholder="Mathematics" className="bg-background text-[0.88rem]" />
+                </div>
+              </div>
+
               <div>
-                <label style={labelStyle} htmlFor="grade-student-select">Student</label>
-                <select id="grade-student-select" value={gradeStudentId || students[0]?.id || ''} onChange={(e) => setGradeStudentId(e.target.value)} style={fieldStyle}>
-                  {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
+                <Label className="mb-1 block text-xs text-muted-foreground" htmlFor="grade-rubric-input">Answer Key / Rubric (optional)</Label>
+                <Input id="grade-rubric-input" value={answerKey} onChange={(e) => setAnswerKey(e.target.value)} placeholder="e.g. Q1: 1/2, Q2: 3/4" className="bg-background text-[0.88rem]" />
               </div>
+
               <div>
-                <label style={labelStyle} htmlFor="grade-topic-input">Topic</label>
-                <input id="grade-topic-input" value={gradeTopic} onChange={(e) => setGradeTopic(e.target.value)} placeholder="Mathematics" style={fieldStyle} />
+                <Label className="mb-1 block text-xs text-muted-foreground">Worksheet Photo</Label>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Button type="button" variant="outline" className="cursor-pointer gap-1.5 whitespace-nowrap rounded-full font-semibold" asChild>
+                    <label>
+                      <Camera className="h-4 w-4" />
+                      <span>{photoFile ? 'Change Photo' : 'Choose Photo'}</span>
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => setPhotoFile(e.target.files?.[0] || null)} />
+                    </label>
+                  </Button>
+                  <span className="max-w-[220px] truncate whitespace-nowrap text-[0.82rem] text-muted-foreground">
+                    {photoFile ? photoFile.name : 'No photo selected'}
+                  </span>
+                </div>
               </div>
+
+              {gradeError && <div className="text-[0.83rem] text-destructive">{gradeError}</div>}
+              {gradeResult && (
+                <Alert className="bg-accent">
+                  <AlertDescription className="text-[0.85rem] text-foreground">
+                    <strong>Score: {Math.round((gradeResult.score || 0) * 100)}%</strong> · {gradeResult.feedback}
+                  </AlertDescription>
+                </Alert>
+              )}
+            </CardContent>
+
+            <div className="px-[20px] pb-[18px]">
+              <Button type="submit" className="w-full justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold" disabled={grading || !photoFile}>
+                <Sparkles className="h-4 w-4" />
+                <span>{grading ? 'Grading via OCR...' : 'Grade Photo & Update Mastery'}</span>
+              </Button>
             </div>
-
-            <div>
-              <label style={labelStyle} htmlFor="grade-rubric-input">Answer Key / Rubric (optional)</label>
-              <input id="grade-rubric-input" value={answerKey} onChange={(e) => setAnswerKey(e.target.value)} placeholder="e.g. Q1: 1/2, Q2: 3/4" style={fieldStyle} />
-            </div>
-
-            <div>
-              <span style={labelStyle}>Worksheet Photo</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <label className="pill-button" style={{ cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: 600 }}>
-                  <Camera size={16} />
-                  <span>{photoFile ? 'Change Photo' : 'Choose Photo'}</span>
-                  <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => setPhotoFile(e.target.files?.[0] || null)} />
-                </label>
-                <span style={{ fontSize: '0.82rem', color: 'var(--color-text-muted, var(--text-muted))', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 220 }}>
-                  {photoFile ? photoFile.name : 'No photo selected'}
-                </span>
-              </div>
-            </div>
-
-            {gradeError && <div style={{ fontSize: '0.83rem', color: 'var(--color-danger, #c53030)' }}>{gradeError}</div>}
-            {gradeResult && (
-              <div style={{ padding: '10px 12px', borderRadius: 'var(--radius-md, 10px)', background: 'var(--accent-soft)', fontSize: '0.85rem', color: 'var(--color-text, var(--text))' }}>
-                <strong>Score: {Math.round((gradeResult.score || 0) * 100)}%</strong> · {gradeResult.feedback}
-              </div>
-            )}
-          </div>
-
-          <button type="submit" className="pill-button primary" style={{ width: '100%', justifyContent: 'center', whiteSpace: 'nowrap', fontWeight: 600, opacity: (grading || !photoFile) ? 0.65 : 1 }} disabled={grading || !photoFile}>
-            <Sparkle size={16} weight="duotone" />
-            <span>{grading ? 'Grading via OCR...' : 'Grade Photo & Update Mastery'}</span>
-          </button>
-        </form>
+          </form>
+        </Card>
       </div>
 
       {/* Compact, expandable Share & Sync Class Data bar */}
-      <div className="surface-card" style={{ padding: '14px 18px', display: 'grid', gap: 12 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <ArrowsClockwise size={20} weight="duotone" style={{ color: 'var(--color-primary, var(--accent))', flexShrink: 0 }} />
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '0.94rem', color: 'var(--color-text, var(--text))' }}>
-                Share &amp; Sync Class Data
-              </div>
-              <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted, var(--text-muted))' }}>
-                {syncModeLabel} · {lastSyncText}
+      <Card>
+        <CardContent className="grid gap-3 p-[14px_18px]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <RefreshCw className="h-5 w-5 shrink-0 text-primary" />
+              <div>
+                <div className="text-[0.94rem] font-bold text-foreground">
+                  Share &amp; Sync Class Data
+                </div>
+                <div className="text-[0.8rem] text-muted-foreground">
+                  {syncModeLabel} · {lastSyncText}
+                </div>
               </div>
             </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setSyncExpanded((v) => !v)}
+              aria-expanded={syncExpanded}
+              className="gap-1.5 whitespace-nowrap rounded-full font-semibold"
+            >
+              <span>{syncExpanded ? 'Hide Sync Options' : 'Sync & Share'}</span>
+              {syncExpanded ? <ChevronUp className="h-[15px] w-[15px]" /> : <ChevronDown className="h-[15px] w-[15px]" />}
+            </Button>
           </div>
 
-          <button
-            type="button"
-            className="pill-button"
-            onClick={() => setSyncExpanded((v) => !v)}
-            aria-expanded={syncExpanded}
-            style={{ fontWeight: 600, whiteSpace: 'nowrap' }}
-          >
-            <span>{syncExpanded ? 'Hide Sync Options' : 'Sync & Share'}</span>
-            {syncExpanded ? <CaretUp size={15} /> : <CaretDown size={15} />}
-          </button>
-        </div>
+          {syncMsg && <div className="text-[0.84rem] text-primary">{syncMsg}</div>}
 
-        {syncMsg && <div style={{ fontSize: '0.84rem', color: 'var(--color-primary, var(--accent))' }}>{syncMsg}</div>}
+          {syncExpanded && (
+            <div className="grid gap-3.5 border-t pt-3">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3.5">
+                <div className="grid content-start gap-2">
+                  <div className="text-xs font-bold uppercase tracking-[0.03em] text-muted-foreground">
+                    Hub Sync ({isCloudSync ? 'AWS S3' : 'Local Folder / USB'})
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" size="sm" disabled={syncBusy} onClick={handlePull} className="gap-1.5 rounded-full">
+                      <CloudDownload className="h-4 w-4" />
+                      <span>Pull Lessons</span>
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" disabled={syncBusy} onClick={handlePush} className="gap-1.5 rounded-full">
+                      <CloudUpload className="h-4 w-4" />
+                      <span>Push Progress</span>
+                    </Button>
+                  </div>
+                </div>
 
-        {syncExpanded && (
-          <div style={{ display: 'grid', gap: 14, paddingTop: 12, borderTop: '1px solid var(--color-border, var(--border))' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14 }}>
-              <div style={{ display: 'grid', gap: 8 }}>
-                <div style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.03em', color: 'var(--color-text-muted, var(--text-muted))' }}>
-                  Hub Sync ({isCloudSync ? 'AWS S3' : 'Local Folder / USB'})
-                </div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button type="button" className="pill-button" disabled={syncBusy} onClick={handlePull}>
-                    <CloudArrowDown size={16} />
-                    <span>Pull Lessons</span>
-                  </button>
-                  <button type="button" className="pill-button" disabled={syncBusy} onClick={handlePush}>
-                    <CloudArrowUp size={16} />
-                    <span>Push Progress</span>
-                  </button>
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gap: 8 }}>
-                <div style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.03em', color: 'var(--color-text-muted, var(--text-muted))' }}>
-                  Share via File (USB / Offline)
-                </div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button type="button" className="pill-button" onClick={handleDownloadPack}>
-                    <DownloadSimple size={16} />
-                    <span>Export Lesson Pack</span>
-                  </button>
-                  <label className="pill-button" style={{ cursor: 'pointer' }}>
-                    <span>Import Lesson Pack</span>
-                    <input
-                      type="file"
-                      accept=".zip,.learnpack.zip"
-                      style={{ display: 'none' }}
-                      onChange={async (e) => {
-                        const f = e.target.files?.[0]
-                        e.target.value = ''
-                        if (!f) return
-                        try {
-                          const res = await importContentPackFile(f)
-                          setSyncMsg(`Imported ${res.imported_materials} materials, ${res.imported_quizzes} quizzes`)
-                        } catch (err) {
-                          setSyncMsg(`Import failed: ${err?.message || 'Invalid pack'}`)
-                        }
-                      }}
-                    />
-                  </label>
-                  <button type="button" className="pill-button" onClick={handleExportRoster}>
-                    <span>Export Roster</span>
-                  </button>
-                  <label className="pill-button" style={{ cursor: 'pointer' }}>
-                    <span>Import Roster</span>
-                    <input
-                      type="file"
-                      accept=".json,application/json"
-                      style={{ display: 'none' }}
-                      onChange={async (e) => {
-                        const f = e.target.files?.[0]
-                        e.target.value = ''
-                        if (!f) return
-                        try {
-                          const parsed = JSON.parse(await f.text())
-                          const res = await importRosterSync(parsed)
-                          setSyncMsg(`Roster synced: +${res.students_added} students, ${res.mastery_records_merged} mastery records`)
-                        } catch (err) {
-                          setSyncMsg(`Roster import failed: ${err?.message || 'Invalid JSON'}`)
-                        }
-                      }}
-                    />
-                  </label>
+                <div className="grid content-start gap-2">
+                  <div className="text-xs font-bold uppercase tracking-[0.03em] text-muted-foreground">
+                    Share via File (USB / Offline)
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={handleDownloadPack} className="gap-1.5 rounded-full">
+                      <Download className="h-4 w-4" />
+                      <span>Export Lesson Pack</span>
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" className="gap-1.5 rounded-full" asChild>
+                      <label className="cursor-pointer">
+                        <span>Import Lesson Pack</span>
+                        <input
+                          type="file"
+                          accept=".zip,.learnpack.zip"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0]
+                            e.target.value = ''
+                            if (!f) return
+                            try {
+                              const res = await importContentPackFile(f)
+                              setSyncMsg(`Imported ${res.imported_materials} materials, ${res.imported_quizzes} quizzes`)
+                            } catch (err) {
+                              setSyncMsg(`Import failed: ${err?.message || 'Invalid pack'}`)
+                            }
+                          }}
+                        />
+                      </label>
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" onClick={handleExportRoster} className="rounded-full">
+                      <span>Export Roster</span>
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" className="rounded-full" asChild>
+                      <label className="cursor-pointer">
+                        <span>Import Roster</span>
+                        <input
+                          type="file"
+                          accept=".json,application/json"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0]
+                            e.target.value = ''
+                            if (!f) return
+                            try {
+                              const parsed = JSON.parse(await f.text())
+                              const res = await importRosterSync(parsed)
+                              setSyncMsg(`Roster synced: +${res.students_added} students, ${res.mastery_records_merged} mastery records`)
+                            } catch (err) {
+                              setSyncMsg(`Roster import failed: ${err?.message || 'Invalid JSON'}`)
+                            }
+                          }}
+                        />
+                      </label>
+                    </Button>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingTop: 10, borderTop: '1px solid var(--color-border, var(--border))' }}>
-              <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted, var(--text-muted))' }}>
-                Voice cache: {ttsStatus?.elevenlabs_cached_clips || 0} clips · {keysStatus?.elevenlabs_api_key_set ? 'ElevenLabs active' : 'Offline Piper/MMS voice active'}
-              </span>
-              <button type="button" className="pill-button" onClick={() => setShowKeys((v) => !v)}>
-                <Key size={15} />
-                <span>{showKeys ? 'Hide Cloud Keys' : 'Optional Cloud Keys (AWS / ElevenLabs)'}</span>
-              </button>
-            </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2.5">
+                <span className="text-[0.8rem] text-muted-foreground">
+                  Voice cache: {ttsStatus?.elevenlabs_cached_clips || 0} clips · {keysStatus?.elevenlabs_api_key_set ? 'ElevenLabs active' : 'Offline Piper/MMS voice active'}
+                </span>
+                <Button type="button" variant="outline" size="sm" onClick={() => setShowKeys((v) => !v)} className="gap-1.5 rounded-full">
+                  <KeyRound className="h-[15px] w-[15px]" />
+                  <span>{showKeys ? 'Hide Cloud Keys' : 'Optional Cloud Keys (AWS / ElevenLabs)'}</span>
+                </Button>
+              </div>
 
-            {showKeys && (
-              <form onSubmit={handleSaveSponsorKeys} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                <input placeholder="ElevenLabs API Key" value={elKey} onChange={(e) => setElKey(e.target.value)} style={fieldStyle} />
-                <input placeholder="AWS Access Key ID" value={awsKey} onChange={(e) => setAwsKey(e.target.value)} style={fieldStyle} />
-                <input placeholder="AWS Secret Access Key" type="password" value={awsSecret} onChange={(e) => setAwsSecret(e.target.value)} style={fieldStyle} />
-                <input placeholder="AWS S3 Bucket" value={awsBucket} onChange={(e) => setAwsBucket(e.target.value)} style={fieldStyle} />
-                <button type="submit" className="pill-button primary" style={{ justifyContent: 'center' }}>Save Keys</button>
-              </form>
-            )}
-          </div>
-        )}
-      </div>
+              {showKeys && (
+                <form onSubmit={handleSaveSponsorKeys} className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-2.5">
+                  <Input placeholder="ElevenLabs API Key" value={elKey} onChange={(e) => setElKey(e.target.value)} className="bg-background text-[0.88rem]" />
+                  <Input placeholder="AWS Access Key ID" value={awsKey} onChange={(e) => setAwsKey(e.target.value)} className="bg-background text-[0.88rem]" />
+                  <Input placeholder="AWS Secret Access Key" type="password" value={awsSecret} onChange={(e) => setAwsSecret(e.target.value)} className="bg-background text-[0.88rem]" />
+                  <Input placeholder="AWS S3 Bucket" value={awsBucket} onChange={(e) => setAwsBucket(e.target.value)} className="bg-background text-[0.88rem]" />
+                  <Button type="submit" className="justify-center rounded-full">Save Keys</Button>
+                </form>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }

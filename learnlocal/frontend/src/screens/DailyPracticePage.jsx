@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
-  CheckCircle,
-  Fire,
+  CircleCheck,
+  Flame,
   Lightbulb,
-  Microphone,
-  StopCircle,
-} from '@phosphor-icons/react'
+  Mic,
+  Square,
+} from 'lucide-react'
 import {
   getDailyPractice,
   getHintLadder,
@@ -15,6 +15,14 @@ import {
   submitFluencyCheck,
 } from '../api/client'
 import { enqueueOfflineEvent, getOfflineBundle, saveOfflineBundle } from '../lib/offlineStore'
+import { Alert, AlertDescription } from '../components/ui/alert'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { Card, CardContent } from '../components/ui/card'
+import { Progress } from '../components/ui/progress'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '../components/ui/tabs'
+import { Textarea } from '../components/ui/textarea'
+import { cn } from '../lib/utils'
 
 const FLUENCY_PASSAGES = [
   'The sun rises in the east and warms the fields. Farmers water the crops so every plant grows strong and green.',
@@ -215,204 +223,191 @@ export default function DailyPracticePage() {
   }
 
   return (
-    <section style={{ display: 'grid', gap: 20 }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+    <section className="grid gap-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 style={{ margin: 0, fontSize: '1.65rem' }}>Today&apos;s Practice</h1>
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+          <h1 className="m-0 text-[1.65rem]">Today&apos;s Practice</h1>
+          <div className="text-[0.9rem] text-muted-foreground">
             Personalized 10-question set &amp; Reading Fluency Coach
           </div>
         </div>
-        <div className="pill-button" style={{ fontWeight: 700 }}>
-          <Fire size={18} weight="fill" style={{ color: 'var(--accent)' }} />
+        <Badge variant="secondary" className="gap-1.5 px-3 py-1.5 text-sm font-bold">
+          <Flame className="h-[18px] w-[18px] text-primary" />
           <span>{practice?.streak_days || 0} day streak</span>
-        </div>
+        </Badge>
       </header>
 
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          className={`pill-button ${tab === 'practice' ? 'primary' : ''}`}
-          onClick={() => setTab('practice')}
-        >
-          Daily Practice (10)
-        </button>
-        <button
-          type="button"
-          className={`pill-button ${tab === 'fluency' ? 'primary' : ''}`}
-          onClick={() => setTab('fluency')}
-        >
-          Reading Fluency Coach
-        </button>
-      </div>
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList className="grid w-full max-w-md grid-cols-2">
+          <TabsTrigger value="practice">Daily Practice (10)</TabsTrigger>
+          <TabsTrigger value="fluency">Reading Fluency Coach</TabsTrigger>
+        </TabsList>
 
-      {tab === 'practice' && (
-        <div className="surface-card" style={{ padding: 20, display: 'grid', gap: 16 }}>
-          {isLoading ? (
-            <div>Loading your personalized practice set...</div>
-          ) : result ? (
-            <div style={{ display: 'grid', gap: 12, textAlign: 'center', padding: 12 }}>
-              <CheckCircle size={40} weight="duotone" style={{ margin: '0 auto', color: 'var(--accent)' }} />
-              <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {result.offline_queued
-                  ? 'Saved Offline!'
-                  : `${result.correct_count} / ${result.total} Correct`}
-              </div>
-              <div style={{ color: 'var(--text-muted)' }}>
-                {result.offline_queued
-                  ? 'Your answers are queued on this device and will sync automatically on classroom Wi-Fi.'
-                  : `Your mastery and ${result.streak_days}-day streak have been updated.`}
-              </div>
-              <button type="button" className="pill-button primary" style={{ margin: '0 auto' }} onClick={() => { setResult(null); setIdx(0) }}>
-                Practice Again
-              </button>
-            </div>
-          ) : currentQ ? (
-            <>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                <span>Question {idx + 1} of {questions.length} · {currentQ.topic}</span>
-                <span>{currentQ.difficulty}</span>
-              </div>
-              <div style={{ height: 6, borderRadius: 999, background: 'var(--border)', overflow: 'hidden' }}>
-                <div style={{ width: `${Math.round(((idx + 1) / Math.max(1, questions.length)) * 100)}%`, height: '100%', background: 'var(--accent)', transition: 'width 180ms ease' }} />
-              </div>
-              <div style={{ fontSize: '1.15rem', fontWeight: 700 }}>{currentQ.question}</div>
-              <div style={{ display: 'grid', gap: 10 }}>
-                {(currentQ.options || []).map((opt) => {
-                  const selected = answers[currentQ.id]?.answer === opt
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => setAnswers((prev) => ({
-                        ...prev,
-                        [currentQ.id]: { answer: opt, hints_used: Math.max(prev[currentQ.id]?.hints_used || 0, hintStep) },
-                      }))}
-                      style={{
-                        textAlign: 'left',
-                        padding: '14px 16px',
-                        borderRadius: 12,
-                        border: selected ? '2px solid var(--accent)' : '1px solid var(--border)',
-                        background: selected ? 'var(--accent-soft)' : 'var(--surface)',
-                        fontWeight: selected ? 700 : 500,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {opt}
-                    </button>
-                  )
-                })}
-              </div>
-
-              <div style={{ display: 'grid', gap: 8 }}>
-                <button
-                  type="button"
-                  className="pill-button"
-                  disabled={hintLoading || hintStep >= 3}
-                  onClick={handleRequestHint}
-                >
-                  <Lightbulb size={18} weight="duotone" />
-                  <span>
-                    {hintLoading
-                      ? 'Thinking of a hint...'
-                      : hintStep === 0
-                        ? 'Hint Ladder (Step 1 of 3)'
-                        : hintStep < 3
-                          ? `Next Hint (${hintStep}/3)`
-                          : 'All 3 Hints Shown'}
-                  </span>
-                </button>
-                {hintText && (
-                  <div style={{ padding: 12, borderRadius: 12, background: 'var(--accent-soft)', fontSize: '0.92rem' }}>
-                    {hintText}
+        <TabsContent value="practice">
+          <Card>
+            <CardContent className="grid gap-4 p-5">
+              {isLoading ? (
+                <div>Loading your personalized practice set...</div>
+              ) : result ? (
+                <div className="grid gap-3 p-3 text-center">
+                  <CircleCheck className="mx-auto h-10 w-10 text-primary" />
+                  <div className="text-2xl font-bold">
+                    {result.offline_queued
+                      ? 'Saved Offline!'
+                      : `${result.correct_count} / ${result.total} Correct`}
                   </div>
-                )}
+                  <div className="text-muted-foreground">
+                    {result.offline_queued
+                      ? 'Your answers are queued on this device and will sync automatically on classroom Wi-Fi.'
+                      : `Your mastery and ${result.streak_days}-day streak have been updated.`}
+                  </div>
+                  <Button type="button" className="mx-auto min-h-11 rounded-full px-6" onClick={() => { setResult(null); setIdx(0) }}>
+                    Practice Again
+                  </Button>
+                </div>
+              ) : currentQ ? (
+                <>
+                  <div className="flex justify-between text-[0.82rem] text-muted-foreground">
+                    <span>Question {idx + 1} of {questions.length} · {currentQ.topic}</span>
+                    <span>{currentQ.difficulty}</span>
+                  </div>
+                  <Progress value={Math.round(((idx + 1) / Math.max(1, questions.length)) * 100)} className="h-1.5" />
+                  <div className="text-[1.15rem] font-bold">{currentQ.question}</div>
+                  <div className="grid gap-2.5">
+                    {(currentQ.options || []).map((opt) => {
+                      const selected = answers[currentQ.id]?.answer === opt
+                      return (
+                        <Button
+                          key={opt}
+                          type="button"
+                          variant={selected ? 'default' : 'outline'}
+                          onClick={() => setAnswers((prev) => ({
+                            ...prev,
+                            [currentQ.id]: { answer: opt, hints_used: Math.max(prev[currentQ.id]?.hints_used || 0, hintStep) },
+                          }))}
+                          className={cn('h-auto min-h-[52px] justify-start whitespace-normal rounded-xl border-2 px-3.5 py-3 text-base font-medium')}
+                        >
+                          {opt}
+                        </Button>
+                      )
+                    })}
+                  </div>
+
+                  <div className="grid gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={hintLoading || hintStep >= 3}
+                      onClick={handleRequestHint}
+                      className="gap-2 rounded-full"
+                    >
+                      <Lightbulb className="h-[18px] w-[18px]" />
+                      <span>
+                        {hintLoading
+                          ? 'Thinking of a hint...'
+                          : hintStep === 0
+                            ? 'Hint Ladder (Step 1 of 3)'
+                            : hintStep < 3
+                              ? `Next Hint (${hintStep}/3)`
+                              : 'All 3 Hints Shown'}
+                      </span>
+                    </Button>
+                    {hintText && (
+                      <Alert className="bg-accent">
+                        <AlertDescription className="text-[0.92rem]">{hintText}</AlertDescription>
+                      </Alert>
+                    )}
+                  </div>
+
+                  <div className="flex justify-between gap-2.5">
+                    <Button type="button" variant="outline" disabled={idx === 0} onClick={() => setIdx((i) => i - 1)} className="rounded-full">
+                      Previous
+                    </Button>
+                    {idx < questions.length - 1 ? (
+                      <Button type="button" onClick={() => setIdx((i) => i + 1)} className="rounded-full">
+                        Next Question
+                      </Button>
+                    ) : (
+                      <Button type="button" disabled={submitting} onClick={handleSubmit} className="rounded-full">
+                        {submitting ? 'Saving...' : 'Finish Practice'}
+                      </Button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div>No practice questions available.</div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="fluency">
+          <Card>
+            <CardContent className="grid gap-4 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong>Read this passage aloud:</strong>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full"
+                  onClick={() => { setPassageIdx((p) => (p + 1) % FLUENCY_PASSAGES.length); setFluencyResult(null) }}
+                >
+                  Switch Passage
+                </Button>
+              </div>
+              <div className="rounded-xl bg-muted p-4 text-[1.1rem] leading-[1.65]">
+                {FLUENCY_PASSAGES[passageIdx]}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                <button type="button" className="pill-button" disabled={idx === 0} onClick={() => setIdx((i) => i - 1)}>
-                  Previous
-                </button>
-                {idx < questions.length - 1 ? (
-                  <button type="button" className="pill-button primary" onClick={() => setIdx((i) => i + 1)}>
-                    Next Question
-                  </button>
+              <div className="flex flex-wrap gap-2.5">
+                {!recording ? (
+                  <Button type="button" onClick={startRecording} className="gap-2 rounded-full">
+                    <Mic className="h-[18px] w-[18px]" />
+                    <span>Start Reading Aloud</span>
+                  </Button>
                 ) : (
-                  <button type="button" className="pill-button primary" disabled={submitting} onClick={handleSubmit}>
-                    {submitting ? 'Saving...' : 'Finish Practice'}
-                  </button>
+                  <Button type="button" onClick={stopRecording} className="gap-2 rounded-full">
+                    <Square className="h-[18px] w-[18px]" />
+                    <span>Stop &amp; Score</span>
+                  </Button>
                 )}
               </div>
-            </>
-          ) : (
-            <div>No practice questions available.</div>
-          )}
-        </div>
-      )}
 
-      {tab === 'fluency' && (
-        <div className="surface-card" style={{ padding: 20, display: 'grid', gap: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            <strong>Read this passage aloud:</strong>
-            <button
-              type="button"
-              className="pill-button"
-              onClick={() => { setPassageIdx((p) => (p + 1) % FLUENCY_PASSAGES.length); setFluencyResult(null) }}
-            >
-              Switch Passage
-            </button>
-          </div>
-          <div style={{ padding: 16, borderRadius: 12, background: 'var(--bg)', fontSize: '1.1rem', lineHeight: 1.65 }}>
-            {FLUENCY_PASSAGES[passageIdx]}
-          </div>
+              <div className="grid gap-1.5">
+                <Label className="text-[0.82rem] text-muted-foreground">
+                  Or type/edit what was read (great for quiet classrooms):
+                </Label>
+                <Textarea
+                  rows={2}
+                  value={spokenText}
+                  onChange={(e) => setSpokenText(e.target.value)}
+                  placeholder="Type or paste reading transcript..."
+                />
+                <Button type="button" variant="outline" disabled={fluencyLoading || !spokenText.trim()} onClick={handleTextFluency} className="w-fit rounded-full">
+                  {fluencyLoading ? 'Scoring...' : 'Check Reading Fluency'}
+                </Button>
+              </div>
 
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            {!recording ? (
-              <button type="button" className="pill-button primary" onClick={startRecording}>
-                <Microphone size={18} weight="fill" />
-                <span>Start Reading Aloud</span>
-              </button>
-            ) : (
-              <button type="button" className="pill-button primary" onClick={stopRecording}>
-                <StopCircle size={18} weight="fill" />
-                <span>Stop &amp; Score</span>
-              </button>
-            )}
-          </div>
-
-          <div style={{ display: 'grid', gap: 6 }}>
-            <label style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-              Or type/edit what was read (great for quiet classrooms):
-            </label>
-            <textarea
-              rows={2}
-              value={spokenText}
-              onChange={(e) => setSpokenText(e.target.value)}
-              placeholder="Type or paste reading transcript..."
-              style={{ width: '100%', padding: 10, borderRadius: 10, border: '1px solid var(--border)' }}
-            />
-            <button type="button" className="pill-button" disabled={fluencyLoading || !spokenText.trim()} onClick={handleTextFluency}>
-              {fluencyLoading ? 'Scoring...' : 'Check Reading Fluency'}
-            </button>
-          </div>
-
-          {fluencyResult && (
-            <div style={{ padding: 14, borderRadius: 12, background: 'var(--accent-soft)', display: 'grid', gap: 6 }}>
-              {typeof fluencyResult.wpm === 'number' && (
-                <div style={{ fontWeight: 700 }}>
-                  Speed: {fluencyResult.wpm} WPM · Accuracy: {Math.round((fluencyResult.accuracy || 0) * 100)}%
-                </div>
+              {fluencyResult && (
+                <Alert className="grid gap-1.5 bg-accent">
+                  {typeof fluencyResult.wpm === 'number' && (
+                    <AlertDescription className="font-bold">
+                      Speed: {fluencyResult.wpm} WPM · Accuracy: {Math.round((fluencyResult.accuracy || 0) * 100)}%
+                    </AlertDescription>
+                  )}
+                  <AlertDescription>{fluencyResult.coaching}</AlertDescription>
+                  {fluencyResult.missed_words?.length > 0 && (
+                    <AlertDescription className="text-[0.85rem] text-muted-foreground">
+                      Practice words: {fluencyResult.missed_words.join(', ')}
+                    </AlertDescription>
+                  )}
+                </Alert>
               )}
-              <div>{fluencyResult.coaching}</div>
-              {fluencyResult.missed_words?.length > 0 && (
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                  Practice words: {fluencyResult.missed_words.join(', ')}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </section>
   )
 }

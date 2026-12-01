@@ -1,9 +1,16 @@
 import { useState, useRef, useCallback, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { uploadMaterial, listMaterials } from '../api/client'
-import { FileText } from '@phosphor-icons/react'
+import { FileText } from 'lucide-react'
 import SubjectComboInput from '../components/SubjectComboInput'
 import Spinner from '../components/Spinner'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { Card, CardContent } from '../components/ui/card'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
+import { cn } from '../lib/utils'
 
 const ALLOWED = ['.pdf', '.txt', '.png', '.jpg', '.jpeg', '.webp']
 const ACCEPT = '.pdf,.txt,.png,.jpg,.jpeg,.webp,application/pdf,text/plain,image/png,image/jpeg,image/webp'
@@ -103,157 +110,135 @@ export default function MaterialUpload({ embedded = false }) {
     mutation.mutate({ file: selectedFile, title: title.trim(), subject: subject.trim() || undefined })
   }
 
-  const inputStyle = {
-    width: '100%', padding: '10px 14px', borderRadius: 'var(--radius-md)',
-    border: '1px solid var(--color-border)', background: 'var(--color-surface-2)',
-    color: 'var(--color-text)', fontSize: '1rem', boxSizing: 'border-box',
-  }
-  const card = {
-    background: 'var(--color-surface)', border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius-lg)', padding: '20px 16px', marginBottom: 24,
-  }
-  const sectionHead = { fontSize: '1rem', fontWeight: 700, marginBottom: 16, marginTop: 0 }
-
   const content = (
     <>
       {!embedded && (
-        <header style={{ padding: '14px 20px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ fontWeight: 700, fontSize: '1.05rem' }}>Add Teaching Materials</span>
+        <header className="flex items-center gap-3 border-b bg-card px-5 py-3.5">
+          <span className="text-[1.05rem] font-bold">Add Teaching Materials</span>
         </header>
       )}
 
-      <main style={{ maxWidth: embedded ? 1040 : 800, margin: '0 auto', padding: embedded ? 0 : '24px 16px', width: '100%', boxSizing: 'border-box' }}>
+      <main className={cn('mx-auto box-border w-full', embedded ? 'max-w-[1040px] p-0' : 'max-w-[800px] px-4 py-6')}>
         {embedded && (
-          <section style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
-            <FileText size={24} weight="duotone" color="var(--color-text)" />
-            <h1 style={{ margin: 0, fontSize: '1.3rem', color: 'var(--color-text)' }}>Add Teaching Materials</h1>
+          <section className="mb-5 flex items-center gap-2.5">
+            <FileText className="h-6 w-6 text-foreground" />
+            <h1 className="m-0 text-[1.3rem] text-foreground">Add Teaching Materials</h1>
           </section>
         )}
 
         {/* Upload form */}
-        <section style={card}>
-          <h2 style={sectionHead}>Add a File for Your Class</h2>
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <Card className="mb-6">
+          <CardContent className="p-5 px-4">
+            <h2 className="mb-4 mt-0 text-base font-bold">Add a File for Your Class</h2>
+            <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+              {/* Drop zone — uses <label> so tap-to-browse works natively on iOS/Android */}
+              <label
+                htmlFor="material-file-input"
+                onDragOver={e => { e.preventDefault(); setDragOver(true) }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={onDrop}
+                className={cn(
+                  'block cursor-pointer rounded-[var(--radius-lg)] border-2 border-dashed px-5 py-8 text-center transition-colors',
+                  dragOver ? 'border-primary bg-muted' : 'border-border bg-transparent'
+                )}
+              >
+                {selectedFile ? (
+                  <div>
+                    <div className="text-[1.1rem] font-semibold text-primary">{selectedFile.name}</div>
+                    <div className="mt-1 text-[0.85rem] text-muted-foreground">{formatSize(selectedFile.size)}</div>
+                  </div>
+                ) : (
+                  <div>
+                    <div className="mb-2 inline-flex items-center justify-center"><FileText className="h-[30px] w-[30px]" /></div>
+                    <div className="text-[0.95rem] text-muted-foreground">Tap to choose a file, or drop it here</div>
+                    <div className="mt-1 text-xs text-muted-foreground">PDF, TXT, PNG, JPG or WEBP, up to 50 MB</div>
+                  </div>
+                )}
+                <input
+                  id="material-file-input"
+                  ref={fileInputRef}
+                  type="file"
+                  accept={ACCEPT}
+                  className="hidden"
+                  onChange={e => { if (e.target.files[0]) handleFile(e.target.files[0]); e.target.value = '' }}
+                />
+              </label>
 
-            {/* Drop zone — uses <label> so tap-to-browse works natively on iOS/Android */}
-            <label
-              htmlFor="material-file-input"
-              onDragOver={e => { e.preventDefault(); setDragOver(true) }}
-              onDragLeave={() => setDragOver(false)}
-              onDrop={onDrop}
-              style={{
-                display: 'block',
-                border: `2px dashed ${dragOver ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                borderRadius: 'var(--radius-lg)',
-                padding: '32px 20px',
-                textAlign: 'center',
-                cursor: 'pointer',
-                background: dragOver ? 'var(--color-surface-2)' : 'transparent',
-                transition: 'all 0.15s',
-              }}
-            >
-              {selectedFile ? (
-                <div>
-                  <div style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--color-primary)' }}>{selectedFile.name}</div>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: 4 }}>{formatSize(selectedFile.size)}</div>
-                </div>
-              ) : (
-                <div>
-                  <div style={{ marginBottom: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><FileText size={30} /></div>
-                  <div style={{ color: 'var(--color-text-muted)', fontSize: '0.95rem' }}>Tap to choose a file, or drop it here</div>
-                  <div style={{ color: 'var(--color-text-hint)', fontSize: '0.8rem', marginTop: 6 }}>PDF, TXT, PNG, JPG or WEBP, up to 50 MB</div>
-                </div>
-              )}
-              <input
-                id="material-file-input"
-                ref={fileInputRef}
-                type="file"
-                accept={ACCEPT}
-                style={{ display: 'none' }}
-                onChange={e => { if (e.target.files[0]) handleFile(e.target.files[0]); e.target.value = '' }}
-              />
-            </label>
+              <div>
+                <Label className="mb-1.5 block text-[0.85rem] text-muted-foreground">Title *</Label>
+                <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Year 3 Fractions Practice Sheet" required className="bg-muted text-base" />
+              </div>
 
-            <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: 6 }}>Title *</label>
-              <input style={inputStyle} value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Year 3 Fractions Practice Sheet" required />
-            </div>
+              <div>
+                <Label className="mb-1.5 block text-[0.85rem] text-muted-foreground">Subject *</Label>
+                <SubjectComboInput value={subject} onChange={setSubject} required error={error.startsWith('Subject') ? error : ''} />
+              </div>
 
-            <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: 6 }}>Subject *</label>
-              <SubjectComboInput value={subject} onChange={setSubject} required error={error.startsWith('Subject') ? error : ''} />
-            </div>
+              {error && <p className="m-0 text-[0.9rem] text-destructive">{error}</p>}
+              {uploadProgress && <p className="m-0 text-[0.9rem] text-primary">{uploadProgress}</p>}
+              {mutation.isSuccess && <p className="m-0 text-[0.9rem] text-[hsl(var(--success))]">Added and ready for the tutor to use.</p>}
 
-            {error && <p style={{ color: 'var(--color-danger)', margin: 0, fontSize: '0.9rem' }}>{error}</p>}
-            {uploadProgress && <p style={{ color: 'var(--color-primary)', margin: 0, fontSize: '0.9rem' }}>{uploadProgress}</p>}
-            {mutation.isSuccess && <p style={{ color: 'var(--color-success)', margin: 0, fontSize: '0.9rem' }}>Added and ready for the tutor to use.</p>}
-
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              style={{
-                padding: '12px', minHeight: 44,
-                background: mutation.isPending ? 'var(--color-primary-dim)' : 'var(--color-primary)',
-                color: '#fff', border: 'none', borderRadius: 'var(--radius-md)',
-                fontSize: '1rem', fontWeight: 600, cursor: mutation.isPending ? 'default' : 'pointer',
-                alignSelf: 'flex-start',
-              }}
-            >
-              {mutation.isPending ? 'Adding…' : 'Add This Material'}
-            </button>
-          </form>
-        </section>
+              <Button
+                type="submit"
+                disabled={mutation.isPending}
+                className="min-h-11 self-start px-3 text-base font-semibold"
+              >
+                {mutation.isPending ? 'Adding…' : 'Add This Material'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
 
         {/* Materials list */}
-        <section style={card}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-            <h2 style={{ ...sectionHead, marginBottom: 0 }}>Materials in Your Library</h2>
-            <input
-              value={materialSearch}
-              onChange={(e) => setMaterialSearch(e.target.value)}
-              placeholder="Search by title or teacher name..."
-              style={{ ...inputStyle, maxWidth: 320, minHeight: 42, fontSize: '0.9rem' }}
-            />
-          </div>
-          {isLoading ? (
-            <div style={{ display: 'flex', justifyContent: 'center', padding: 20 }}><Spinner /></div>
-          ) : !materials?.length ? (
-            <p style={{ color: 'var(--color-text-hint)' }}>Nothing has been added yet.</p>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem', minWidth: 720 }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid var(--color-border)' }}>
-                    {['Title', 'Subject', 'Added by', 'Ready to use', 'Added'].map(h => (
-                      <th key={h} style={{ padding: '8px 12px', textAlign: 'left', color: 'var(--color-text-muted)', fontWeight: 600 }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredMaterials.length === 0 ? (
-                    <tr><td colSpan={5} style={{ padding: '18px 12px', textAlign: 'center', color: 'var(--color-text-muted)' }}>Nothing matches that search.</td></tr>
-                  ) : filteredMaterials.map((m, i) => (
-                    <tr key={m.id} style={{ borderBottom: i < filteredMaterials.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
-                      <td style={{ padding: '10px 12px', fontWeight: 600 }}>{m.title}</td>
-                      <td style={{ padding: '10px 12px', color: 'var(--color-text-muted)' }}>{m.subject || '—'}</td>
-                      <td style={{ padding: '10px 12px', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{m.uploaded_by_username || m.uploaded_by_display_name || '-'}</td>
-                      <td style={{ padding: '10px 12px' }}>
-                        <span style={{
-                          padding: '2px 8px', borderRadius: 'var(--radius-sm)', fontSize: '0.78rem', fontWeight: 600,
-                          background: m.faiss_indexed ? '#14532d' : 'var(--color-surface-2)',
-                          color: m.faiss_indexed ? '#4ade80' : 'var(--color-text-muted)',
-                        }}>
-                          {m.faiss_indexed ? 'Ready' : 'Pending'}
-                        </span>
-                      </td>
-                      <td style={{ padding: '10px 12px', color: 'var(--color-text-muted)' }}>{relativeTime(m.created_at)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        <Card className="mb-6">
+          <CardContent className="p-5 px-4">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="m-0 text-base font-bold">Materials in Your Library</h2>
+              <Input
+                value={materialSearch}
+                onChange={(e) => setMaterialSearch(e.target.value)}
+                placeholder="Search by title or teacher name..."
+                className="max-w-[320px] bg-muted text-[0.9rem]"
+              />
             </div>
-          )}
-        </section>
+            {isLoading ? (
+              <div className="flex justify-center p-5"><Spinner /></div>
+            ) : !materials?.length ? (
+              <p className="text-muted-foreground">Nothing has been added yet.</p>
+            ) : (
+              <Table className="min-w-[720px] text-[0.875rem]">
+                <TableHeader>
+                  <TableRow>
+                    {['Title', 'Subject', 'Added by', 'Ready to use', 'Added'].map(h => <TableHead key={h}>{h}</TableHead>)}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredMaterials.length === 0 ? (
+                    <TableRow><TableCell colSpan={5} className="px-3 py-[18px] text-center text-muted-foreground">Nothing matches that search.</TableCell></TableRow>
+                  ) : filteredMaterials.map((m) => (
+                    <TableRow key={m.id}>
+                      <TableCell className="font-semibold">{m.title}</TableCell>
+                      <TableCell className="text-muted-foreground">{m.subject || '—'}</TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">{m.uploaded_by_username || m.uploaded_by_display_name || '-'}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant="outline"
+                          className="border-0 px-2 py-0.5 text-xs font-semibold"
+                          style={m.faiss_indexed
+                            ? { background: '#14532d', color: '#4ade80' }
+                            : { background: 'hsl(var(--muted))', color: 'hsl(var(--muted-foreground))' }}
+                        >
+                          {m.faiss_indexed ? 'Ready' : 'Pending'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{relativeTime(m.created_at)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
 
       </main>
     </>

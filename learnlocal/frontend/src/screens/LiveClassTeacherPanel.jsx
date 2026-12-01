@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { Radio, StopCircle, Pause, Play, Copy, Users, CheckCircle, DownloadSimple as Download, FileText } from '@phosphor-icons/react'
+import { Radio, Square, Pause, Play, Copy, Users, CircleCheck, Download, FileText } from 'lucide-react'
 import {
   startLiveClass, pauseLiveClass, resumeLiveClass, endLiveClass,
   getLiveClassStreamToken, saveBlobAsPdf, getLiveConfusionStats, reExplainLiveClass,
@@ -8,6 +8,13 @@ import {
   LIVE_AUDIO_SAMPLE_RATE, startAudioCapture, stopAudioCapture, drainPcmToWavBlob,
 } from '../utils/audioCapture'
 import Spinner from '../components/Spinner'
+import { Alert, AlertDescription } from '../components/ui/alert'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { Card, CardContent } from '../components/ui/card'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
+import { Progress } from '../components/ui/progress'
 
 const LANGUAGES = [
   { code: 'en', name: 'English' }, { code: 'si', name: 'Sinhala' }, { code: 'ta', name: 'Tamil' },
@@ -297,47 +304,37 @@ export default function LiveClassTeacherPanel({ onEnd }) {
     }
   }, [])
 
-  // ── Render ────────────────────────────────────────────────────
-  const card = { background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 16, padding: 20 }
-
   if (phase === 'setup') {
     return (
-      <div style={{ maxWidth: 520, margin: '0 auto', padding: '24px 16px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24 }}>
-          <span style={{ background: 'rgba(181,84,44,0.12)', color: 'var(--color-primary)', borderRadius: 10, padding: 10, display: 'flex' }}>
-            <Radio size={22} weight="duotone" />
+      <div className="mx-auto max-w-[520px] px-4 py-6">
+        <div className="mb-6 flex items-center gap-2.5">
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-accent text-accent-foreground">
+            <Radio className="h-[22px] w-[22px]" />
           </span>
-          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Set Up a Live Lesson</h2>
+          <h2 className="m-0 text-[1.15rem]">Set Up a Live Lesson</h2>
         </div>
 
-        <form onSubmit={handleStart} style={{ display: 'grid', gap: 16 }}>
-          <label style={{ display: 'grid', gap: 6, fontSize: '0.85rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>
-            Lesson Title *
-            <input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-              placeholder="e.g. Fractions — Part 2"
-              style={{ border: '1px solid var(--color-border)', borderRadius: 10, padding: '10px 14px', background: 'var(--color-surface-2, var(--color-surface))', color: 'var(--color-text)', fontSize: '1rem', minHeight: 44 }} />
-          </label>
-          <label style={{ display: 'grid', gap: 6, fontSize: '0.85rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>
-            Subject (optional)
-            <input value={form.subject} onChange={e => setForm(f => ({ ...f, subject: e.target.value }))}
-              placeholder="e.g. Mathematics"
-              style={{ border: '1px solid var(--color-border)', borderRadius: 10, padding: '10px 14px', background: 'var(--color-surface-2, var(--color-surface))', color: 'var(--color-text)', fontSize: '1rem', minHeight: 44 }} />
-          </label>
-          <label style={{ display: 'grid', gap: 6, fontSize: '0.85rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>
-            Language you will teach in
-            <select value={form.source_language} onChange={e => setForm(f => ({ ...f, source_language: e.target.value }))}
-              style={{ border: '1px solid var(--color-border)', borderRadius: 10, padding: '10px 14px', background: 'var(--color-surface-2, var(--color-surface))', color: 'var(--color-text)', fontSize: '1rem', minHeight: 44 }}>
+        <form onSubmit={handleStart} className="grid gap-4">
+          <div className="grid gap-1.5">
+            <Label className="text-[0.85rem] font-semibold text-muted-foreground">Lesson Title *</Label>
+            <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="e.g. Fractions — Part 2" className="min-h-11 bg-muted text-base" />
+          </div>
+          <div className="grid gap-1.5">
+            <Label className="text-[0.85rem] font-semibold text-muted-foreground">Subject (optional)</Label>
+            <Input value={form.subject} onChange={e => setForm(f => ({ ...f, subject: e.target.value }))} placeholder="e.g. Mathematics" className="min-h-11 bg-muted text-base" />
+          </div>
+          <div className="grid gap-1.5">
+            <Label className="text-[0.85rem] font-semibold text-muted-foreground">Language you will teach in</Label>
+            <select value={form.source_language} onChange={e => setForm(f => ({ ...f, source_language: e.target.value }))} className="flex h-11 w-full rounded-md border border-input bg-muted px-3 py-2 text-base text-foreground shadow-sm">
               {LANGUAGES.map(l => <option key={l.code} value={l.code}>{l.name}</option>)}
             </select>
-          </label>
-          {formError && <div style={{ color: 'var(--color-danger, #dc2626)', fontSize: '0.88rem' }}>{formError}</div>}
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button type="button" onClick={onEnd} style={{ flex: 1, minHeight: 44, border: '1px solid var(--color-border)', borderRadius: 10, background: 'transparent', color: 'var(--color-text)', fontWeight: 600, cursor: 'pointer', fontSize: '0.95rem' }}>
-              Cancel
-            </button>
-            <button type="submit" disabled={starting} style={{ flex: 2, minHeight: 44, border: 'none', borderRadius: 10, background: 'var(--color-primary)', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: '0.95rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: starting ? 0.7 : 1 }}>
-              {starting ? <><Spinner size={16} color="#fff" /> Starting…</> : <><Radio size={16} weight="bold" /> Go Live</>}
-            </button>
+          </div>
+          {formError && <div className="text-[0.88rem] text-destructive">{formError}</div>}
+          <div className="flex gap-2.5">
+            <Button type="button" variant="outline" onClick={onEnd} className="min-h-11 flex-1 text-[0.95rem] font-semibold">Cancel</Button>
+            <Button type="submit" disabled={starting} className="min-h-11 flex-[2] items-center justify-center gap-2 text-[0.95rem] font-bold">
+              {starting ? <><Spinner size={16} color="#fff" /> Starting…</> : <><Radio className="h-4 w-4" /> Go Live</>}
+            </Button>
           </div>
         </form>
       </div>
@@ -351,114 +348,93 @@ export default function LiveClassTeacherPanel({ onEnd }) {
     const langCount = Object.keys(langs).length
 
     return (
-      <div style={{ maxWidth: 900, margin: '0 auto', padding: '16px' }}>
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
-          <CheckCircle size={22} color="var(--color-success, #16a34a)" weight="duotone" />
-          <span style={{ fontWeight: 700, fontSize: '1rem' }}>Lesson Finished: {form.title}</span>
-          <div style={{ flex: 1 }} />
-          <button
-            onClick={onEnd}
-            style={{ minHeight: 36, padding: '6px 16px', border: '1px solid var(--color-border)', borderRadius: 8, background: 'transparent', color: 'var(--color-text)', fontWeight: 600, cursor: 'pointer', fontSize: '0.88rem' }}
-          >
-            Return to Dashboard
-          </button>
+      <div className="mx-auto max-w-[900px] p-4">
+        <div className="mb-4 flex flex-wrap items-center gap-2.5">
+          <CircleCheck className="h-[22px] w-[22px] text-[hsl(var(--success))]" />
+          <span className="text-base font-bold">Lesson Finished: {form.title}</span>
+          <div className="flex-1" />
+          <Button variant="outline" size="sm" onClick={onEnd} className="min-h-9 px-4 text-[0.88rem] font-semibold">Return to Dashboard</Button>
         </div>
 
-        {/* Completion banner */}
         {allComplete ? (
-          <div style={{ background: '#f0fdf4', border: '1px solid #16a34a', borderRadius: 10, padding: '10px 16px', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8, color: '#15803d', fontWeight: 600, fontSize: '0.9rem' }}>
-            <CheckCircle size={18} color="#16a34a" weight="bold" />
-            Every student now has a translated transcript
-          </div>
+          <Alert className="mb-3.5 border-[#16a34a] bg-[#f0fdf4]">
+            <AlertDescription className="flex items-center gap-2 font-semibold text-[#15803d]">
+              <CircleCheck className="h-[18px] w-[18px] text-[#16a34a]" />
+              Every student now has a translated transcript
+            </AlertDescription>
+          </Alert>
         ) : (
-          <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 10, padding: '10px 16px', marginBottom: 14, color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>
-            {langCount > 0
-              ? `Class notes are on their way in ${langCount} language${langCount !== 1 ? 's' : ''}. Translations are still running…`
-              : 'Preparing notes for your students…'}
-          </div>
+          <Alert className="mb-3.5">
+            <AlertDescription className="text-[0.88rem] text-muted-foreground">
+              {langCount > 0
+                ? `Class notes are on their way in ${langCount} language${langCount !== 1 ? 's' : ''}. Translations are still running…`
+                : 'Preparing notes for your students…'}
+            </AlertDescription>
+          </Alert>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
-          {/* Left — Source transcript */}
-          <div style={card}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-              <FileText size={16} color="var(--color-primary)" />
-              <span style={{ fontWeight: 700, fontSize: '0.88rem', flex: 1 }}>
-                Lesson Transcript ({LANGUAGES.find(l => l.code === form.source_language)?.name || form.source_language})
-              </span>
-              <button
-                onClick={downloadTeacherTranscript}
-                disabled={sourceChunks.length === 0 || isDownloadingTranscript}
-                title="Save this transcript as a PDF"
-                style={{ background: 'transparent', border: 'none', cursor: sourceChunks.length ? 'pointer' : 'default', color: 'var(--color-text-muted)', padding: 4, display: 'flex', alignItems: 'center', opacity: sourceChunks.length ? 1 : 0.4 }}
-              >
-                {isDownloadingTranscript ? <Spinner size={15} color="var(--color-primary)" /> : <Download size={15} />}
-              </button>
-            </div>
-            <div style={{ maxHeight: 400, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {sourceChunks.length === 0
-                ? <p style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem', margin: 0 }}>Nothing was transcribed for this lesson.</p>
-                : sourceChunks.map((c, i) => (
-                  <div key={i} style={{ fontSize: '0.88rem', lineHeight: 1.6, color: 'var(--color-text)', padding: '4px 0', borderBottom: i < sourceChunks.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
-                    {c.text}
-                  </div>
-                ))
-              }
-            </div>
-            <div style={{ marginTop: 8, fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>
-              {sourceChunks.length} sections captured · {totalChunks} in total
-            </div>
-          </div>
+        <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <Card>
+            <CardContent className="p-5">
+              <div className="mb-2.5 flex items-center gap-2">
+                <FileText className="h-4 w-4 text-primary" />
+                <span className="flex-1 text-[0.88rem] font-bold">
+                  Lesson Transcript ({LANGUAGES.find(l => l.code === form.source_language)?.name || form.source_language})
+                </span>
+                <Button variant="ghost" size="icon" onClick={downloadTeacherTranscript} disabled={sourceChunks.length === 0 || isDownloadingTranscript} title="Save this transcript as a PDF" className="h-8 w-8 text-muted-foreground">
+                  {isDownloadingTranscript ? <Spinner size={15} color="var(--primary)" /> : <Download className="h-[15px] w-[15px]" />}
+                </Button>
+              </div>
+              <div className="flex max-h-[400px] flex-col gap-1.5 overflow-y-auto">
+                {sourceChunks.length === 0
+                  ? <p className="m-0 text-[0.88rem] text-muted-foreground">Nothing was transcribed for this lesson.</p>
+                  : sourceChunks.map((c, i) => (
+                    <div key={i} className="border-b py-1 text-[0.88rem] leading-relaxed text-foreground last:border-b-0">{c.text}</div>
+                  ))
+                }
+              </div>
+              <div className="mt-2 text-xs text-muted-foreground">{sourceChunks.length} sections captured · {totalChunks} in total</div>
+            </CardContent>
+          </Card>
 
-          {/* Right — Student translation progress */}
-          <div style={card}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-              <Users size={16} color="var(--color-primary)" weight="duotone" />
-              <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>Translations for Students</span>
-            </div>
-            {langCount === 0 ? (
-              <p style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem', margin: 0 }}>
-                No students took part in this lesson.
-              </p>
-            ) : (
-              <div style={{ display: 'grid', gap: 10 }}>
-                {Object.entries(langs).map(([lang, info]) => {
-                  const pct = info.total_chunks > 0 ? Math.round((info.ready_chunks / info.total_chunks) * 100) : 0
-                  return (
-                    <div key={lang} style={{ background: 'var(--color-surface-2, rgba(181,84,44,0.06))', borderRadius: 8, padding: '8px 12px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                        <span style={{ fontSize: '0.88rem', fontWeight: 600 }}>
-                          {LANGUAGES.find(l => l.code === lang)?.name || lang}
-                          {info.participant_count > 0 && (
-                            <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', marginLeft: 6 }}>
-                              {info.participant_count} student{info.participant_count !== 1 ? 's' : ''}
-                            </span>
-                          )}
-                        </span>
-                        {info.complete
-                          ? <CheckCircle size={16} color="#16a34a" weight="bold" />
-                          : <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>{info.ready_chunks}/{info.total_chunks}</span>
-                        }
-                      </div>
-                      <div style={{ height: 6, borderRadius: 999, background: 'var(--color-border)', overflow: 'hidden' }}>
-                        <div style={{ height: '100%', width: `${pct}%`, background: info.complete ? '#16a34a' : 'var(--color-primary)', transition: 'width .4s ease' }} />
-                      </div>
-                    </div>
-                  )
-                })}
+          <Card>
+            <CardContent className="p-5">
+              <div className="mb-3 flex items-center gap-2">
+                <Users className="h-4 w-4 text-primary" />
+                <span className="text-[0.9rem] font-bold">Translations for Students</span>
               </div>
-            )}
-            {!completionStatus && langCount === 0 && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>
-                <Spinner size={14} color="var(--color-primary)" /> Checking status…
-              </div>
-            )}
-          </div>
+              {langCount === 0 ? (
+                <p className="m-0 text-[0.88rem] text-muted-foreground">No students took part in this lesson.</p>
+              ) : (
+                <div className="grid gap-2.5">
+                  {Object.entries(langs).map(([lang, info]) => {
+                    const pct = info.total_chunks > 0 ? Math.round((info.ready_chunks / info.total_chunks) * 100) : 0
+                    return (
+                      <div key={lang} className="rounded-lg bg-muted px-3 py-2">
+                        <div className="mb-1 flex items-center justify-between">
+                          <span className="text-[0.88rem] font-semibold">
+                            {LANGUAGES.find(l => l.code === lang)?.name || lang}
+                            {info.participant_count > 0 && <span className="ml-1.5 text-xs font-normal text-muted-foreground">{info.participant_count} student{info.participant_count !== 1 ? 's' : ''}</span>}
+                          </span>
+                          {info.complete ? <CircleCheck className="h-4 w-4 text-[#16a34a]" /> : <span className="text-xs text-muted-foreground">{info.ready_chunks}/{info.total_chunks}</span>}
+                        </div>
+                        <Progress value={pct} className="h-1.5" indicatorClassName={info.complete ? 'bg-[#16a34a]' : undefined} />
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+              {!completionStatus && langCount === 0 && (
+                <div className="mt-2.5 flex items-center gap-2 text-[0.85rem] text-muted-foreground">
+                  <Spinner size={14} color="var(--primary)" /> Checking status…
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
 
         {transcriptToast && (
-          <div style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', background: transcriptToast.ok ? '#1e7e34' : '#c62828', color: '#fff', borderRadius: 10, padding: '12px 24px', fontSize: 14, fontWeight: 600, zIndex: 9999, boxShadow: '0 4px 20px rgba(0,0,0,0.25)' }}>
+          <div className="fixed bottom-6 left-1/2 z-[9999] -translate-x-1/2 rounded-[10px] px-6 py-3 text-sm font-semibold text-white shadow-[0_4px_20px_rgba(0,0,0,0.25)]" style={{ background: transcriptToast.ok ? '#1e7e34' : '#c62828' }}>
             {transcriptToast.msg}
           </div>
         )}
@@ -466,97 +442,87 @@ export default function LiveClassTeacherPanel({ onEnd }) {
     )
   }
 
-  // Recording phase
   return (
-    <div style={{ maxWidth: 860, margin: '0 auto', padding: '16px' }}>
-      {/* Header strip */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
-          <span style={{ width: 10, height: 10, borderRadius: '50%', background: sessionStatus === 'active' ? '#16a34a' : '#f59e0b', flexShrink: 0 }} />
-          <span style={{ fontWeight: 700, fontSize: '1rem' }}>{form.title}</span>
-          <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 6, padding: '2px 8px' }}>
-            {sessionStatus === 'active' ? 'Live' : 'Paused'}
-          </span>
+    <div className="mx-auto max-w-[860px] p-4">
+      <div className="mb-4 flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-1 items-center gap-2">
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: sessionStatus === 'active' ? '#16a34a' : '#f59e0b' }} />
+          <span className="text-base font-bold">{form.title}</span>
+          <Badge variant="outline" className="px-2 py-0.5 text-xs text-muted-foreground">{sessionStatus === 'active' ? 'Live' : 'Paused'}</Badge>
         </div>
-        {/* Join code */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>Class code:</span>
-          <code style={{ fontWeight: 800, fontSize: '1.1rem', letterSpacing: 2, color: 'var(--color-primary)' }}>{joinCode}</code>
-          <button onClick={copyCode} style={{ border: '1px solid var(--color-border)', borderRadius: 6, background: 'transparent', padding: '4px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-            <Copy size={12} /> {copied ? 'Copied' : 'Copy'}
-          </button>
+        <div className="flex items-center gap-1.5">
+          <span className="text-[0.8rem] text-muted-foreground">Class code:</span>
+          <code className="text-[1.1rem] font-extrabold tracking-[2px] text-primary">{joinCode}</code>
+          <Button variant="outline" size="sm" onClick={copyCode} className="h-8 gap-1 px-2 text-xs text-muted-foreground">
+            <Copy className="h-3 w-3" /> {copied ? 'Copied' : 'Copy'}
+          </Button>
         </div>
-        {/* Controls */}
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div className="flex gap-2">
           {sessionStatus === 'active'
-            ? <button onClick={handlePause} style={{ minHeight: 36, padding: '6px 14px', border: '1px solid var(--color-border)', borderRadius: 8, background: 'transparent', color: 'var(--color-text)', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.88rem' }}><Pause size={14} /> Pause</button>
-            : <button onClick={handleResume} style={{ minHeight: 36, padding: '6px 14px', border: 'none', borderRadius: 8, background: 'var(--color-primary)', color: '#fff', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.88rem' }}><Play size={14} /> Resume</button>
+            ? <Button variant="outline" size="sm" onClick={handlePause} className="min-h-9 gap-1.5 px-3.5 text-[0.88rem] font-semibold"><Pause className="h-3.5 w-3.5" /> Pause</Button>
+            : <Button size="sm" onClick={handleResume} className="min-h-9 gap-1.5 px-3.5 text-[0.88rem] font-semibold"><Play className="h-3.5 w-3.5" /> Resume</Button>
           }
-          <button onClick={handleEnd} style={{ minHeight: 36, padding: '6px 14px', border: 'none', borderRadius: 8, background: 'var(--color-danger, #dc2626)', color: '#fff', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.88rem' }}><StopCircle size={14} /> Finish Lesson</button>
+          <Button size="sm" onClick={handleEnd} variant="destructive" className="min-h-9 gap-1.5 px-3.5 text-[0.88rem] font-semibold"><Square className="h-3.5 w-3.5" /> Finish Lesson</Button>
         </div>
       </div>
 
       {micError && (
-        <div style={{ background: '#fef2f2', color: '#dc2626', borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: '0.88rem', lineHeight: 1.5 }}>{micError}</div>
+        <Alert variant="destructive" className="mb-3">
+          <AlertDescription className="text-[0.88rem] leading-relaxed">{micError}</AlertDescription>
+        </Alert>
       )}
 
-      {/* Live Confusion Meter (W3) */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: '10px 14px', marginBottom: 12, borderRadius: 10, background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
-        <div style={{ fontSize: '0.88rem' }}>
-          <strong>Confusion Meter:</strong>{' '}
-          <span>{confusion ? `${confusion.confused_students} student(s) confused (${Math.round((confusion.confusion_ratio || 0) * 100)}%)` : '0 students confused'}</span>
-        </div>
-        <button
-          type="button"
-          disabled={reExplaining}
-          onClick={handleReExplain}
-          style={{ minHeight: 34, padding: '6px 12px', border: 'none', borderRadius: 8, background: 'var(--color-primary)', color: '#fff', fontWeight: 600, cursor: 'pointer', fontSize: '0.84rem' }}
-        >
-          {reExplaining ? 'Simplifying...' : 'Re-explain Simply'}
-        </button>
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
-        {/* Source transcript */}
-        <div style={card}>
-          <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: 10 }}>
-            Live Transcript ({LANGUAGES.find(l => l.code === form.source_language)?.name})
+      <Card className="mb-3">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5">
+          <div className="text-[0.88rem]">
+            <strong>Confusion Meter:</strong>{' '}
+            <span>{confusion ? `${confusion.confused_students} student(s) confused (${Math.round((confusion.confusion_ratio || 0) * 100)}%)` : '0 students confused'}</span>
           </div>
-          <div style={{ maxHeight: 360, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {sourceChunks.length === 0
-              ? <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', margin: 0 }}>Listening - start speaking when you are ready…</p>
-              : sourceChunks.map((c, i) => (
-                  <div key={i} style={{ fontSize: '0.9rem', lineHeight: 1.6, color: 'var(--color-text)', padding: '4px 0', borderBottom: i < sourceChunks.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
-                    {c.text}
-                  </div>
-                ))
+          <Button type="button" size="sm" disabled={reExplaining} onClick={handleReExplain} className="min-h-[34px] px-3 text-[0.84rem] font-bold">
+            {reExplaining ? 'Simplifying...' : 'Re-explain Simply'}
+          </Button>
+        </CardContent>
+      </Card>
+
+      <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <Card>
+          <CardContent className="p-5">
+            <div className="mb-2.5 text-[0.85rem] font-bold text-muted-foreground">
+              Live Transcript ({LANGUAGES.find(l => l.code === form.source_language)?.name})
+            </div>
+            <div className="flex max-h-[360px] flex-col gap-1.5 overflow-y-auto">
+              {sourceChunks.length === 0
+                ? <p className="m-0 text-[0.9rem] text-muted-foreground">Listening - start speaking when you are ready…</p>
+                : sourceChunks.map((c, i) => (
+                    <div key={i} className="border-b py-1 text-[0.9rem] leading-relaxed text-foreground last:border-b-0">{c.text}</div>
+                  ))
+              }
+            </div>
+            <div className="mt-2.5 text-[0.8rem] text-muted-foreground">{chunkIndex} sections sent</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-5">
+            <div className="mb-3 flex items-center gap-2">
+              <Users className="h-4 w-4 text-primary" />
+              <span className="text-[0.9rem] font-bold">{stats.participant_count} student{stats.participant_count !== 1 ? 's' : ''} in the class</span>
+            </div>
+            {Object.keys(stats.languages).length === 0
+              ? <p className="m-0 text-[0.88rem] text-muted-foreground">No one has joined yet. Share the class code: <strong>{joinCode}</strong></p>
+              : (
+                <div className="grid gap-1.5">
+                  {Object.entries(stats.languages).map(([lang, count]) => (
+                    <div key={lang} className="flex items-center justify-between rounded-lg bg-muted px-3 py-1.5">
+                      <span className="text-[0.9rem] font-semibold">{LANGUAGES.find(l => l.code === lang)?.name || lang}</span>
+                      <span className="text-[0.85rem] text-muted-foreground">{count} student{count !== 1 ? 's' : ''}</span>
+                    </div>
+                  ))}
+                </div>
+              )
             }
-          </div>
-          <div style={{ marginTop: 10, fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-            {chunkIndex} sections sent
-          </div>
-        </div>
-
-        {/* Student stats */}
-        <div style={card}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-            <Users size={16} color="var(--color-primary)" weight="duotone" />
-            <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>{stats.participant_count} student{stats.participant_count !== 1 ? 's' : ''} in the class</span>
-          </div>
-          {Object.keys(stats.languages).length === 0
-            ? <p style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem', margin: 0 }}>No one has joined yet. Share the class code: <strong>{joinCode}</strong></p>
-            : (
-              <div style={{ display: 'grid', gap: 6 }}>
-                {Object.entries(stats.languages).map(([lang, count]) => (
-                  <div key={lang} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--color-surface-2, rgba(181,84,44,0.06))', borderRadius: 8, padding: '6px 12px' }}>
-                    <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>{LANGUAGES.find(l => l.code === lang)?.name || lang}</span>
-                    <span style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>{count} student{count !== 1 ? 's' : ''}</span>
-                  </div>
-                ))}
-              </div>
-            )
-          }
-        </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   )

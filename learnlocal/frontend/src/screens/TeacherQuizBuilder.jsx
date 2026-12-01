@@ -2,8 +2,17 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { createTeacherQuiz, listTeacherQuizzes, listStudents, createLiveGame } from '../api/client'
-import { CheckCircle, ClipboardText, HourglassHigh, RocketLaunch } from '@phosphor-icons/react'
+import { CircleCheck, ClipboardList, Hourglass, Rocket } from 'lucide-react'
 import SubjectComboInput from '../components/SubjectComboInput'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { Card, CardContent } from '../components/ui/card'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
+import { RadioGroup, RadioGroupItem } from '../components/ui/radio-group'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
+import { Textarea } from '../components/ui/textarea'
+import { cn } from '../lib/utils'
 
 const BLANK_QUESTION = { question: '', options: ['', '', '', ''], correct_answer: '', explanation: '' }
 
@@ -15,112 +24,95 @@ function QuestionForm({ q, idx, onChange, onRemove }) {
   }
 
   return (
-    <div style={{
-      background: 'var(--color-surface-2)', border: '1px solid var(--color-border)',
-      borderRadius: 'var(--radius-md)', padding: '16px', marginBottom: 16,
-    }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-        <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>Question {idx + 1}</span>
-        {idx > 0 && (
-          <button onClick={onRemove} style={{ background: 'none', border: 'none', color: 'var(--color-danger)', cursor: 'pointer', fontSize: '0.85rem' }}>
-            Remove question
-          </button>
-        )}
-      </div>
+    <Card className="mb-4 bg-muted">
+      <CardContent className="p-4">
+        <div className="mb-2.5 flex justify-between">
+          <span className="text-[0.9rem] font-semibold">Question {idx + 1}</span>
+          {idx > 0 && (
+            <Button variant="ghost" size="sm" onClick={onRemove} className="h-auto p-0 text-[0.85rem] text-destructive hover:text-destructive">
+              Remove question
+            </Button>
+          )}
+        </div>
 
-      <textarea
-        value={q.question}
-        onChange={e => onChange({ ...q, question: e.target.value })}
-        placeholder="Write your question here"
-        rows={2}
-        style={{
-          width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-md)',
-          border: '1px solid var(--color-border)', background: 'var(--color-surface)',
-          color: 'var(--color-text)', fontSize: '0.9rem', resize: 'vertical', boxSizing: 'border-box', marginBottom: 10,
-        }}
-      />
-
-      <div style={{ marginBottom: 10 }}>
-        <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginBottom: 6 }}>Answer choices - select the one that is correct</div>
-        {q.options.map((opt, oi) => (
-          <div key={oi} style={{ display: 'flex', gap: 8, marginBottom: 6, alignItems: 'center' }}>
-            <input
-              type="radio"
-              name={`correct-${idx}`}
-              checked={q.correct_answer === opt && opt !== ''}
-              onChange={() => onChange({ ...q, correct_answer: opt })}
-              style={{ flexShrink: 0, width: 18, height: 18, cursor: 'pointer' }}
-              title="Mark this as the correct answer"
-            />
-            <input
-              value={opt}
-              onChange={e => updateOption(oi, e.target.value)}
-              placeholder={`Option ${oi + 1}`}
-              style={{
-                flex: 1, padding: '7px 11px', borderRadius: 'var(--radius-md)',
-                border: `1px solid ${q.correct_answer === opt && opt !== '' ? 'var(--color-success)' : 'var(--color-border)'}`,
-                background: 'var(--color-surface)', color: 'var(--color-text)', fontSize: '0.9rem',
-              }}
-            />
-          </div>
-        ))}
-        {q.correct_answer && (
-          <div style={{ fontSize: '0.78rem', color: 'var(--color-success)', marginTop: 4 }}>
-            Correct answer: "{q.correct_answer}"
-          </div>
-        )}
-      </div>
-
-      <div>
-        <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginBottom: 4 }}>Feedback to show after students answer</div>
-        <input
-          value={q.explanation}
-          onChange={e => onChange({ ...q, explanation: e.target.value })}
-          placeholder="e.g. A fraction is part of a whole. Think about how the whole is shared out."
-          style={{
-            width: '100%', padding: '7px 11px', borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--color-border)', background: 'var(--color-surface)',
-            color: 'var(--color-text)', fontSize: '0.9rem', boxSizing: 'border-box',
-          }}
+        <Textarea
+          value={q.question}
+          onChange={e => onChange({ ...q, question: e.target.value })}
+          placeholder="Write your question here"
+          rows={2}
+          className="mb-2.5 bg-card text-[0.9rem]"
         />
-      </div>
-    </div>
+
+        <div className="mb-2.5">
+          <div className="mb-1.5 text-[0.8rem] text-muted-foreground">Answer choices - select the one that is correct</div>
+          <RadioGroup
+            value={q.options.indexOf(q.correct_answer) >= 0 && q.correct_answer !== '' ? String(q.options.indexOf(q.correct_answer)) : undefined}
+            onValueChange={(v) => onChange({ ...q, correct_answer: q.options[Number(v)] })}
+            className="grid gap-1.5"
+          >
+            {q.options.map((opt, oi) => (
+              <div key={oi} className="flex items-center gap-2">
+                <RadioGroupItem
+                  value={String(oi)}
+                  id={`correct-${idx}-${oi}`}
+                  title="Mark this as the correct answer"
+                  className="shrink-0"
+                />
+                <Input
+                  value={opt}
+                  onChange={e => updateOption(oi, e.target.value)}
+                  placeholder={`Option ${oi + 1}`}
+                  className={cn('flex-1 bg-card text-[0.9rem]', q.correct_answer === opt && opt !== '' && 'border-[hsl(var(--success))]')}
+                />
+              </div>
+            ))}
+          </RadioGroup>
+          {q.correct_answer && (
+            <div className="mt-1 text-xs text-[hsl(var(--success))]">
+              Correct answer: &quot;{q.correct_answer}&quot;
+            </div>
+          )}
+        </div>
+
+        <div>
+          <div className="mb-1 text-[0.8rem] text-muted-foreground">Feedback to show after students answer</div>
+          <Input
+            value={q.explanation}
+            onChange={e => onChange({ ...q, explanation: e.target.value })}
+            placeholder="e.g. A fraction is part of a whole. Think about how the whole is shared out."
+            className="bg-card text-[0.9rem]"
+          />
+        </div>
+      </CardContent>
+    </Card>
   )
 }
 
 function QuizPreview({ title, subject, questions }) {
   const valid = questions.filter(q => q.question && q.correct_answer && q.options.some(o => o))
   return (
-    <div style={{
-      background: 'var(--color-surface-2)', border: '1px solid var(--color-border)',
-      borderRadius: 'var(--radius-lg)', padding: '20px 16px',
-    }}>
-      <div style={{ fontWeight: 700, marginBottom: 4 }}>{title || '(No title yet)'}</div>
-      {subject && <div style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem', marginBottom: 12 }}>{subject}</div>}
+    <Card className="bg-muted p-5 px-4">
+      <div className="mb-1 font-bold">{title || '(No title yet)'}</div>
+      {subject && <div className="mb-3 text-[0.85rem] text-muted-foreground">{subject}</div>}
       {valid.length === 0 ? (
-        <p style={{ color: 'var(--color-text-hint)', fontSize: '0.85rem' }}>Finish at least one question and it will appear here.</p>
+        <p className="text-[0.85rem] text-muted-foreground">Finish at least one question and it will appear here.</p>
       ) : valid.map((q, i) => (
-        <div key={i} style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: '0.9rem', fontWeight: 600, marginBottom: 6 }}>{i + 1}. {q.question}</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div key={i} className="mb-3.5">
+          <div className="mb-1.5 text-[0.9rem] font-semibold">{i + 1}. {q.question}</div>
+          <div className="flex flex-col gap-1">
             {q.options.filter(o => o).map((opt, oi) => (
-              <div key={oi} style={{
-                padding: '6px 12px', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem',
-                background: opt === q.correct_answer ? '#14532d' : 'var(--color-surface)',
-                color: opt === q.correct_answer ? '#4ade80' : 'var(--color-text)',
-                border: '1px solid var(--color-border)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-              }}>
+              <div key={oi} className={cn(
+                'flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-3 py-1.5 text-[0.85rem]',
+                opt === q.correct_answer ? 'border-transparent bg-[#14532d] text-[#4ade80]' : 'border-border bg-card text-foreground'
+              )}>
                 <span>{opt}</span>
-                {opt === q.correct_answer ? <CheckCircle size={14} weight="fill" /> : null}
+                {opt === q.correct_answer ? <CircleCheck className="h-3.5 w-3.5" /> : null}
               </div>
             ))}
           </div>
         </div>
       ))}
-    </div>
+    </Card>
   )
 }
 
@@ -218,186 +210,153 @@ export default function TeacherQuizBuilder({ embedded = false }) {
     }
   }
 
-  const inputStyle = {
-    width: '100%', padding: '10px 14px', borderRadius: 'var(--radius-md)',
-    border: '1px solid var(--color-border)', background: 'var(--color-surface-2)',
-    color: 'var(--color-text)', fontSize: '1rem', boxSizing: 'border-box',
-  }
-  const card = { background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '20px 16px', marginBottom: 24 }
-  const sectionHead = { fontSize: '1rem', fontWeight: 700, marginBottom: 16, marginTop: 0 }
-
   const content = (
     <>
       {!embedded && (
-        <header style={{ padding: '14px 20px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ fontWeight: 700, fontSize: '1.05rem' }}>Build a Quiz</span>
+        <header className="flex items-center gap-3 border-b bg-card px-5 py-3.5">
+          <span className="text-[1.05rem] font-bold">Build a Quiz</span>
         </header>
       )}
 
-      <main style={{ maxWidth: embedded ? 1040 : 900, margin: '0 auto', padding: embedded ? 0 : '24px 16px', display: 'grid', gridTemplateColumns: showPreview ? '1fr 1fr' : '1fr', gap: 24, width: '100%', boxSizing: 'border-box' }}>
+      <main className={cn('mx-auto box-border grid w-full gap-6', embedded ? 'max-w-[1040px] p-0' : 'max-w-[900px] px-4 py-6')} style={{ gridTemplateColumns: showPreview ? '1fr 1fr' : '1fr' }}>
         {embedded && (
-          <section style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 10 }}>
-            <ClipboardText size={24} weight="duotone" color="var(--color-text)" />
-            <h1 style={{ margin: 0, fontSize: '1.3rem', color: 'var(--color-text)' }}>Build a Quiz</h1>
+          <section className="col-[1/-1] flex items-center gap-2.5">
+            <ClipboardList className="h-6 w-6 text-foreground" />
+            <h1 className="m-0 text-[1.3rem] text-foreground">Build a Quiz</h1>
           </section>
         )}
 
         <div>
           {/* Builder form */}
-          <section style={card}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h2 style={{ ...sectionHead, marginBottom: 0 }}>Create a New Quiz</h2>
-              <button
-                onClick={() => setShowPreview(p => !p)}
-                style={{ padding: '6px 16px', background: 'transparent', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', color: 'var(--color-text-muted)', cursor: 'pointer', fontSize: '0.85rem' }}
-              >
-                {showPreview ? 'Hide preview' : 'Show preview'}
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: 6 }}>Give your quiz a title *</label>
-                <input style={inputStyle} value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Quick Check on Fractions" required />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: 6 }}>Subject *</label>
-                <SubjectComboInput value={subject} onChange={setSubject} required error={error.startsWith('Subject') ? error : ''} />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: 6 }}>Who should take this quiz?</label>
-                <select
-                  value={assignedTo}
-                  onChange={e => setAssignedTo(e.target.value)}
-                  style={{ ...inputStyle, cursor: 'pointer' }}
+          <Card className="mb-6">
+            <CardContent className="p-5 px-4">
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="m-0 text-base font-bold">Create a New Quiz</h2>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowPreview(p => !p)}
+                  className="px-4 text-[0.85rem] text-muted-foreground"
                 >
-                  <option value="all">All students</option>
-                  {(students || []).map(s => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
+                  {showPreview ? 'Hide preview' : 'Show preview'}
+                </Button>
+              </div>
+
+              <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+                <div>
+                  <Label className="mb-1.5 block text-[0.85rem] text-muted-foreground">Give your quiz a title *</Label>
+                  <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Quick Check on Fractions" required className="bg-muted text-base" />
+                </div>
+
+                <div>
+                  <Label className="mb-1.5 block text-[0.85rem] text-muted-foreground">Subject *</Label>
+                  <SubjectComboInput value={subject} onChange={setSubject} required error={error.startsWith('Subject') ? error : ''} />
+                </div>
+
+                <div>
+                  <Label className="mb-1.5 block text-[0.85rem] text-muted-foreground">Who should take this quiz?</Label>
+                  <Select value={assignedTo} onValueChange={setAssignedTo}>
+                    <SelectTrigger className="cursor-pointer bg-muted text-base"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All students</SelectItem>
+                      {(students || []).map(s => (
+                        <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <div className="mb-3 text-[0.85rem] text-muted-foreground">Questions in this quiz</div>
+                  {questions.map((q, idx) => (
+                    <QuestionForm
+                      key={idx}
+                      q={q}
+                      idx={idx}
+                      onChange={updated => updateQuestion(idx, updated)}
+                      onRemove={() => removeQuestion(idx)}
+                    />
                   ))}
-                </select>
-              </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={addQuestion}
+                    className="w-full border-dashed py-2 text-[0.9rem] text-primary hover:text-primary"
+                  >
+                    + Add another question
+                  </Button>
+                </div>
 
-              <div>
-                <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: 12 }}>Questions in this quiz</div>
-                {questions.map((q, idx) => (
-                  <QuestionForm
-                    key={idx}
-                    q={q}
-                    idx={idx}
-                    onChange={updated => updateQuestion(idx, updated)}
-                    onRemove={() => removeQuestion(idx)}
-                  />
-                ))}
-                <button
-                  type="button"
-                  onClick={addQuestion}
-                  style={{
-                    padding: '8px 16px', background: 'transparent',
-                    border: '1px dashed var(--color-border)', borderRadius: 'var(--radius-md)',
-                    color: 'var(--color-primary)', cursor: 'pointer', fontSize: '0.9rem', width: '100%',
-                  }}
+                {error && <p className="m-0 text-[0.9rem] text-destructive">{error}</p>}
+                {mutation.isSuccess && <p className="m-0 text-[0.9rem] text-[#4ade80]">Saved. Your students can take this quiz now.</p>}
+
+                <Button
+                  type="submit"
+                  disabled={mutation.isPending}
+                  className="min-h-11 p-3 text-base font-semibold"
                 >
-                  + Add another question
-                </button>
-              </div>
-
-              {error && <p style={{ color: 'var(--color-danger)', margin: 0, fontSize: '0.9rem' }}>{error}</p>}
-              {mutation.isSuccess && <p style={{ color: '#4ade80', margin: 0, fontSize: '0.9rem' }}>Saved. Your students can take this quiz now.</p>}
-
-              <button
-                type="submit"
-                disabled={mutation.isPending}
-                style={{
-                  padding: '12px', minHeight: 44,
-                  background: mutation.isPending ? 'var(--color-primary-dim)' : 'var(--color-primary)',
-                  color: '#fff', border: 'none', borderRadius: 'var(--radius-md)',
-                  fontSize: '1rem', fontWeight: 600, cursor: mutation.isPending ? 'default' : 'pointer',
-                }}
-              >
-                {mutation.isPending ? 'Saving…' : 'Save and Assign Quiz'}
-              </button>
-            </form>
-          </section>
+                  {mutation.isPending ? 'Saving…' : 'Save and Assign Quiz'}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
 
           {/* Existing quizzes list */}
-          <section style={card}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-              <h2 style={{ ...sectionHead, marginBottom: 0 }}>Quizzes You Have Made</h2>
-              <input
-                value={quizSearch}
-                onChange={(e) => setQuizSearch(e.target.value)}
-                placeholder="Search by title or teacher name..."
-                style={{ ...inputStyle, maxWidth: 320, minHeight: 42, fontSize: '0.9rem' }}
-              />
-            </div>
-            {isLoading ? (
-              <p style={{ color: 'var(--color-text-muted)' }}>Loading…</p>
-            ) : !quizzes?.length ? (
-              <p style={{ color: 'var(--color-text-hint)' }}>You have not made any quizzes yet.</p>
-            ) : filteredQuizzes.length === 0 ? (
-              <p style={{ color: 'var(--color-text-hint)' }}>Nothing matches that search.</p>
-            ) : filteredQuizzes.map((q, i) => (
-              <div key={q.id} style={{
-                display: 'flex', gap: 12, alignItems: 'center',
-                padding: '12px 0', borderBottom: i < filteredQuizzes.length - 1 ? '1px solid var(--color-border)' : 'none',
-                flexWrap: 'wrap',
-              }}>
-                <div style={{ flex: 1, minWidth: 120 }}>
-                  <div style={{ fontWeight: 600 }}>{q.title}</div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-                    {q.subject || '—'} · {q.question_count} question{q.question_count !== 1 ? 's' : ''} · Made by {q.created_by_username || q.created_by_display_name || '-'}
-                  </div>
-                </div>
-              <span style={{
-                  padding: '2px 8px', borderRadius: 'var(--radius-sm)', fontSize: '0.78rem',
-                  background: 'var(--color-surface-2)', color: 'var(--color-text-muted)',
-                }}>
-                  {q.assigned_to === 'all' ? 'All students' : `One student: ${q.assigned_to.slice(0, 8)}…`}
-                </span>
-                <button
-                  id={`launch-live-quiz-${q.id}`}
-                  onClick={() => launchGame(q.id)}
-                  disabled={launchingId === q.id}
-                  style={{
-                    padding: '6px 14px',
-                    borderRadius: 'var(--radius-md)',
-                    border: 'none',
-                    background: launchingId === q.id
-                      ? 'var(--color-surface-2)'
-                      : 'var(--accent)',
-                    color: '#fff',
-                    fontWeight: 700,
-                    fontSize: '0.82rem',
-                    cursor: launchingId === q.id ? 'default' : 'pointer',
-                    minHeight: 36,
-                    whiteSpace: 'nowrap',
-                    boxShadow: launchingId === q.id ? 'none' : '0 2px 12px rgba(181,84,44,0.28)',
-                    transition: 'all 0.2s',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
-                  }}
-                >
-                  {launchingId === q.id ? <><HourglassHigh size={16} weight="bold" /><span>Starting…</span></> : <><RocketLaunch size={16} weight="bold" /><span>Start as Live Quiz</span></>}
-                </button>
+          <Card className="mb-6">
+            <CardContent className="p-5 px-4">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="m-0 text-base font-bold">Quizzes You Have Made</h2>
+                <Input
+                  value={quizSearch}
+                  onChange={(e) => setQuizSearch(e.target.value)}
+                  placeholder="Search by title or teacher name..."
+                  className="max-w-[320px] bg-muted text-[0.9rem]"
+                />
               </div>
-            ))}
-          </section>
+              {isLoading ? (
+                <p className="text-muted-foreground">Loading…</p>
+              ) : !quizzes?.length ? (
+                <p className="text-muted-foreground">You have not made any quizzes yet.</p>
+              ) : filteredQuizzes.length === 0 ? (
+                <p className="text-muted-foreground">Nothing matches that search.</p>
+              ) : filteredQuizzes.map((q) => (
+                <div key={q.id} className="flex flex-wrap items-center gap-3 border-b py-3 last:border-b-0">
+                  <div className="min-w-[120px] flex-1">
+                    <div className="font-semibold">{q.title}</div>
+                    <div className="text-[0.8rem] text-muted-foreground">
+                      {q.subject || '—'} · {q.question_count} question{q.question_count !== 1 ? 's' : ''} · Made by {q.created_by_username || q.created_by_display_name || '-'}
+                    </div>
+                  </div>
+                  <Badge variant="secondary" className="px-2 py-0.5 text-xs text-muted-foreground">
+                    {q.assigned_to === 'all' ? 'All students' : `One student: ${q.assigned_to.slice(0, 8)}…`}
+                  </Badge>
+                  <Button
+                    id={`launch-live-quiz-${q.id}`}
+                    onClick={() => launchGame(q.id)}
+                    disabled={launchingId === q.id}
+                    size="sm"
+                    className="min-h-9 gap-2 whitespace-nowrap px-3.5 text-[0.82rem] font-bold shadow-[0_2px_12px_rgba(181,84,44,0.28)]"
+                  >
+                    {launchingId === q.id ? <><Hourglass className="h-4 w-4" /><span>Starting…</span></> : <><Rocket className="h-4 w-4" /><span>Start as Live Quiz</span></>}
+                  </Button>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
         </div>
 
         {/* Preview pane */}
         {showPreview && (
           <div>
-            <div style={{ ...card, position: 'sticky', top: 20 }}>
-              <h2 style={sectionHead}>Student View</h2>
-              <p style={{ color: 'var(--color-text-muted)', fontSize: '0.8rem', marginBottom: 12 }}>
-                This is what your students will see. The correct answer for each question is shown in green.
-              </p>
-              <QuizPreview title={title} subject={subject} questions={questions} />
-            </div>
+            <Card className="sticky top-5">
+              <CardContent className="p-5 px-4">
+                <h2 className="mb-0 mt-0 text-base font-bold">Student View</h2>
+                <p className="mb-3 text-xs text-muted-foreground">
+                  This is what your students will see. The correct answer for each question is shown in green.
+                </p>
+                <QuizPreview title={title} subject={subject} questions={questions} />
+              </CardContent>
+            </Card>
           </div>
         )}
 
