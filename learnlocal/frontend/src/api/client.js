@@ -573,6 +573,41 @@ export const feature1 = {
       body: JSON.stringify({ ...body, format: 'json' }),
     })
   },
+  scanBookPage(formData) {
+    return fetch(`${BASE}/api/feature1/scan-explain`, { method: 'POST', headers: authHeaders(), body: formData })
+      .then(async (res) => {
+        if (!res.ok) {
+          let message = `HTTP ${res.status}`
+          try { const data = await res.json(); message = data.detail || data.message || message } catch (_) {}
+          throw new Error(message)
+        }
+        return res.json()
+      })
+  },
+  saveScannedPage(studentId, page) {
+    return request('/api/feature1/scanned-pages/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ student_id: studentId, page }),
+    })
+  },
+  submitScannedPagePractice(body) {
+    return request('/api/feature1/scanned-pages/practice', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  },
+  askScannedPageDoubt(body) {
+    return request('/api/feature1/scanned-pages/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  },
+  transcribeScannedPageDoubt(formData) {
+    return request('/api/feature1/scanned-pages/transcribe', { method: 'POST', body: formData })
+  },
 }
 
 // ── Live Quiz (Kahoot-style) ─────────────────────────────────

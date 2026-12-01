@@ -37,6 +37,7 @@ import DiagnosticsPanel from './DiagnosticsPanel'
 import LiveClassTeacherPanel from './LiveClassTeacherPanel'
 import TeacherHackathonTools from '../components/TeacherHackathonTools'
 import TeacherCopilot from '../components/TeacherCopilot'
+import TeacherClassroomPulse from '../components/TeacherClassroomPulse'
 
 const GRADE_LEVELS = ['Pre-K', 'K', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th']
 
@@ -1270,13 +1271,13 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
   }, [initialView])
 
   // ── Queries ──
-  const { data: students, isLoading, error, dataUpdatedAt } = useQuery({
+  const { data: students, isLoading, error, dataUpdatedAt, refetch: refetchStudents } = useQuery({
     queryKey: ['teacher-students'],
     queryFn: getTeacherStudents,
     refetchInterval: 10000,
     staleTime: 5000,
   })
-  const { data: heatmapData } = useQuery({
+  const { data: heatmapData, refetch: refetchHeatmap } = useQuery({
     queryKey: ['teacher-heatmap'],
     queryFn: getTeacherHeatmap,
     refetchInterval: 10000,
@@ -1604,6 +1605,7 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
             <NetworkStatusPill variant="inline" fullWidth dropdownAlign="left" />
             <div style={{ display: 'grid', gap: 3 }}>
               <button type="button" onClick={() => { setView('overview'); setMenuOpen(false); }} style={sidebarNavStyle(view === 'overview')}><span style={sidebarIconStyle}><Student size={22} weight="duotone" /></span><span>Class Overview</span></button>
+              <button type="button" onClick={() => { setView('pulse'); setMenuOpen(false); }} style={sidebarNavStyle(view === 'pulse')}><span style={sidebarIconStyle}><Bell size={22} weight="duotone" /></span><span>Classroom Pulse</span></button>
               {teacher?.is_admin && (<button type="button" data-tour="teacher-nav-people" onClick={() => { setView('manage'); setMenuOpen(false); }} style={sidebarNavStyle(view === 'manage')}><span style={sidebarIconStyle}><ShieldCheck size={22} weight="duotone" /></span><span>People</span></button>)}
               {teacher?.is_admin && (<button type="button" onClick={() => { setView('diagnostics'); setMenuOpen(false); }} style={sidebarNavStyle(view === 'diagnostics')}><span style={sidebarIconStyle}><ClipboardText size={22} weight="duotone" /></span><span>System Health</span></button>)}
               <button type="button" data-tour="teacher-nav-access" onClick={() => { setView('connect'); setMenuOpen(false); }} style={sidebarNavStyle(view === 'connect')}><span style={sidebarIconStyle}><WifiHigh size={22} weight="duotone" /></span><span>Student Access</span></button>
@@ -1652,6 +1654,7 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
             <NetworkStatusPill variant="inline" fullWidth dropdownAlign="left" />
             <div style={{ display: 'grid', gap: 3 }}>
             <button type="button" onClick={() => setView('overview')} style={sidebarNavStyle(view === 'overview')}><span style={sidebarIconStyle}><Student size={22} weight="duotone" /></span><span>Class Overview</span></button>
+              <button type="button" onClick={() => setView('pulse')} style={sidebarNavStyle(view === 'pulse')}><span style={sidebarIconStyle}><Bell size={22} weight="duotone" /></span><span>Classroom Pulse</span></button>
               {teacher?.is_admin && (<button type="button" data-tour="teacher-nav-people" onClick={() => setView('manage')} style={sidebarNavStyle(view === 'manage')}><span style={sidebarIconStyle}><ShieldCheck size={22} weight="duotone" /></span><span>People</span></button>)}
               {teacher?.is_admin && (<button type="button" onClick={() => setView('diagnostics')} style={sidebarNavStyle(view === 'diagnostics')}><span style={sidebarIconStyle}><ClipboardText size={22} weight="duotone" /></span><span>System Health</span></button>)}
               <button type="button" data-tour="teacher-nav-access" onClick={() => setView('connect')} style={sidebarNavStyle(view === 'connect')}><span style={sidebarIconStyle}><WifiHigh size={22} weight="duotone" /></span><span>Student Access</span></button>
@@ -1691,6 +1694,8 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
         <main style={{ minWidth: 0, minHeight: 0, height: isMobile ? 'auto' : '100vh', overflowY: isMobile ? 'visible' : 'auto', padding: isMobile ? '20px 16px' : '32px 20px', boxSizing: 'border-box' }}>
           {view === 'manage' && teacher?.is_admin ? (
             <AdminManagement currentTeacher={teacher} allLanguages={allLanguages} isMobile={isMobile} />
+          ) : view === 'pulse' ? (
+            <TeacherClassroomPulse students={allStudents} heatmapData={heatmapData} loading={isLoading} error={error?.message} onRefresh={() => { refetchStudents(); refetchHeatmap() }} />
           ) : view === 'diagnostics' && teacher?.is_admin ? (
             <DiagnosticsPanel />
           ) : view === 'connect' ? (

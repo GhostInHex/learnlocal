@@ -43,7 +43,7 @@ class DailyPracticeSubmitRequest(BaseModel):
 
 class OfflineEventItem(BaseModel):
     id: str
-    type: str  # "daily_practice" | "quiz_submit" | "flashcard_review"
+    type: str  # daily practice, flashcard review, scanned page save/practice, etc.
     payload: dict[str, Any] = Field(default_factory=dict)
     created_at: str | None = None
 
@@ -385,13 +385,14 @@ async def submit_daily_practice(body: DailyPracticeSubmitRequest) -> dict[str, A
 @router.get("/api/sync/student/{student_id}/bundle")
 async def get_student_offline_bundle(student_id: str) -> dict[str, Any]:
     """Return a compact offline study bundle for IndexedDB caching on the student phone."""
-    daily, quizzes, materials, class_notes, mastery = await asyncio.gather(
+    daily, quizzes, materials, class_notes, mastery, scanned_pages = await asyncio.gather(
         build_daily_practice(student_id),
         db.get_teacher_quizzes_for_student(student_id),
         # B6: exclude other students' Translate-&-Learn sessions from the bundle.
         db.get_all_materials(teacher_only=True),
         db.list_student_class_notes(student_id),
         db.get_student_mastery(student_id),
+        db.get_student_scanned_pages(student_id, limit=10),
     )
 
     compact_materials = [
@@ -405,15 +406,27 @@ async def get_student_offline_bundle(student_id: str) -> dict[str, Any]:
         }
         for m in materials[:20]
     ]
+    compact_scans = []
+    scanned_flashcards = []
+    for page in scanned_pages:
+        compact = {
+            **page,
+            # Keep just enough source context for a quick offline refresher;
+            # the full OCR text remains in SQLite for local follow-up questions.
+            "extracted_text": str(page.get("extracted_text") or "")[:3000],
+        }
+        compact_scans.append(compact)
+        scanned_flashcards.extend(page.get("flashcards") or [])
     return {
         "student_id": student_id,
         "synced_at": datetime.utcnow().isoformat() + "Z",
         "daily_practice": daily,
-        "flashcards": daily.get("flashcards", []),
+        "flashcards": (daily.get("flashcards", []) + scanned_flashcards)[:80],
         "quizzes": quizzes[:15],
         "materials": compact_materials,
         "class_notes": class_notes[:15],
         "mastery_by_topic": mastery,
+        "scanned_pages": compact_scans,
         "streak_days": daily.get("streak_days", 0),
     }
 
@@ -465,6 +478,33 @@ async def sync_student_offline_queue(body: StudentSyncRequest) -> dict[str, Any]
                 )
                 await db.record_offline_sync_event(event.id, body.student_id, "flashcard_review")
                 synced_count += 1
+                processed_ids.append(event.id)
+            elif event.type == "scanned_page_save":
+                page = event.payload.get("page") or {}
+                if await _check_already_synced(event.id):
+                    skipped_count += 1
+                else:
+                    await db.save_scanned_page(body.student_id, page)
+                    await db.record_offline_sync_event(event.id, body.student_id, "scanned_page_save")
+                    synced_count += 1
+                processed_ids.append(event.id)
+            elif event.type == "scanned_page_practice":
+                from app.api.routes.feature1 import ScannedPracticeAnswer, _apply_scanned_page_practice
+
+                payload = event.payload
+                submission_id = event.id
+                answers = [ScannedPracticeAnswer(**answer) for answer in payload.get("answers", [])]
+                result = await _apply_scanned_page_practice(
+                    body.student_id,
+                    str(payload.get("page_id") or ""),
+                    submission_id,
+                    answers,
+                    page_fallback=payload.get("page"),
+                )
+                if result.get("already_synced"):
+                    skipped_count += 1
+                else:
+                    synced_count += 1
                 processed_ids.append(event.id)
             else:
                 inserted = await db.record_offline_sync_event(event.id, body.student_id, event.type)

@@ -15,6 +15,7 @@ import {
   submitFluencyCheck,
 } from '../api/client'
 import { enqueueOfflineEvent, getOfflineBundle, saveOfflineBundle } from '../lib/offlineStore'
+import { recordQuestPractice } from '../components/VillageLearningQuest'
 
 const FLUENCY_PASSAGES = [
   'The sun rises in the east and warms the fields. Farmers water the crops so every plant grows strong and green.',
@@ -147,9 +148,27 @@ export default function DailyPracticePage() {
     try {
       const res = await submitDailyPractice(payload)
       setResult(res)
+      recordQuestPractice(studentId, {
+        date: payload.date,
+        correct_count: res.correct_count,
+        total: res.total ?? questions.length,
+        topics: questions.map((q) => q.topic),
+      })
     } catch (_) {
       await enqueueOfflineEvent(studentId, 'daily_practice', payload)
-      setResult({ offline_queued: true, correct_count: 0, total: questions.length })
+      const correctCount = payload.answers.reduce((count, answer) => {
+        const normalize = (value) => String(value ?? '').trim().toLocaleLowerCase()
+        return count + (normalize(answer.answer) === normalize(answer.correct_answer) ? 1 : 0)
+      }, 0)
+      const offlineResult = { offline_queued: true, correct_count: correctCount, total: questions.length }
+      setResult(offlineResult)
+      recordQuestPractice(studentId, {
+        date: payload.date,
+        correct_count: correctCount,
+        total: questions.length,
+        topics: questions.map((q) => q.topic),
+        pending_sync: true,
+      })
     } finally {
       setSubmitting(false)
     }

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { enqueueOfflineEvent, getOfflineBundle, getQueuedEvents } from '../lib/offlineStore'
+import { recordQuestPractice } from '../components/VillageLearningQuest'
 
 function OfflinePracticeSession({ bundle, studentId, onExit }) {
   const questions = bundle?.daily_practice?.questions || []
   const flashcards = bundle?.flashcards || []
-  const [tab, setTab] = useState(questions.length ? 'practice' : 'cards')
+  const scannedPages = bundle?.scanned_pages || []
+  const [tab, setTab] = useState(questions.length ? 'practice' : flashcards.length ? 'cards' : 'scans')
   const [idx, setIdx] = useState(0)
   const [answers, setAnswers] = useState({})
   const [hintLevel, setHintLevel] = useState(0)
@@ -14,6 +16,10 @@ function OfflinePracticeSession({ bundle, studentId, onExit }) {
   const [cardIdx, setCardIdx] = useState(0)
   const [queuedCount, setQueuedCount] = useState(0)
   const [savingOffline, setSavingOffline] = useState(false)
+  const [scanPageId, setScanPageId] = useState(scannedPages[0]?.page_id || '')
+  const [scanAnswers, setScanAnswers] = useState({})
+  const [scanSubmitted, setScanSubmitted] = useState(false)
+  const scanPage = scannedPages.find((page) => page.page_id === scanPageId) || scannedPages[0]
 
   const refreshQueuedCount = async () => {
     try {
@@ -61,6 +67,49 @@ function OfflinePracticeSession({ bundle, studentId, onExit }) {
     }
   }
 
+  const handleSubmitScanPractice = async () => {
+    if (!scanPage || scanSubmitted) return
+    const submissionId = globalThis.crypto?.randomUUID?.() || `scan-practice-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    const answers = (scanPage.micro_practice || []).map((question) => ({
+      question_id: question.id,
+      answer: scanAnswers[question.id] || '',
+    }))
+    const correctCount = answers.reduce((count, answer) => {
+      const question = scanPage.micro_practice.find((item) => item.id === answer.question_id)
+      return count + (String(answer.answer).trim().toLowerCase() === String(question?.correct_answer || '').trim().toLowerCase() ? 1 : 0)
+    }, 0)
+    try {
+      await enqueueOfflineEvent(studentId, 'scanned_page_practice', {
+        student_id: studentId,
+        page_id: scanPage.page_id,
+        submission_id: submissionId,
+        answers,
+        page: scanPage,
+      }, submissionId)
+      recordQuestPractice(studentId, {
+        activity_id: submissionId,
+        type: 'scan_practice',
+        date: new Date().toISOString().slice(0, 10),
+        correct_count: correctCount,
+        total: answers.length,
+        topics: [scanPage.topic, ...(scanPage.micro_practice || []).map((question) => question.topic)],
+        pending_sync: true,
+      })
+      setScanSubmitted(true)
+      await refreshQueuedCount()
+    } catch (_) {
+      setScanSubmitted(true)
+    }
+  }
+
+  const listenToScanExplanation = (text, language) => {
+    if (!window.speechSynthesis || !text) return
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(text.slice(0, 3000))
+    utterance.lang = language === 'kn' ? 'kn-IN' : 'en-US'
+    window.speechSynthesis.speak(utterance)
+  }
+
   const scoreCount = questions.filter(
     (q) => (answers[q.id]?.answer || '').trim().toLowerCase() === (q.correct_answer || '').trim().toLowerCase()
   ).length
@@ -80,7 +129,7 @@ function OfflinePracticeSession({ bundle, studentId, onExit }) {
           </button>
         </div>
 
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button
             type="button"
             className={`btn ${tab === 'practice' ? 'btn-primary' : 'btn-secondary'}`}
@@ -94,6 +143,13 @@ function OfflinePracticeSession({ bundle, studentId, onExit }) {
             onClick={() => setTab('cards')}
           >
             Flashcards ({flashcards.length})
+          </button>
+          <button
+            type="button"
+            className={`btn ${tab === 'scans' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setTab('scans')}
+          >
+            Scanned pages ({scannedPages.length})
           </button>
         </div>
 
@@ -227,6 +283,32 @@ function OfflinePracticeSession({ bundle, studentId, onExit }) {
             )}
           </div>
         )}
+
+        {tab === 'scans' && (
+          <div style={{ background: 'var(--surface, #fff)', border: '1px solid var(--border, #e5dacb)', borderRadius: 16, padding: 20, display: 'grid', gap: 14, textAlign: 'left' }}>
+            {!scannedPages.length ? <div style={{ color: 'var(--text-muted, #7a6c5b)' }}>No scanned explanations are saved on this device yet. Scan a page while connected to classroom Wi-Fi to add one to your offline pack.</div> : (
+              <>
+                <label style={{ display: 'grid', gap: 6, fontSize: 13, color: 'var(--text-muted, #7a6c5b)' }}>
+                  Saved textbook page
+                  <select value={scanPage?.page_id || ''} onChange={(event) => { setScanPageId(event.target.value); setScanAnswers({}); setScanSubmitted(false) }} style={{ minHeight: 42, padding: 8, borderRadius: 9, border: '1px solid var(--border, #e5dacb)', background: 'var(--surface, #fff)', color: 'var(--text, #2c241b)' }}>
+                    {scannedPages.map((page) => <option key={page.page_id} value={page.page_id}>{page.topic || 'Textbook page'} · {page.target_language === 'kn' ? 'ಕನ್ನಡ' : 'English'}</option>)}
+                  </select>
+                </label>
+                {scanPage && <>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <strong style={{ flex: 1 }}>{scanPage.topic || 'Textbook page'}</strong>
+                    <button type="button" className="btn btn-secondary" onClick={() => listenToScanExplanation(scanPage.simple_explanation, scanPage.target_language)}>Listen to Explanation</button>
+                  </div>
+                  <div style={{ lineHeight: 1.65 }}>{scanPage.simple_explanation}</div>
+                  {!!scanPage.key_terms?.length && <div style={{ display: 'grid', gap: 6 }}><strong>Key words</strong>{scanPage.key_terms.map((term, index) => <div key={`${term.term}-${index}`} style={{ padding: 9, background: 'var(--bg, #faf5ee)', borderRadius: 8 }}><b>{term.term}</b>{term.translation ? ` · ${term.translation}` : ''}<div style={{ fontSize: 13, color: 'var(--text-muted, #7a6c5b)' }}>{term.definition}</div></div>)}</div>}
+                  <div style={{ display: 'grid', gap: 9 }}><strong>Practice</strong>{(scanPage.micro_practice || []).map((question, index) => <div key={question.id} style={{ display: 'grid', gap: 7, padding: 10, border: '1px solid var(--border, #e5dacb)', borderRadius: 9 }}><div>{index + 1}. {question.question}</div>{(question.options || []).length ? (question.options || []).map((option) => <button key={option} type="button" disabled={scanSubmitted} onClick={() => setScanAnswers((prev) => ({ ...prev, [question.id]: option }))} style={{ textAlign: 'left', minHeight: 38, padding: '6px 9px', borderRadius: 8, border: `1px solid ${scanAnswers[question.id] === option ? 'var(--accent, #b5542c)' : 'var(--border, #e5dacb)'}`, background: scanAnswers[question.id] === option ? 'var(--accent-soft, #f7e8de)' : 'var(--surface, #fff)', color: 'var(--text, #2c241b)' }}>{option}</button>) : <input value={scanAnswers[question.id] || ''} disabled={scanSubmitted} onChange={(event) => setScanAnswers((prev) => ({ ...prev, [question.id]: event.target.value }))} placeholder="Write your answer" style={{ minHeight: 38, padding: '6px 9px', borderRadius: 8, border: '1px solid var(--border, #e5dacb)' }} />}</div>)}
+                    {scanSubmitted ? <div role="status" style={{ color: 'var(--text-muted, #7a6c5b)' }}>Answers saved on this device. Topic mastery will update after sync.</div> : <button type="button" className="btn btn-primary" onClick={handleSubmitScanPractice}>Save practice offline</button>}
+                  </div>
+                </>}
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )
@@ -314,7 +396,7 @@ export default function OfflineScreen() {
           style={{ padding: '12px 22px', fontSize: 15, fontWeight: 700 }}
           onClick={() => setStudyingOffline(true)}
         >
-          Study Offline Now ({bundle.daily_practice?.questions?.length || 0} Questions · {bundle.flashcards?.length || 0} Cards)
+          Study Offline Now ({bundle.daily_practice?.questions?.length || 0} Questions · {bundle.flashcards?.length || 0} Cards · {bundle.scanned_pages?.length || 0} Scanned pages)
         </button>
       )}
 

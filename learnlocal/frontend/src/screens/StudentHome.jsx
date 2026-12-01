@@ -11,6 +11,10 @@ import {
 } from '@phosphor-icons/react'
 import { getStudentProgress, getSubjects, listStudentQuizzes } from '../api/client'
 import { ProductTour, useProductTour } from '../components/ProductTour'
+import AdaptiveRecommendation from '../components/AdaptiveRecommendation'
+import OfflineStudyPackCard from '../components/OfflineStudyPackCard'
+import VillageLearningQuest from '../components/VillageLearningQuest'
+import { Camera, Microphone } from '@phosphor-icons/react'
 
 const STUDENT_TOUR_STEPS = [
   {
@@ -59,6 +63,7 @@ function SummaryCell({ label, value }) {
       >
         {label}
       </div>
+
       <div
         style={{
           fontFamily: 'var(--font-display)',
@@ -189,6 +194,18 @@ export default function StudentHome() {
         <SummaryCell label="Tasks to do" value={quizzes.length} />
         <SummaryCell label="Understanding" value={masteryAvg === null ? '—' : `${masteryAvg}%`} />
         <SummaryCell label="My level" value={progress?.level || '—'} />
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 310px), 1fr))', gap: 14 }}>
+        <AdaptiveRecommendation studentId={studentId} progress={progress} />
+        <OfflineStudyPackCard studentId={studentId} />
+      </div>
+      <VillageLearningQuest studentId={studentId} />
+
+      <div className="surface-card" style={{ padding: 16, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <strong style={{ marginRight: 4 }}>Learning tools</strong>
+        <Link to={`/student/${studentId}/translate-learn`} className="pill-button"><Camera size={17} weight="duotone" /> Scan a textbook page</Link>
+        <Link to={`/student/${studentId}/session`} className="pill-button"><Microphone size={17} weight="duotone" /> Talk to your AI tutor</Link>
       </div>
 
       <div>
