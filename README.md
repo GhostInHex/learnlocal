@@ -231,9 +231,10 @@ LearnLocal is licensed under the Creative Commons Attribution 4.0 International 
 ## Architecture
 
 - `tools/`: `tools/whackiest/classifier.py`, `tools/whackiest/commit_hook.py`
-- `desktop/`: `desktop/.gitignore`, `desktop/README.md`
+- `docs/`: `docs/elevenlabs-audio-plan.md`
+- `data/`: `data/.pack_secret`, `data/learnlocal.db`
 - `learnlocal/`
-- `docs/`
+- `desktop/`
 
 ## Install
 
