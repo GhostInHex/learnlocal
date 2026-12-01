@@ -111,3 +111,7 @@ pytest-asyncio==0.24.0
 # Encrypted student profile export/import
 pyzipper==0.3.6
 pycryptodomex>=3.18.0
+
+# ElevenLabs SDK (server-side only; reads ELEVENLABS_API_KEY from .env)
+# python-dotenv already in this file loads .env before the SDK is imported.
+elevenlabs>=2.80.0
