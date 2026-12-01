@@ -557,6 +557,14 @@ table td {
   gap: var(--space-3);
 }
 
+/* Centered max-width container (preserves main's 1150px calendar layout). */
+.t5-stack-contained {
+  align-content: start;
+  max-width: 1150px;
+  margin-inline: auto;
+  width: 100%;
+}
+
 .t5-head {
   padding: 16px;
 }
@@ -1084,7 +1092,6 @@ table td {
   gap: var(--space-2);
   padding: var(--space-3) var(--space-2);
   border: none;
-  border-bottom: 1px solid var(--border);
   background: none;
   cursor: pointer;
   text-align: left;
@@ -3061,6 +3068,18 @@ table td {
   border: none;
   background: var(--button-primary);
   color: var(--text-inverse);
+}
+
+.t5-news-loading {
+  color: var(--text-2);
+  font-size: 0.88rem;
+}
+
+.t5-news-empty {
+  color: var(--text-2);
+  text-align: center;
+  padding: var(--space-3) 0;
+  font-size: 0.9rem;
 }
 
 .t5-empty-roomy {
