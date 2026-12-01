@@ -7,6 +7,8 @@ the caller can fall back to Whisper without surfacing an error.
 
 from __future__ import annotations
 
+import asyncio
+
 import httpx
 from loguru import logger
 
@@ -20,6 +22,28 @@ async def transcribe(audio_bytes: bytes, language: str | None = None) -> str:
     api_key = settings.ELEVENLABS_API_KEY
     if not api_key or not audio_bytes:
         return ""
+
+    from app.services.elevenlabs_client import get_elevenlabs_client
+
+    client = get_elevenlabs_client()
+    if client is not None:
+        try:
+            kwargs: dict = {
+                "model_id": "scribe_v1",
+                "file": ("chunk.wav", audio_bytes),
+            }
+            if language:
+                kwargs["language_code"] = language
+            result = await asyncio.to_thread(client.speech_to_text.convert, **kwargs)
+            text = str(getattr(result, "text", "")).strip()
+            logger.info(
+                "Scribe transcribed {} bytes -> {} chars",
+                len(audio_bytes),
+                len(text),
+            )
+            return text
+        except Exception as exc:
+            logger.error("Scribe SDK transcription error: {!r}", exc)
 
     data: dict[str, str] = {"model_id": "scribe_v1"}
     if language:

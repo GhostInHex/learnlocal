@@ -17,7 +17,6 @@ import {
 import { getMaterialsBySubject, getQuizzesBySubject, submitQuiz, getStudentProgress } from '../api/client'
 import MaterialViewer from '../components/MaterialViewer'
 import TtsButton from '../components/TtsButton'
-import { useTTS } from '../hooks/useTTS'
 
 function fileExt(path) {
   return (path || '').split('.').pop().toLowerCase()
@@ -184,7 +183,6 @@ export default function CoursePage() {
   const [tab, setTab] = useState('materials')
   const [viewing, setViewing] = useState(null)
   const [takingQuiz, setTakingQuiz] = useState(null)
-  const courseTts = useTTS()
   const courseLanguage = student?.language || 'en'
 
   const { data: materials = [], isLoading: matLoad } = useQuery({ queryKey: ['materials', decoded], queryFn: () => getMaterialsBySubject(decoded) })

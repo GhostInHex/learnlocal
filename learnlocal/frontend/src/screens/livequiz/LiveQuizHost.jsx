@@ -18,6 +18,7 @@ import {
   kickLiveParticipant,
 } from '../../api/client'
 import { useLiveQuizSocket } from '../../hooks/useLiveQuizSocket'
+import TtsButton from '../../components/TtsButton'
 
 const CHOICE_COLORS = ['var(--hue-1-mark)', 'var(--hue-2-mark)', 'var(--hue-5-mark)', 'var(--fail-mark)']
 const CHOICE_LABELS = ['A', 'B', 'C', 'D']
@@ -586,6 +587,11 @@ export default function LiveQuizHost() {
             <h2 style={{ margin: 0, fontSize: '1.8rem', fontWeight: 500, lineHeight: 1.4, color: 'var(--text)' }}>
               {currentQ?.body || 'Bringing up the question…'}
             </h2>
+            {currentQ?.body && (
+              <div style={{ marginTop: 12, display: 'flex', justifyContent: 'center' }}>
+                <TtsButton text={currentQ.body} language="en" panelId={`live-quiz-host-q-${currentQIndex}`} />
+              </div>
+            )}
           </div>
 
           {/* Answer stats or waiting message */}

@@ -147,3 +147,39 @@ def test_scribe_transcribe_returns_empty_without_key(monkeypatch):
     finally:
         settings.ELEVENLABS_API_KEY = original_key
     assert result == ""
+
+
+def test_scribe_sdk_used_when_client_exists(monkeypatch):
+    original_key = settings.ELEVENLABS_API_KEY
+    settings.ELEVENLABS_API_KEY = "test-key"
+    called: dict = {}
+
+    class FakeSTT:
+        def convert(self, *, model_id, file, language_code=None):
+            called["model_id"] = model_id
+            called["file"] = file
+            called["language_code"] = language_code
+
+            class R:
+                text = "sdk-transcript"
+
+            return R()
+
+    class FakeClient:
+        def __init__(self):
+            self.speech_to_text = FakeSTT()
+
+    monkeypatch.setattr(
+        "app.services.elevenlabs_client.get_elevenlabs_client",
+        lambda: FakeClient(),
+    )
+    try:
+        result = asyncio.run(scribe_client.transcribe(b"fakewav", "hi"))
+    finally:
+        settings.ELEVENLABS_API_KEY = original_key
+    assert result == "sdk-transcript"
+    assert called["model_id"] == "scribe_v1"
+    assert called["language_code"] == "hi"
+    assert called["file"][0] == "chunk.wav"
+    assert called["file"][1] == b"fakewav"
+

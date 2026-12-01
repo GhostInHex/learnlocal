@@ -309,3 +309,62 @@ def test_speak_sentences_uses_cache_first(tmp_path, monkeypatch):
     chunks = asyncio.run(collect())
     assert chunks
     assert chunks[0] == b"cached-first"
+
+
+def test_sdk_client_used_when_key_exists(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "ELEVENLABS_CACHE_DIR", str(tmp_path))
+    monkeypatch.setattr(settings, "ELEVENLABS_API_KEY", "test-key")
+    monkeypatch.setattr(settings, "ELEVENLABS_MODEL_ID", "eleven_multilingual_v2")
+    from app.services import model_client
+
+    monkeypatch.setattr(model_client, "_is_force_offline", lambda: False)
+
+    called: dict = {}
+
+    class FakeTTS:
+        def convert(self, voice_id, *, text, model_id, language_code, output_format):
+            called["voice_id"] = voice_id
+            called["text"] = text
+            called["model_id"] = model_id
+            called["language_code"] = language_code
+            return [b"\x00\x01\x02\x03"]
+
+    class FakeClient:
+        def __init__(self):
+            self.text_to_speech = FakeTTS()
+
+    monkeypatch.setattr(
+        "app.services.elevenlabs_client.get_elevenlabs_client",
+        lambda: FakeClient(),
+    )
+    # Ensure the httpx fallback is never reached.
+    def _fail(*args, **kwargs):
+        raise AssertionError("raw httpx path must not run when SDK client exists")
+
+    monkeypatch.setattr(tts_client.httpx, "AsyncClient", _fail)
+
+    result = asyncio.run(tts_client._elevenlabs_speak_or_cache("hello world", "HI"))
+    assert result
+    assert called["language_code"] == "hi"
+    assert called["model_id"] == "eleven_multilingual_v2"
+    assert called["text"] == "hello world"
+    assert called["voice_id"]
+
+
+def test_registry_reflects_live_settings_change(monkeypatch):
+    original = dict(settings.ELEVENLABS_VOICES_BY_LANGUAGE)
+    monkeypatch.setattr(settings, "ELEVENLABS_VOICES_BY_LANGUAGE", {**original, "hi": "live-voice-999"})
+    record = tts_client.resolve_voice("hi")
+    assert record.elevenlabs_voice_id == "live-voice-999"
+    assert tts_client.build_voice_registry()["hi"].elevenlabs_voice_id == "live-voice-999"
+
+
+def test_no_local_speaking_copy_in_screens():
+    frontend = ROOT / "frontend" / "src" / "screens"
+    for name in ("TranslateLearn.jsx", "LiveTranslator.jsx"):
+        source = (frontend / name).read_text(encoding="utf-8")
+        assert "speakText" not in source, name
+        assert "function useTTS" not in source, name
+        assert "speak-stream" not in source, name
+        assert "speechSynthesis" not in source, name
+        assert "TtsButton" in source, name

@@ -5,13 +5,13 @@ import {
   DownloadSimple as Download,
   FileText,
   Microphone as Mic,
-  SpeakerHigh as Volume2,
   Sparkle as Sparkles,
   StopCircle,
   Translate as Languages,
 } from '@phosphor-icons/react'
 import FormattedText, { normalizeOutputText } from '../components/FormattedText'
 import Spinner from '../components/Spinner'
+import TtsButton from '../components/TtsButton'
 import { reportLiveConfusion, saveBlobAsPdf } from '../api/client'
 import LanguageSelect from '../components/LanguageSelect'
 import {
@@ -84,106 +84,12 @@ function TypingDots() {
   )
 }
 
-// ── TTS streaming playback (identical to TranslateLearn) ───────
-const _TTS_BCP47 = { ar: 'ar', de: 'de-DE', en: 'en-US', es: 'es-ES', fr: 'fr-FR', hi: 'hi-IN', pt: 'pt-BR', ru: 'ru-RU', sw: 'sw', tr: 'tr-TR', zh: 'zh-CN', 'zh-TW': 'zh-TW', ta: 'ta-IN', so: 'so', bn: 'bn-BD', am: 'am', si: 'si-LK', ti: 'ti', ur: 'ur' }
-
-function useTTS() {
-  const audioCtxRef = useRef(null)
-  const playingRef = useRef(null)
-  const [playingId, setPlayingId] = useState(null)
-
-  function stop() {
-    if (audioCtxRef.current) {
-      try { audioCtxRef.current.close() } catch (_) {}
-      audioCtxRef.current = null
-    }
-    window.speechSynthesis?.cancel()
-    playingRef.current = null
-    setPlayingId(null)
-  }
-
-  async function speak(text, language, id) {
-    if (playingRef.current === id) { stop(); return }
-    stop()
-    if (!text?.trim()) return
-    playingRef.current = id
-    setPlayingId(id)
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)()
-      audioCtxRef.current = ctx
-      if (ctx.state === 'suspended') await ctx.resume()
-      const response = await fetch('/api/tts/speak-stream', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: normalizeOutputText(text).slice(0, 3000), language }),
-      })
-      if (!response.ok) { stop(); return }
-      const reader = response.body.getReader()
-      let buf = new Uint8Array(0)
-      let scheduledUntil = ctx.currentTime
-      let lastSource = null
-      let gotAudio = false
-
-      const flush = async () => {
-        while (buf.length >= 4) {
-          const chunkLen = new DataView(buf.buffer, 0, 4).getUint32(0, true)
-          if (buf.length < 4 + chunkLen) break
-          const wav = buf.slice(4, 4 + chunkLen)
-          buf = buf.slice(4 + chunkLen)
-          try {
-            const decoded = await ctx.decodeAudioData(wav.buffer)
-            if (audioCtxRef.current !== ctx) return
-            const src = ctx.createBufferSource()
-            src.buffer = decoded
-            src.connect(ctx.destination)
-            const startAt = Math.max(scheduledUntil, ctx.currentTime + 0.05)
-            src.start(startAt)
-            scheduledUntil = startAt + decoded.duration
-            lastSource = src
-            gotAudio = true
-          } catch (_) {}
-        }
-      }
-      while (true) {
-        const { done, value } = await reader.read()
-        if (value) {
-          const merged = new Uint8Array(buf.length + value.length)
-          merged.set(buf); merged.set(value, buf.length); buf = merged
-          await flush()
-        }
-        if (done) break
-      }
-      if (lastSource) {
-        lastSource.onended = () => {
-          if (audioCtxRef.current === ctx) { playingRef.current = null; setPlayingId(null) }
-        }
-      } else if (gotAudio) {
-        playingRef.current = null; setPlayingId(null)
-      } else {
-        // Server returned silence — fall back to browser Web Speech API
-        if (window.speechSynthesis) {
-          const utt = new SpeechSynthesisUtterance(text.slice(0, 3000))
-          utt.lang = _TTS_BCP47[language] || language
-          utt.onend = () => { if (playingRef.current === id) { playingRef.current = null; setPlayingId(null) } }
-          utt.onerror = () => { if (playingRef.current === id) { playingRef.current = null; setPlayingId(null) } }
-          window.speechSynthesis.speak(utt)
-        } else {
-          stop()
-        }
-      }
-    } catch (_) { stop() }
-  }
-
-  return { speak, stop, playingId }
-}
-
 // ── Main component ─────────────────────────────────────────────
 export default function LiveTranslator() {
   const { student, studentId } = useOutletContext()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const selectedSessionId = searchParams.get('session')
-  const tts = useTTS()
 
   // Phase: "idle" | "recording" | "ending" | "notes"
   const [phase, setPhase] = useState('idle')
@@ -1134,13 +1040,9 @@ export default function LiveTranslator() {
                   {liveNotesParagraphs.map((para, i) => (
                     <div key={i} style={{ marginBottom: 16, position: 'relative', paddingRight: 28 }}>
                       {renderMarkdown(para)}
-                      <button
-                        onClick={() => tts.speak(para, joinLang, `lc-note-para-${i}`)}
-                        style={{ position: 'absolute', top: 0, right: 0, background: 'transparent', border: 'none', cursor: 'pointer', color: tts.playingId === `lc-note-para-${i}` ? C.primary : C.textSecondary, padding: 2 }}
-                        title="Listen to this"
-                      >
-                        {tts.playingId === `lc-note-para-${i}` ? <StopCircle size={14} /> : <Volume2 size={14} />}
-                      </button>
+                      <span style={{ position: 'absolute', top: 0, right: 0 }}>
+                        <TtsButton text={para} language={joinLang} panelId={`lc-note-para-${i}`} small />
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -1153,14 +1055,7 @@ export default function LiveTranslator() {
                 <div style={{ padding: 'var(--space-2) var(--space-4)', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0 }}>
                   <FileText size={16} color={C.textSecondary} />
                   <span style={{ fontSize: 13, fontWeight: 500, color: C.textPrimary, flex: 1 }}>In Your Language</span>
-                  <button
-                    onClick={() => tts.speak(liveTranscriptText, joinLang, 'lc-transcript-full')}
-                    disabled={!liveTranscriptText}
-                    style={{ background: 'transparent', border: 'none', cursor: liveTranscriptText ? 'pointer' : 'default', color: tts.playingId === 'lc-transcript-full' ? C.primary : C.textSecondary, padding: 4, display: 'flex', alignItems: 'center', opacity: liveTranscriptText ? 1 : 0.4 }}
-                    title="Listen to this"
-                  >
-                    {tts.playingId === 'lc-transcript-full' ? <StopCircle size={16} /> : <Volume2 size={16} />}
-                  </button>
+                  <TtsButton text={liveTranscriptText} language={joinLang} panelId="lc-transcript-full" small />
                   <button
                     onClick={() => downloadLivePdf('transcript')}
                     disabled={!liveTranscriptText || isDownloadingLiveTranscript}
@@ -1739,21 +1634,9 @@ export default function LiveTranslator() {
               {notesParagraphs.map((para, i) => (
                 <div key={i} style={{ marginBottom: 16, position: 'relative', paddingRight: 28 }}>
                   {renderMarkdown(para)}
-                  {/* Per-paragraph TTS button */}
-                  <button
-                    onClick={() => tts.speak(para, targetLanguage, `note-para-${i}`)}
-                    style={{
-                      position: 'absolute', top: 0, right: 0,
-                      background: 'transparent', border: 'none', cursor: 'pointer',
-                      color: tts.playingId === `note-para-${i}` ? C.primary : C.textSecondary,
-                      padding: 2,
-                    }}
-                    title="Listen to this"
-                  >
-                    {tts.playingId === `note-para-${i}`
-                      ? <StopCircle size={14} />
-                      : <Volume2 size={14} />}
-                  </button>
+                  <span style={{ position: 'absolute', top: 0, right: 0 }}>
+                    <TtsButton text={para} language={targetLanguage} panelId={`note-para-${i}`} small />
+                  </span>
                 </div>
               ))}
             </div>
@@ -1767,19 +1650,7 @@ export default function LiveTranslator() {
             }}>
               <FileText size={16} color={C.textSecondary} />
               <span style={{ fontSize: 13, fontWeight: 500, color: C.textPrimary, flex: 1 }}>In Your Language</span>
-              <button
-                onClick={() => tts.speak(transcriptText, targetLanguage, 'transcript-full')}
-                disabled={!transcriptText}
-                style={{
-                  background: 'transparent', border: 'none',
-                  cursor: transcriptText ? 'pointer' : 'default',
-                  color: tts.playingId === 'transcript-full' ? C.primary : C.textSecondary,
-                  padding: 4, display: 'flex', alignItems: 'center', opacity: transcriptText ? 1 : 0.4,
-                }}
-                title="Listen to this"
-              >
-                {tts.playingId === 'transcript-full' ? <StopCircle size={16} /> : <Volume2 size={16} />}
-              </button>
+              <TtsButton text={transcriptText} language={targetLanguage} panelId="transcript-full" small />
               <button
                 onClick={() => downloadPdf('transcript')}
                 disabled={!transcriptText || isDownloadingTranscript}
