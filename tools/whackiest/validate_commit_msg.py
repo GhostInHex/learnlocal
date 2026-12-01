@@ -9,9 +9,23 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
     from classifier import COMMIT_RE, PREFIXES
-except ModuleNotFoundError:  # installed as a copied hook in .git/hooks/
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "whackiest"))
-    from classifier import COMMIT_RE, PREFIXES
+except ModuleNotFoundError:  # installed hook: fall back to the embedded copy
+    import re
+
+    PREFIXES = [
+        "whack",
+        "unbreak",
+        "polish",
+        "brainwave",
+        "experiment",
+        "blueprint",
+        "scribble",
+        "tune",
+        "checkpoint",
+    ]
+    COMMIT_RE = re.compile(
+        r"^(whack|unbreak|polish|brainwave|experiment|blueprint|scribble|tune|checkpoint): [a-z].{4,71}$"
+    )
 
 
 def main() -> int:

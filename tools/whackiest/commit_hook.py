@@ -15,8 +15,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
     from classifier import has_secret, suggest_message
 except ModuleNotFoundError:  # installed as a copied hook in .git/hooks/
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "whackiest"))
-    from classifier import has_secret, suggest_message
+    for _candidate in (
+        Path(__file__).resolve().parent / "classifier.py",
+        Path(__file__).resolve().parents[2] / "tools" / "whackiest" / "classifier.py",
+    ):
+        if _candidate.exists():
+            sys.path.insert(0, str(_candidate.parent))
+            break
+    try:
+        from classifier import has_secret, suggest_message
+    except ModuleNotFoundError:
+        print("whackiest: classifier not found - skipping suggestion.", file=sys.stderr)
+        sys.exit(0)
 
 DIFF_CAP_LINES = 300
 

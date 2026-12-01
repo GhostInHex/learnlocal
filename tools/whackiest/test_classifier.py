@@ -44,3 +44,27 @@ def test_message_format_valid():
     ]:
         msg, _ = suggest_message(files, diff)
         assert COMMIT_RE.match(msg), msg
+
+
+def test_uppercase_description_rejected():
+    assert not COMMIT_RE.match("whack: Add google login")
+
+
+def test_too_short_description_rejected():
+    assert not COMMIT_RE.match("whack: fix")
+
+
+def test_auto_readme_commit_passes():
+    assert COMMIT_RE.match("scribble: update auto readme [skip ci]")
+
+
+def test_validate_hook_pattern_in_sync():
+    import pathlib
+    import re as _re
+
+    text = (pathlib.Path(__file__).parent / "validate_commit_msg.py").read_text(
+        encoding="utf-8"
+    )
+    m = _re.search(r"COMMIT_RE = re\.compile\(\s*r\"([^\"]+)\"", text)
+    assert m, "embedded COMMIT_RE not found in validate hook"
+    assert m.group(1) == COMMIT_RE.pattern
