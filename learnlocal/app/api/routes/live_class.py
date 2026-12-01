@@ -38,7 +38,7 @@ from app.services import db as db_service
 from app.services import faiss_store
 from app.services.model_client import MODEL_SWITCH_TOKEN, route_generate_with_fallback
 from app.services.model_scheduler import LANE_LIVE_CLASS_TRANSLATION
-from app.services.whisper_client import transcribe_chunk
+from app.services.whisper_client import get_transcriber_status, transcribe_chunk
 
 router = APIRouter(prefix="/live-class", tags=["live-class"])
 
@@ -638,11 +638,16 @@ async def upload_audio_chunk(
         audio_bytes, hint_language or session.get("source_language")
     )
     if not source_text or not source_text.strip():
+        try:
+            __asr_ready = bool(get_transcriber_status().get("ready"))
+        except Exception:
+            __asr_ready = False
         return {
             "chunk_index": chunk_index,
             "source_text": "",
             "detected_language": None,
             "skipped": True,
+            "skipped_reason": ("silent" if __asr_ready else "unavailable"),
         }
 
     source_text = source_text.strip()

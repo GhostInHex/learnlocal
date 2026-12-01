@@ -154,9 +154,15 @@ export default function LiveClassTeacherPanel({ onEnd }) {
     setChunkIndex(0)
     setIsRecording(true)
 
-    const recorder = new MediaRecorder(micStream, { mimeType: 'audio/webm' })
+    let recorder
+    try {
+      recorder = new MediaRecorder(micStream, { mimeType: 'audio/webm' })
+    } catch (_) {
+      recorder = new MediaRecorder(micStream)
+    }
     recorderRef.current = recorder
     recorder.ondataavailable = () => sendCurrentChunk(sid)
+    recorder.onerror = () => setAsrWarn('unavailable')
     recorder.start(5000)
 
     // Start teacher SSE stream
@@ -183,9 +189,10 @@ export default function LiveClassTeacherPanel({ onEnd }) {
       if (!res.ok) { console.warn('[LiveClass] chunk upload issue', res.status); return }
       const data = await res.json()
       if (data.skipped) {
-        setAsrWarn(true)
+        setAsrWarn(data.skipped_reason || true)
         return
       }
+      setAsrWarn(false)
       if (data.source_text) {
         const ci = (typeof data.chunk_index === 'number') ? data.chunk_index : idx
         setSourceChunks(prev => (prev.some(c => c.chunk_index === ci) ? prev : [...prev, { chunk_index: ci, text: data.source_text }]))
@@ -589,7 +596,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
             }
           </div>
           <div style={{ marginTop: 10, fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-            {sourceChunks.length} transcribed - {chunkIndex} sent{asrWarn ? ' (mic transcription is off, type below)' : ''}
+            {sourceChunks.length} transcribed - {chunkIndex} sent{asrWarn ? (asrWarn === 'silent' ? ' (no speech detected - keep talking, or type below)' : ' (mic transcription unavailable - type below)') : ''}
           </div>
           <form onSubmit={sendManualText} style={{ display: 'flex', gap: 8, marginTop: 10 }}>
             <input value={manualText} onChange={e => setManualText(e.target.value)} placeholder='Type what you said (used when mic transcription fails)' style={{ flex: 1, border: '1px solid var(--color-border)', borderRadius: 10, padding: '8px 12px', background: 'var(--color-surface-2, var(--color-surface))', color: 'var(--color-text)', fontSize: '0.9rem', minHeight: 40 }} />
