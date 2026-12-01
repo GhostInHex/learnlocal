@@ -1,144 +1,109 @@
-# LearnLocal Desktop
+# LearnLocal desktop app
 
-Packages the LearnLocal web app as a native desktop application for Windows and macOS using Electron.
+A native wrapper around the LearnLocal web app for teachers who want a
+double-clickable program instead of a terminal. It targets Windows and macOS
+and is built with Electron.
 
-The web application (`learnlocal/`) is **not modified** — Electron simply starts the FastAPI server as a background process and opens a native window pointing to `localhost:8000`.
+The wrapper never changes the web app. It launches the same FastAPI server
+from `learnlocal/`, waits for it to answer, and shows it in a desktop
+window pointed at `localhost:8000`.
 
----
+## Running it without building anything
 
-## How it works
-
-```
-User double-clicks LearnLocal
-  → First launch? → Setup wizard (API keys, Ollama, model download)
-  → Loading screen shown
-  → FastAPI server spawned (bundled Python + learnlocal source)
-  → Polls localhost:8000 until ready (~5-10s)
-  → Main window opens → full app
-  → On close → server killed cleanly
-```
-
-Data (database, materials, uploads) is stored in the OS user data directory:
-- **Mac**: `~/Library/Application Support/LearnLocal/`
-- **Windows**: `%APPDATA%\LearnLocal\`
-
-This means data persists across app updates.
-
----
-
-## First-launch experience
-
-On the very first launch, a **setup wizard** guides the user through three steps:
-
-**Step 1 — API Keys**
-- Optional Gemini API key (enables cloud AI for richer responses)
-- Optional Beyond Presence API key (enables AI avatar voice chat)
-- Toggle for offline-only mode (skip keys entirely)
-- Keys are saved to the user data directory, never bundled in the installer
-
-**Step 2 — Ollama**
-- App checks if Ollama is installed and running (`localhost:11434`)
-- If missing: a button opens the Ollama download page for the right platform
-- After installing, "Check again" re-verifies automatically
-
-**Step 3 — AI Model Download**
-- Choose Gemma 4 2B (~1.5 GB, recommended) or Gemma 4 4B (~2.5 GB)
-- Progress bar streams live download output from `ollama pull`
-- Can be skipped if a model is already installed
-
-Setup only runs once. Subsequent launches go straight to the loading screen.
-
-After setup, if no teacher account exists the app opens the `/setup` screen for account creation.
-
----
-
-## What the tester needs
-
-| Item | Bundled? | Notes |
-|------|----------|-------|
-| Python + dependencies | Yes | Bundled in `python-runtime/` |
-| LearnLocal source + frontend | Yes | Bundled in `learnlocal/` |
-| Ollama | No | Setup wizard handles this |
-| AI model | No | Setup wizard downloads it (~1.5 GB) |
-| API keys | No | Setup wizard collects them on first launch |
-
-The installer is **unsigned**, so:
-- **Mac**: right-click → Open to bypass the Gatekeeper warning (one time only)
-- **Windows**: click "More info" → "Run anyway" to bypass SmartScreen
-
----
-
-## Development (test without building)
+For trying the app or testing a change, skip the installer entirely:
 
 ```bash
-# Prerequisites: learnlocal/.venv must exist (run learnlocal/scripts/setup.sh first)
+# One-time setup: create learnlocal/.venv first
+bash learnlocal/scripts/setup.sh
+
 cd desktop
 ./scripts/dev.sh
 ```
 
-Opens the Electron window using your local `.venv` — no bundling needed.
+This opens the Electron window against your local `.venv` — no bundling,
+no packaging delay. To see the first-launch wizard again in dev mode,
+delete the marker file:
 
-To re-trigger the setup wizard in dev, delete:
-- **Mac**: `~/Library/Application Support/LearnLocal/.setup-done`
-- **Windows**: `%APPDATA%\LearnLocal\.setup-done`
+- macOS: `~/Library/Application Support/LearnLocal/.setup-done`
+- Windows: `%APPDATA%\LearnLocal\.setup-done`
 
----
+## What happens on first launch
 
-## Building installers
+Brand-new installs open a three-step wizard before the classroom app
+appears. It runs exactly once; later launches skip straight to a loading
+screen while the server starts.
 
-### Prerequisites
+1. **Keys (optional).** Paste a Gemini key for richer cloud answers and/or a
+   Beyond Presence key for the avatar, or flip on offline-only mode and skip
+   both. Keys are written to the user-data folder, never into the installer.
+2. **Ollama check.** The wizard pings `localhost:11434`. If Ollama is
+   missing, a button opens the correct download page; "Check again"
+   re-verifies after installing.
+3. **Model download.** Pick LearnLocal Tutor (~1.5 GB, recommended for any
+   machine) or LearnLocal Tutor Plus (~2.5 GB, needs more RAM). A progress
+   bar follows `ollama pull` live. Skippable if a model is already present.
 
-- Node.js 18+
-- The `learnlocal/.venv` must be fully set up (`./scripts/setup.sh` run)
-- **Mac → Mac DMG**: run on a Mac (uses `/usr/bin/python3` for dmg-builder)
-- **Windows → .exe**: run on Windows (or use GitHub Actions)
-- ImageMagick (optional, for icon conversion): `brew install imagemagick`
+After the wizard, if no teacher account exists yet, the app opens the
+`/setup` page to create one.
 
-### Build
+## Where data lives
+
+The database, uploaded materials, and settings live in the OS user-data
+folder so they survive app updates:
+
+- macOS: `~/Library/Application Support/LearnLocal/`
+- Windows: `%APPDATA%\LearnLocal\`
+
+## What you need on the machine
+
+| Need | Included? | How it gets there |
+|---|---|---|
+| Python + all packages | Yes | Copied into `python-runtime/` at build time |
+| App source + built frontend | Yes | Copied into `learnlocal/` at build time |
+| Ollama | No | Wizard points you to the download |
+| AI model weights | No | Wizard downloads (~1.5 GB) |
+| API keys | No | Wizard asks once |
+
+Installers are unsigned, so the OS will warn once: on macOS right-click →
+Open (Gatekeeper), on Windows "More info" → "Run anyway" (SmartScreen).
+
+## Building the installers
+
+Requirements: Node.js 18+, a completed `learnlocal/.venv`, and — for the
+macOS build — a Mac (the DMG step uses the system Python to dodge a
+Homebrew library clash). Windows builds run on Windows or in CI. Icon
+conversion needs ImageMagick, but only if you change the artwork.
 
 ```bash
 cd desktop
-
-# macOS DMG (run on Mac)
-./scripts/build.sh --mac
-
-# Windows NSIS installer (run on Windows)
-./scripts/build.sh --win
+./scripts/build.sh --mac   # on a Mac → LearnLocal-1.0.0.dmg
+./scripts/build.sh --win   # on Windows → LearnLocal Setup 1.0.0.exe
 ```
 
-Output lands in `desktop/dist-electron/`:
-- `LearnLocal Setup 1.0.0.exe` — Windows NSIS installer
-- `LearnLocal-1.0.0.dmg` — macOS disk image
+Finished installers appear in `desktop/dist-electron/`. What goes inside:
+the `learnlocal/` tree (app code, built frontend, starter curriculum,
+scripts), the `python-runtime/` venv snapshot, and the Electron shell.
+Your `.env` is deliberately left out — each install creates its own on
+first launch.
 
-### What gets bundled
-
-- `learnlocal/` source (app, frontend/dist, data/curriculum, scripts)
-- `desktop/python-runtime/` — the full `.venv` copied in by `bundle_python.py`
-- Electron runtime
-
-The `.env` file (API keys) is **not** bundled. The setup wizard creates it in the user data directory on first launch.
-
----
-
-## Folder structure
+## Files in this folder
 
 ```
 desktop/
   electron/
-    main.js             ← Electron main process (setup wizard, server spawn, window, tray)
-    preload.js          ← Context bridge for the main app window (minimal)
-    preload-setup.js    ← IPC bridge for the setup wizard window
-    setup.html          ← First-launch setup wizard UI
+    main.js             Main process: owns the app lifecycle, spawns the
+                        FastAPI server, shows setup/loading/main windows,
+                        manages the tray icon
+    preload.js          Narrow bridge exposed to the main window
+    preload-setup.js    IPC bridge for the wizard (save keys, check Ollama,
+                        stream the model download, launch the app)
+    setup.html          First-launch wizard UI
   scripts/
-    build.sh            ← Build script (frontend + python bundle + electron-builder)
-    bundle_python.py    ← Copies .venv into python-runtime/
-    dev.sh              ← Run in dev mode without building
-  assets/
-    icon.ico            ← Windows icon (copied from learnlocal/learnlocal.ico)
-    icon.icns           ← macOS icon (generated by build.sh)
-    icon.png            ← PNG fallback
-    icon-tray.png       ← System tray icon (22x22)
-  package.json          ← Electron + electron-builder config
-  python-runtime/       ← Generated by bundle_python.py (gitignored)
-  dist-electron/        ← Build output (gitignored)
+    build.sh            Frontend build + Python bundling + electron-builder
+    bundle_python.py    Snapshots .venv into python-runtime/
+    dev.sh / dev.bat    Dev loop without bundling
+  assets/               Window, installer, and tray icons
+  package.json          Electron + electron-builder configuration
+  python-runtime/       Generated at build time (not committed)
+  dist-electron/        Finished installers (not committed)
 ```
