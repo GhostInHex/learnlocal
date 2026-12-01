@@ -226,9 +226,9 @@ Both the original project and this derived work are licensed under the Creative 
 - LICENSE
 - PROBLEM_STATEMENT.md
 - README.md
+- pyproject.toml
 - render.yaml
 - run-electron.bat
-- tools/whackiest/classifier.py
 
 ## Architecture
 
