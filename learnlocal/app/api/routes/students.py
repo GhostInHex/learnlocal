@@ -1,29 +1,42 @@
 """
 app/api/routes/students.py — student CRUD and progress endpoints.
 """
+
 from __future__ import annotations
 
 import html
+import io
 import json
 import traceback
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
 
-from fastapi import APIRouter, HTTPException, Query, Depends, UploadFile, File, Form, Header
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    Header,
+    HTTPException,
+    Query,
+    UploadFile,
+)
 from fastapi.responses import Response, StreamingResponse
-import io
+from loguru import logger
 
 from app.api.routes.auth import get_current_teacher
 from app.api.sse import sse as _sse
-from app.services.student_transfer import build_student_bundle, bundle_to_zip_bytes, import_zip_bytes
-from loguru import logger
-
 from app.core.languages import language_prompt_label
 from app.core.prompts import LEARNLOCAL_26B_SYSTEM_PROMPT
-from app.core.text_formatting import normalize_ai_output, sanitize_display_name
 from app.core.report_card import build_report_card_sms, summarize_report_card
+from app.core.text_formatting import normalize_ai_output, sanitize_display_name
 from app.models.schemas import CreateStudentRequest
 from app.services import db, generated_cache
 from app.services.model_client import MODEL_SWITCH_TOKEN, route_generate_with_fallback
+from app.services.student_transfer import (
+    build_student_bundle,
+    bundle_to_zip_bytes,
+    import_zip_bytes,
+)
 
 router = APIRouter(prefix="/api/students", tags=["students"])
 schedule_router = APIRouter(prefix="/api/student", tags=["student"])
@@ -69,37 +82,53 @@ async def get_student_progress(student_id: str) -> dict:
     """Return mastery_by_topic, recent_quizzes, sessions, level, last_active."""
     progress = await db.get_student_progress(student_id)
     if progress is None:
-        raise HTTPException(status_code=404, detail=f"Student '{student_id}' not found.")
+        raise HTTPException(
+            status_code=404, detail=f"Student '{student_id}' not found."
+        )
     return progress
 
 
 @router.get("/{student_id}/report")
 async def get_student_report(
     student_id: str,
-    language: str = Query(default="en", description="Language for the AI report output"),
+    language: str = Query(
+        default="en", description="Language for the AI report output"
+    ),
 ) -> StreamingResponse:
     """SSE stream — AI-generated 3-paragraph progress report for teacher use."""
     progress = await db.get_student_progress(student_id)
     if progress is None:
-        raise HTTPException(status_code=404, detail=f"Student '{student_id}' not found.")
+        raise HTTPException(
+            status_code=404, detail=f"Student '{student_id}' not found."
+        )
 
     student = progress["student"]
-    mastery_dict = {m["topic"]: f"{m['mastery']:.0%} ({m['level']})" for m in progress["mastery_by_topic"]}
+    mastery_dict = {
+        m["topic"]: f"{m['mastery']:.0%} ({m['level']})"
+        for m in progress["mastery_by_topic"]
+    }
     last_10 = [
         {"topic": q["topic"], "score": q["score"], "correct": bool(q["correct"])}
         for q in progress["recent_quizzes"]
     ]
 
-    lang_instruction = f" Write the report entirely in {language_prompt_label(language)}."
-    prompt = _PROGRESS_REPORT_PROMPT.format(
-        name=sanitize_display_name(student.get("name")),
-        age=student.get("age", "unknown"),
-        grade_level=student.get("grade_level", "unknown"),
-        language=student.get("language", "en"),
-        topic_mastery_dict=json.dumps(mastery_dict),
-        last_10_results=json.dumps(last_10),
-    ) + lang_instruction
-    progress_hash = generated_cache.hash_text(json.dumps(progress, ensure_ascii=False, sort_keys=True))
+    lang_instruction = (
+        f" Write the report entirely in {language_prompt_label(language)}."
+    )
+    prompt = (
+        _PROGRESS_REPORT_PROMPT.format(
+            name=sanitize_display_name(student.get("name")),
+            age=student.get("age", "unknown"),
+            grade_level=student.get("grade_level", "unknown"),
+            language=student.get("language", "en"),
+            topic_mastery_dict=json.dumps(mastery_dict),
+            last_10_results=json.dumps(last_10),
+        )
+        + lang_instruction
+    )
+    progress_hash = generated_cache.hash_text(
+        json.dumps(progress, ensure_ascii=False, sort_keys=True)
+    )
     cache_key = generated_cache.make_cache_key(
         "student.report",
         {
@@ -129,11 +158,13 @@ async def get_student_report(
                 profile="admin_balanced",
             ):
                 if token == MODEL_SWITCH_TOKEN:
-                    yield _sse({
-                        "type": "model_switch",
-                        "message": "Connection interrupted. Switching to local model.",
-                        "color": "#EF9F27",
-                    })
+                    yield _sse(
+                        {
+                            "type": "model_switch",
+                            "message": "Connection interrupted. Switching to local model.",
+                            "color": "#EF9F27",
+                        }
+                    )
                     continue
                 report_parts.append(token)
                 yield _sse({"type": "token", "content": token})
@@ -184,14 +215,24 @@ def _build_report_card_pdf(data: dict, language: str) -> bytes:
     from reportlab.lib.units import mm
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
-    from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+    from reportlab.platypus import (
+        HRFlowable,
+        Paragraph,
+        SimpleDocTemplate,
+        Spacer,
+        Table,
+        TableStyle,
+    )
 
     app_root = _Path(__file__).resolve().parents[3]
     fonts_dir = app_root / "data" / "fonts"
 
     def try_register(font_name: str, font_path: _Path) -> bool:
         try:
-            if font_path.exists() and font_name not in pdfmetrics.getRegisteredFontNames():
+            if (
+                font_path.exists()
+                and font_name not in pdfmetrics.getRegisteredFontNames()
+            ):
                 pdfmetrics.registerFont(TTFont(font_name, str(font_path)))
             return font_path.exists()
         except Exception:
@@ -229,50 +270,134 @@ def _build_report_card_pdf(data: dict, language: str) -> bytes:
 
     buf = _io.BytesIO()
     doc = SimpleDocTemplate(
-        buf, pagesize=A4,
-        leftMargin=22 * mm, rightMargin=22 * mm,
-        topMargin=20 * mm, bottomMargin=20 * mm,
-        title=f"LearnLocal Report Card - {data['name']}", author="LearnLocal",
+        buf,
+        pagesize=A4,
+        leftMargin=22 * mm,
+        rightMargin=22 * mm,
+        topMargin=20 * mm,
+        bottomMargin=20 * mm,
+        title=f"LearnLocal Report Card - {data['name']}",
+        author="LearnLocal",
     )
-    title_s = ParagraphStyle("rc-title", fontName=bold_font, fontSize=22, leading=28, textColor=HexColor("#202124"), spaceAfter=4, alignment=align)
-    sub_s = ParagraphStyle("rc-sub", fontName=base_font, fontSize=11, leading=16, textColor=HexColor("#5f6368"), spaceAfter=6, alignment=align)
-    head_s = ParagraphStyle("rc-head", fontName=bold_font, fontSize=13, leading=18, textColor=HexColor("#202124"), spaceBefore=10, spaceAfter=4, alignment=align)
-    body_s = ParagraphStyle("rc-body", fontName=base_font, fontSize=11, leading=17, textColor=HexColor("#202124"), spaceAfter=3, alignment=align)
-    foot_s = ParagraphStyle("rc-foot", fontName=base_font, fontSize=9, leading=13, textColor=HexColor("#9aa0a6"), alignment=TA_CENTER)
+    title_s = ParagraphStyle(
+        "rc-title",
+        fontName=bold_font,
+        fontSize=22,
+        leading=28,
+        textColor=HexColor("#202124"),
+        spaceAfter=4,
+        alignment=align,
+    )
+    sub_s = ParagraphStyle(
+        "rc-sub",
+        fontName=base_font,
+        fontSize=11,
+        leading=16,
+        textColor=HexColor("#5f6368"),
+        spaceAfter=6,
+        alignment=align,
+    )
+    head_s = ParagraphStyle(
+        "rc-head",
+        fontName=bold_font,
+        fontSize=13,
+        leading=18,
+        textColor=HexColor("#202124"),
+        spaceBefore=10,
+        spaceAfter=4,
+        alignment=align,
+    )
+    body_s = ParagraphStyle(
+        "rc-body",
+        fontName=base_font,
+        fontSize=11,
+        leading=17,
+        textColor=HexColor("#202124"),
+        spaceAfter=3,
+        alignment=align,
+    )
+    foot_s = ParagraphStyle(
+        "rc-foot",
+        fontName=base_font,
+        fontSize=9,
+        leading=13,
+        textColor=HexColor("#9aa0a6"),
+        alignment=TA_CENTER,
+    )
 
     header = Table(
-        [[Paragraph("LearnLocal", ParagraphStyle("rch", fontName=bold_font, fontSize=10, textColor=white)),
-          Paragraph("Report Card", ParagraphStyle("rch2", fontName=base_font, fontSize=10, textColor=white, alignment=TA_RIGHT))]],
+        [
+            [
+                Paragraph(
+                    "LearnLocal",
+                    ParagraphStyle(
+                        "rch", fontName=bold_font, fontSize=10, textColor=white
+                    ),
+                ),
+                Paragraph(
+                    "Report Card",
+                    ParagraphStyle(
+                        "rch2",
+                        fontName=base_font,
+                        fontSize=10,
+                        textColor=white,
+                        alignment=TA_RIGHT,
+                    ),
+                ),
+            ]
+        ],
         colWidths=[83 * mm, 83 * mm],
     )
-    header.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), HexColor("#2a8dbf")),
-        ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-        ("LEFTPADDING", (0, 0), (0, -1), 8), ("RIGHTPADDING", (-1, 0), (-1, -1), 8),
-    ]))
+    header.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), HexColor("#2a8dbf")),
+                ("TOPPADDING", (0, 0), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ("LEFTPADDING", (0, 0), (0, -1), 8),
+                ("RIGHTPADDING", (-1, 0), (-1, -1), 8),
+            ]
+        )
+    )
 
     story = [
-        header, Spacer(1, 6 * mm),
+        header,
+        Spacer(1, 6 * mm),
         Paragraph(esc(data["name"]), title_s),
-        Paragraph(esc(f"Grade {data['grade_level']}  ·  Week: {data['week_range']}"), sub_s),
-        HRFlowable(width="100%", thickness=1, color=HexColor("#dadce0"), spaceAfter=6 * mm),
+        Paragraph(
+            esc(f"Grade {data['grade_level']}  ·  Week: {data['week_range']}"), sub_s
+        ),
+        HRFlowable(
+            width="100%", thickness=1, color=HexColor("#dadce0"), spaceAfter=6 * mm
+        ),
     ]
     if not data["has_data"]:
-        story.append(Paragraph(
-            esc("Not enough data yet — here's what we're working on. "
-                f"{data['practice_line']}"), body_s))
+        story.append(
+            Paragraph(
+                esc(
+                    "Not enough data yet — here's what we're working on. "
+                    f"{data['practice_line']}"
+                ),
+                body_s,
+            )
+        )
     else:
         story.append(Paragraph("Strong this week", head_s))
         for t in data["top_topics"]:
-            story.append(Paragraph(
-                esc(f"• {t['topic']} — {round(t['mastery'] * 100)}%"), body_s))
+            story.append(
+                Paragraph(esc(f"• {t['topic']} — {round(t['mastery'] * 100)}%"), body_s)
+            )
         story.append(Paragraph("Focus next", head_s))
         for t in data["focus_topics"]:
-            story.append(Paragraph(
-                esc(f"• {t['topic']} — {round(t['mastery'] * 100)}%"), body_s))
+            story.append(
+                Paragraph(esc(f"• {t['topic']} — {round(t['mastery'] * 100)}%"), body_s)
+            )
         story.append(Paragraph("Practice at home", head_s))
         story.append(Paragraph(esc(data["practice_line"]), body_s))
-    story += [Spacer(1, 10 * mm), Paragraph("LearnLocal · offline classroom report", foot_s)]
+    story += [
+        Spacer(1, 10 * mm),
+        Paragraph("LearnLocal · offline classroom report", foot_s),
+    ]
 
     doc.build(story)
     return buf.getvalue()
@@ -282,13 +407,17 @@ def _build_report_card_pdf(data: dict, language: str) -> bytes:
 async def get_report_card(
     student_id: str,
     format: str = Query(default="pdf", description="'pdf' or 'sms'"),
-    language: str = Query(default="", description="Card language; defaults to the student's language"),
+    language: str = Query(
+        default="", description="Card language; defaults to the student's language"
+    ),
     _: dict = Depends(get_current_teacher),
 ):
     """Parent-facing one-pager: PDF report card or ≤5-line SMS summary. Teacher-only."""
     progress = await db.get_student_progress(student_id)
     if progress is None:
-        raise HTTPException(status_code=404, detail=f"Student '{student_id}' not found.")
+        raise HTTPException(
+            status_code=404, detail=f"Student '{student_id}' not found."
+        )
     data = _report_card_data(progress)
     lang = (language or data["language"] or "en").strip().lower()
 
@@ -304,7 +433,9 @@ async def get_report_card(
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="LearnLocal_ReportCard_{student_id}.pdf"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="LearnLocal_ReportCard_{student_id}.pdf"'
+        },
     )
 
 
@@ -313,7 +444,9 @@ async def get_student(student_id: str) -> dict:
     """Return a single student's record plus full topic_mastery list. Raises 404 if not found."""
     student = await db.get_student(student_id)
     if student is None:
-        raise HTTPException(status_code=404, detail=f"Student '{student_id}' not found.")
+        raise HTTPException(
+            status_code=404, detail=f"Student '{student_id}' not found."
+        )
     mastery = await db.get_student_mastery(student_id)
     student["topic_mastery"] = mastery
     return student
@@ -329,25 +462,32 @@ async def export_student_archive(
     try:
         student = await db.get_student(student_id)
         if student is None:
-            raise HTTPException(status_code=404, detail=f"Student '{student_id}' not found.")
-        
+            raise HTTPException(
+                status_code=404, detail=f"Student '{student_id}' not found."
+            )
+
         # Verify PIN matches
         stored_pin = student.get("pin_visible") or ""
         if pin != stored_pin:
             raise HTTPException(status_code=401, detail="That PIN did not match.")
-        
+
         logger.info(f"Exporting student {student_id}")
         bundle = await build_student_bundle(student_id)
         logger.info(f"Bundle built for {student_id}, creating ZIP")
         zip_bytes = bundle_to_zip_bytes(bundle, stored_pin)
         logger.info(f"ZIP created for {student_id}, size={len(zip_bytes)} bytes")
         filename = f"{(student.get('username') or student.get('name') or student_id)}.learnstudent.zip"
-        return StreamingResponse(io.BytesIO(zip_bytes), media_type="application/zip", headers={"Content-Disposition": f"attachment; filename=\"{filename}\""})
+        return StreamingResponse(
+            io.BytesIO(zip_bytes),
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
     except HTTPException:
         raise
     except Exception as err:
         logger.error(f"Export error for {student_id}: {err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Export could not be completed.")
+
 
 @router.post("/import")
 async def import_student_archive(
@@ -361,17 +501,20 @@ async def import_student_archive(
     imported_by = None
     if authorization:
         try:
-            from app.api.routes.auth import _teacher_from_token, _bearer_token
+            from app.api.routes.auth import _bearer_token, _teacher_from_token
+
             token = _bearer_token(authorization)
             teacher = await _teacher_from_token(token)
             imported_by = teacher.get("id")
         except Exception:
             # Auth failed, continue without it (signup case)
             pass
-    
+
     contents = await file.read()
     try:
-        result = await import_zip_bytes(contents, pin, target_student_id, imported_by=imported_by or "signup")
+        result = await import_zip_bytes(
+            contents, pin, target_student_id, imported_by=imported_by or "signup"
+        )
         logger.info(f"Import successful for student {result.get('student_id')}")
     except ValueError as exc:
         logger.error(f"Import validation error: {exc}")
@@ -383,30 +526,54 @@ async def import_student_archive(
 
 
 @router.delete("/{student_id}")
-async def delete_student(student_id: str, teacher: dict = Depends(get_current_teacher)) -> dict:
+async def delete_student(
+    student_id: str, teacher: dict = Depends(get_current_teacher)
+) -> dict:
     """Hard-delete a student and all related records. Teacher-only."""
     try:
         student = await db.get_student(student_id)
         if student is None:
-            raise HTTPException(status_code=404, detail=f"Student '{student_id}' not found.")
-        
+            raise HTTPException(
+                status_code=404, detail=f"Student '{student_id}' not found."
+            )
+
         # Hard delete: remove all related records
         async with db._get_db() as conn:
             # Disable FK enforcement for the duration so order doesn't matter
             await conn.execute("PRAGMA foreign_keys=OFF")
-            await conn.execute("DELETE FROM import_history WHERE student_id = ?", (student_id,))
-            await conn.execute("DELETE FROM live_class_participants WHERE student_id = ?", (student_id,))
-            await conn.execute("DELETE FROM live_participants WHERE student_id = ?", (student_id,))
-            await conn.execute("DELETE FROM quiz_results WHERE student_id = ?", (student_id,))
-            await conn.execute("DELETE FROM topic_mastery WHERE student_id = ?", (student_id,))
-            await conn.execute("DELETE FROM class_notes WHERE student_id = ?", (student_id,))
-            await conn.execute("DELETE FROM materials WHERE student_id = ?", (student_id,))
-            await conn.execute("DELETE FROM messages WHERE session_id IN (SELECT id FROM sessions WHERE student_id = ?)", (student_id,))
-            await conn.execute("DELETE FROM sessions WHERE student_id = ?", (student_id,))
+            await conn.execute(
+                "DELETE FROM import_history WHERE student_id = ?", (student_id,)
+            )
+            await conn.execute(
+                "DELETE FROM live_class_participants WHERE student_id = ?",
+                (student_id,),
+            )
+            await conn.execute(
+                "DELETE FROM live_participants WHERE student_id = ?", (student_id,)
+            )
+            await conn.execute(
+                "DELETE FROM quiz_results WHERE student_id = ?", (student_id,)
+            )
+            await conn.execute(
+                "DELETE FROM topic_mastery WHERE student_id = ?", (student_id,)
+            )
+            await conn.execute(
+                "DELETE FROM class_notes WHERE student_id = ?", (student_id,)
+            )
+            await conn.execute(
+                "DELETE FROM materials WHERE student_id = ?", (student_id,)
+            )
+            await conn.execute(
+                "DELETE FROM messages WHERE session_id IN (SELECT id FROM sessions WHERE student_id = ?)",
+                (student_id,),
+            )
+            await conn.execute(
+                "DELETE FROM sessions WHERE student_id = ?", (student_id,)
+            )
             await conn.execute("DELETE FROM students WHERE id = ?", (student_id,))
             await conn.execute("PRAGMA foreign_keys=ON")
             await conn.commit()
-        
+
         logger.info(f"Student {student_id} deleted by teacher {teacher.get('id')}")
         return {"success": True, "deleted_student_id": student_id}
     except HTTPException:

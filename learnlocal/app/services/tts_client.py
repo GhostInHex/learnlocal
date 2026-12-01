@@ -5,6 +5,7 @@ asyncio.ProactorEventLoop and asyncio.SelectorEventLoop. This matters on
 Windows, where uvicorn --reload can use an event loop that cannot run asyncio
 subprocesses.
 """
+
 import asyncio
 import concurrent.futures
 import hashlib
@@ -12,8 +13,8 @@ import io
 import re
 import subprocess
 import wave
+from collections.abc import AsyncGenerator
 from pathlib import Path
-from typing import AsyncGenerator
 
 import httpx
 from loguru import logger
@@ -24,24 +25,25 @@ logger.info("TTS client initialised")
 logger.info("Piper binary: {}", settings.PIPER_BINARY)
 logger.info("Voices dir: {}", settings.VOICES_DIR)
 logger.info("MMS languages with native voice: ta, so, bn (am/ur need uroman)")
-logger.info("Languages using English piper fallback: si, ti, am, ur (unless uroman installed)")
+logger.info(
+    "Languages using English piper fallback: si, ti, am, ur (unless uroman installed)"
+)
 
 # (engine, voice_name_or_model_id)
 VOICE_MAP: dict[str, tuple[str, str]] = {
     # Piper - voice files downloaded locally.
-    "en":    ("piper", "en_US-lessac-medium"),
-    "ar":    ("piper", "ar_JO-kareem-medium"),
-    "de":    ("piper", "de_DE-thorsten-medium"),
-    "es":    ("piper", "es_ES-davefx-medium"),
-    "fr":    ("piper", "fr_FR-siwis-medium"),
-    "hi":    ("piper", "hi_IN-pratham-medium"),
-    "pt":    ("piper", "pt_BR-faber-medium"),
-    "ru":    ("piper", "ru_RU-dmitri-medium"),
-    "sw":    ("piper", "sw_CD-lanfrica-medium"),
-    "tr":    ("piper", "tr_TR-dfki-medium"),
-    "zh":    ("piper", "zh_CN-huayan-medium"),
+    "en": ("piper", "en_US-lessac-medium"),
+    "ar": ("piper", "ar_JO-kareem-medium"),
+    "de": ("piper", "de_DE-thorsten-medium"),
+    "es": ("piper", "es_ES-davefx-medium"),
+    "fr": ("piper", "fr_FR-siwis-medium"),
+    "hi": ("piper", "hi_IN-pratham-medium"),
+    "pt": ("piper", "pt_BR-faber-medium"),
+    "ru": ("piper", "ru_RU-dmitri-medium"),
+    "sw": ("piper", "sw_CD-lanfrica-medium"),
+    "tr": ("piper", "tr_TR-dfki-medium"),
+    "zh": ("piper", "zh_CN-huayan-medium"),
     "zh-TW": ("piper", "zh_CN-huayan-medium"),  # Traditional - closest available
-
     # MMS-TTS uses ISO 639-3 model suffixes.
     "ta": ("mms", "facebook/mms-tts-tam"),  # Tamil - works, no uroman
     "kn": ("mms", "facebook/mms-tts-kan"),  # Kannada - MMS-TTS
@@ -53,7 +55,9 @@ VOICE_MAP: dict[str, tuple[str, str]] = {
     "ur": ("mms", "facebook/mms-tts-urd-script_arabic"),  # Urdu - needs uroman check
 }
 
-_executor = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="tts")
+_executor = concurrent.futures.ThreadPoolExecutor(
+    max_workers=4, thread_name_prefix="tts"
+)
 _tts_no_voices_warned = False
 
 # Lazy MMS-TTS model cache: loaded once per language, reused across requests.
@@ -67,20 +71,15 @@ def get_tts_status() -> dict:
     voices_dir = Path(settings.VOICES_DIR)
     piper_binary = Path(settings.PIPER_BINARY)
     voice_files = list(voices_dir.glob("*.onnx")) if voices_dir.exists() else []
-    piper_voices = sorted({
-        voice
-        for engine, voice in VOICE_MAP.values()
-        if engine == "piper"
-    })
+    piper_voices = sorted(
+        {voice for engine, voice in VOICE_MAP.values() if engine == "piper"}
+    )
     missing_piper_voices = [
-        voice for voice in piper_voices
-        if not (voices_dir / f"{voice}.onnx").exists()
+        voice for voice in piper_voices if not (voices_dir / f"{voice}.onnx").exists()
     ]
-    mms_models = sorted({
-        model_id
-        for engine, model_id in VOICE_MAP.values()
-        if engine == "mms"
-    })
+    mms_models = sorted(
+        {model_id for engine, model_id in VOICE_MAP.values() if engine == "mms"}
+    )
     ready = piper_binary.exists() and voices_dir.exists() and bool(voice_files)
     el_cache_dir = Path(settings.ELEVENLABS_CACHE_DIR)
     el_cached = len(list(el_cache_dir.glob("*.wav"))) if el_cache_dir.exists() else 0
@@ -135,8 +134,11 @@ def _get_mms_model(model_id: str) -> tuple | None:
     if model_id in _mms_unavailable:
         return None
     try:
-        logger.info("Loading MMS-TTS model {} (first use - may download ~80MB)", model_id)
+        logger.info(
+            "Loading MMS-TTS model {} (first use - may download ~80MB)", model_id
+        )
         from transformers import VitsModel, VitsTokenizer
+
         tokenizer = VitsTokenizer.from_pretrained(model_id)
         model = VitsModel.from_pretrained(model_id)
         model.eval()
@@ -146,15 +148,21 @@ def _get_mms_model(model_id: str) -> tuple | None:
                 "MMS model {} requires uroman (Perl tool) for text romanisation. "
                 "uroman is not installed. Will fall back to English piper for this language. "
                 "To enable native voice: install Perl from perl.org then run: "
-                "pip install uroman", model_id)
+                "pip install uroman",
+                model_id,
+            )
             _mms_unavailable.add(model_id)
             return None
         _mms_cache[model_id] = (tokenizer, model)
         return _mms_cache[model_id]
     except Exception as e:
         err = str(e)
-        if any(x in err for x in ["not a valid model", "not a local folder", "401", "404"]):
-            logger.warning("MMS model {} not available on HuggingFace: {}", model_id, err)
+        if any(
+            x in err for x in ["not a valid model", "not a local folder", "401", "404"]
+        ):
+            logger.warning(
+                "MMS model {} not available on HuggingFace: {}", model_id, err
+            )
         else:
             logger.error("MMS model {} failed to load: {}", model_id, err)
         _mms_unavailable.add(model_id)
@@ -181,7 +189,9 @@ def _mms_synthesise(text: str, model_id: str) -> bytes:
         with torch.no_grad():
             output = model(**inputs).waveform
         audio_np = output.squeeze().numpy()
-        audio_int16 = (audio_np / max(abs(audio_np.max()), 1e-6) * 32767).astype(np.int16)
+        audio_int16 = (audio_np / max(abs(audio_np.max()), 1e-6) * 32767).astype(
+            np.int16
+        )
         buf = io.BytesIO()
         with wave.open(buf, "wb") as wf:
             wf.setnchannels(1)
@@ -240,17 +250,27 @@ def _elevenlabs_prune_cache(max_files: int = 200, max_age_days: int = 30) -> Non
 
 def _piper_speak_sync(voice_path: str, text: str) -> bytes:
     result = subprocess.run(
-        [settings.PIPER_BINARY, "--model", voice_path, "--output-raw",
-         "--sample-rate", str(_PIPER_SAMPLE_RATE),
-         "--length-scale", "0.9"],
+        [
+            settings.PIPER_BINARY,
+            "--model",
+            voice_path,
+            "--output-raw",
+            "--sample-rate",
+            str(_PIPER_SAMPLE_RATE),
+            "--length-scale",
+            "0.9",
+        ],
         input=text.encode("utf-8"),
         stdout=subprocess.PIPE,
+        check=False,
         stderr=subprocess.DEVNULL,
         timeout=30,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     if result.returncode != 0 or not result.stdout:
-        logger.warning("Piper exited with code {} for voice {}", result.returncode, voice_path)
+        logger.warning(
+            "Piper exited with code {} for voice {}", result.returncode, voice_path
+        )
         return b""
     return raw_pcm_to_wav(result.stdout, sample_rate=_PIPER_SAMPLE_RATE)
 
@@ -258,20 +278,28 @@ def _piper_speak_sync(voice_path: str, text: str) -> bytes:
 async def _piper_speak(text: str, voice_name: str) -> bytes:
     voice_path = Path(settings.VOICES_DIR) / f"{voice_name}.onnx"
     if not voice_path.exists():
-        logger.warning("Voice not found: {} - falling back to en_US-lessac-medium", voice_path)
+        logger.warning(
+            "Voice not found: {} - falling back to en_US-lessac-medium", voice_path
+        )
         voice_path = Path(settings.VOICES_DIR) / "en_US-lessac-medium.onnx"
     if not voice_path.exists():
         logger.error("No voice models found in {}", settings.VOICES_DIR)
         return b""
     loop = asyncio.get_event_loop()
-    return await loop.run_in_executor(_executor, _piper_speak_sync, str(voice_path), text)
+    return await loop.run_in_executor(
+        _executor, _piper_speak_sync, str(voice_path), text
+    )
 
 
 # ElevenLabs optional online cache (W4)
-def _elevenlabs_cache_path(text: str, language: str, voice_id: str | None = None) -> Path:
+def _elevenlabs_cache_path(
+    text: str, language: str, voice_id: str | None = None
+) -> Path:
     vid = voice_id or settings.ELEVENLABS_VOICE_ID
     language = (language or "en").lower()
-    digest = hashlib.sha256(f"{language}:{vid}:{text.strip()}".encode("utf-8")).hexdigest()[:24]
+    digest = hashlib.sha256(f"{language}:{vid}:{text.strip()}".encode()).hexdigest()[
+        :24
+    ]
     cache_dir = Path(settings.ELEVENLABS_CACHE_DIR)
     cache_dir.mkdir(parents=True, exist_ok=True)
     _elevenlabs_prune_cache()
@@ -290,6 +318,7 @@ async def _elevenlabs_speak_or_cache(text: str, language: str) -> bytes:
             pass
 
     from app.services.model_client import _is_force_offline
+
     if not settings.ELEVENLABS_API_KEY or _is_force_offline():
         return b""
 
@@ -353,7 +382,10 @@ async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, Non
         if not voice_path.exists():
             global _tts_no_voices_warned
             if not _tts_no_voices_warned:
-                logger.warning("TTS unavailable: no voice models found in {} — read-aloud disabled", settings.VOICES_DIR)
+                logger.warning(
+                    "TTS unavailable: no voice models found in {} — read-aloud disabled",
+                    settings.VOICES_DIR,
+                )
                 _tts_no_voices_warned = True
             return
         voice_path_str = str(voice_path)
@@ -363,7 +395,9 @@ async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, Non
                 yield cached
                 continue
             try:
-                wav = await loop.run_in_executor(_executor, _piper_speak_sync, voice_path_str, sentence)
+                wav = await loop.run_in_executor(
+                    _executor, _piper_speak_sync, voice_path_str, sentence
+                )
                 if wav:
                     yield wav
             except Exception as e:
@@ -371,7 +405,9 @@ async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, Non
     else:
         for sentence in sentences:
             try:
-                wav = await _elevenlabs_speak_or_cache(sentence, language) or await _mms_speak(sentence, voice_or_model)
+                wav = await _elevenlabs_speak_or_cache(
+                    sentence, language
+                ) or await _mms_speak(sentence, voice_or_model)
                 if wav:
                     yield wav
             except Exception as e:

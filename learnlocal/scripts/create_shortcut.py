@@ -3,6 +3,7 @@ Create a desktop shortcut to the LearnLocal VBS launcher on Windows.
 Run from the learnlocal/ directory: python scripts/create_shortcut.py
 Requires: pip install pywin32 winshell
 """
+
 import os
 import sys
 

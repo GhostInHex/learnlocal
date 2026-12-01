@@ -8,6 +8,7 @@ Flow:
   GET  /api/persona/list   — list the 6 available personas
   POST /api/persona/call   — return the hosted agent URL (no login required)
 """
+
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
@@ -89,6 +90,7 @@ _PERSONA_BY_ID = {p["id"]: p for p in PERSONAS}
 
 # ── Request/Response models ────────────────────────────────────────────────────
 
+
 class StartCallRequest(BaseModel):
     persona_id: str
     student_name: str = "Student"
@@ -101,6 +103,7 @@ class StartCallResponse(BaseModel):
 
 
 # ── Routes ────────────────────────────────────────────────────────────────────
+
 
 @router.get("/list")
 async def list_personas() -> dict:
@@ -119,11 +122,15 @@ async def start_persona_call(body: StartCallRequest) -> StartCallResponse:
     bey.chat/{agent_id} is publicly accessible — no login required.
     """
     if not settings.BEY_API_KEY:
-        raise HTTPException(status_code=503, detail="Persona chat is only available in online mode.")
+        raise HTTPException(
+            status_code=503, detail="Persona chat is only available in online mode."
+        )
 
     persona = _PERSONA_BY_ID.get(body.persona_id)
     if not persona:
-        raise HTTPException(status_code=404, detail=f"Persona '{body.persona_id}' not found.")
+        raise HTTPException(
+            status_code=404, detail=f"Persona '{body.persona_id}' not found."
+        )
 
     agent_id = persona["agent_id"]
     call_url = f"https://bey.chat/{agent_id}"
@@ -132,5 +139,7 @@ async def start_persona_call(body: StartCallRequest) -> StartCallResponse:
     return StartCallResponse(
         agent_id=agent_id,
         call_url=call_url,
-        persona={k: v for k, v in persona.items() if k not in ("avatar_id", "agent_id")},
+        persona={
+            k: v for k, v in persona.items() if k not in ("avatar_id", "agent_id")
+        },
     )

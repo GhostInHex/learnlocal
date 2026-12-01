@@ -1,0 +1,23 @@
+# Shared tool config for the LearnLocal repo.
+#
+# Hygiene baseline (2026-12-01): the compulsory pre-commit gate runs
+# `ruff check` with no explicit selects, so every stable rule fires.
+# The ignores below are deliberate and documented, not a blanket off-switch.
+# Each one covers a pattern that is either a framework idiom or an
+# intentional design choice; "fixing" them would break behaviour.
+[tool.ruff.lint]
+ignore = [
+  # B008: FastAPI Depends()/File() in parameter defaults is the framework's
+  # documented idiom. Hoisting the calls breaks dependency injection.
+  "B008",
+  # DTZ003: the codebase stores naive UTC ISO-8601 strings in sqlite
+  # throughout. Switching to aware datetimes changes the stored format and
+  # is a data migration, not hygiene.
+  "DTZ003",
+  # BLE001/S110/S112: offline-first design. Broad fallbacks and best-effort
+  # try/except around caches, network probes and optional hardware are
+  # intentional; narrow them incrementally where a specific failure is known.
+  "BLE001",
+  "S110",
+  "S112",
+]
