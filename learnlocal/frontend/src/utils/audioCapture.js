@@ -116,7 +116,7 @@ export function drainPcmToWavBlob(pcmChunksRef, sampleRateRef) {
   }
   const rms = Math.sqrt(energy / Math.max(1, audioSamples.length))
   const voicedRatio = voicedSamples / Math.max(1, audioSamples.length)
-  if (rms < 0.006 || voicedRatio < 0.015) return null
+  if (rms < 0.004 || voicedRatio < 0.008) return null
 
   const samples = new Int16Array(audioSamples.length)
   for (let i = 0; i < audioSamples.length; i++) {

@@ -57,7 +57,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
       getLiveConfusionStats(sessionId).then((d) => { if (active) setConfusion(d) }).catch(() => {})
     }
     poll()
-    const id = setInterval(poll, 5000)
+    const id = setInterval(poll, 15000)
     return () => { active = false; clearInterval(id) }
   }, [phase, sessionId])
 
@@ -89,7 +89,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
       fetch('/api/live-class/' + sessionId + '/participant-stats', {
         headers: { Authorization: 'Bearer ' + (localStorage.getItem('teacher_token') || '') },
       }).then(r => (r.ok ? r.json() : null)).then(d => { if (ok && d && (typeof d.participant_count === 'number')) setStats({ participant_count: d.participant_count, languages: d.languages || {} }) }).catch(() => {})
-    }, 5000)
+    }, 15000)
     return () => { ok = false; clearInterval(sid2); clearInterval(asrPoll) }
   }, [phase, sessionId])
 
@@ -139,7 +139,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
   const pcmChunksRef = useRef([])
   const sampleRateRef = useRef(LIVE_AUDIO_SAMPLE_RATE)
   const streamRef = useRef(null)
-  const recorderRef = useRef(null)
+  const pcmTimerRef = useRef(null)
   const chunkIndexRef = useRef(0)
   const sseAbortRef = useRef(null)
   const browserRecogRef = useRef(null)
@@ -210,7 +210,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
 
   function scheduleBrowserFlush(immediate) {
     if (browserFlushTimerRef.current) clearTimeout(browserFlushTimerRef.current)
-    browserFlushTimerRef.current = setTimeout(flushBrowserTranscript, immediate ? 600 : 2500)
+    browserFlushTimerRef.current = setTimeout(flushBrowserTranscript, immediate ? 400 : 900)
   }
 
   function startBrowserSTT(sid) {
@@ -239,9 +239,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
         browserInterimRef.current = interim.trim()
         if (interim) setBrowserInterim(interim)
         const combined = ((browserBufferRef.current || '') + ' ' + (browserInterimRef.current || '')).trim()
-        const words = combined.split(/\s+/).filter(Boolean).length
-        if (words >= 4) scheduleBrowserFlush(words >= 8)
-        else if (combined) scheduleBrowserFlush(false)
+        if (combined) scheduleBrowserFlush(combined.split(/\s+/).filter(Boolean).length >= 8)
       }
       recog.onerror = (ev) => {
         const err = (ev && ev.error) || ''
@@ -301,7 +299,6 @@ export default function LiveClassTeacherPanel({ onEnd }) {
       isRecordingRef.current = true
       browserActiveRef.current = true
       setIsRecording(true)
-      startBrowserSTT(sid || sessionId || browserSidRef.current || '')
     } catch (err) {
       const msg = err?.name === 'NotFoundError'
         ? 'We could not find a microphone. Connect one, then try again.'
@@ -310,19 +307,14 @@ export default function LiveClassTeacherPanel({ onEnd }) {
       return
     }
 
+    const browserSttOk = startBrowserSTT(sid || sessionId || browserSidRef.current || '')
     chunkIndexRef.current = 0
     setChunkIndex(0)
 
-    let recorder
-    try {
-      recorder = new MediaRecorder(micStream, { mimeType: 'audio/webm' })
-    } catch (_) {
-      recorder = new MediaRecorder(micStream)
+    if (!browserSttOk) {
+      if (pcmTimerRef.current) clearInterval(pcmTimerRef.current)
+      pcmTimerRef.current = setInterval(() => { if (isRecordingRef.current) sendCurrentChunk(sid) }, 2500)
     }
-    recorderRef.current = recorder
-    recorder.ondataavailable = () => sendCurrentChunk(sid)
-    recorder.onerror = () => setAsrWarn('unavailable')
-    recorder.start(5000)
 
     // Start teacher SSE stream
     startTeacherStream(sid)
@@ -425,9 +417,8 @@ export default function LiveClassTeacherPanel({ onEnd }) {
   }
 
   async function stopRecording() {
+    if (pcmTimerRef.current) { clearInterval(pcmTimerRef.current); pcmTimerRef.current = null }
     stopBrowserSTT()
-    try { recorderRef.current?.stop() } catch (_) {}
-    recorderRef.current = null
     await stopAudioCapture(audioCaptureRef.current, pcmChunksRef)
     audioCaptureRef.current = null
     try { streamRef.current?.getTracks().forEach(t => t.stop()) } catch (_) {}
@@ -439,8 +430,9 @@ export default function LiveClassTeacherPanel({ onEnd }) {
   async function handlePause() {
     if (!sessionId) return
     await pauseLiveClass(sessionId).catch(() => {})
+    if (browserFlushTimerRef.current) { clearTimeout(browserFlushTimerRef.current); browserFlushTimerRef.current = null }
+    await flushBrowserTranscript()
     try { browserRecogRef.current?.stop() } catch (_) {}
-    try { recorderRef.current?.pause() } catch (_) {}
     setSessionStatus('paused')
   }
 
@@ -449,7 +441,6 @@ export default function LiveClassTeacherPanel({ onEnd }) {
     await resumeLiveClass(sessionId).catch(() => {})
     if (browserActiveRef.current && browserRecogRef.current) { try { browserRecogRef.current.start() } catch (_) {} }
     else if (sessionId) startBrowserSTT(sessionId)
-    try { recorderRef.current?.resume() } catch (_) {}
     setSessionStatus('active')
   }
 
