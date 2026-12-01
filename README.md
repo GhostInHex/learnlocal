@@ -210,3 +210,34 @@ Materials uploaded through the teacher dashboard are indexed immediately, with n
 LearnLocal is derived from the open-source project **OptiLearn**, created by **Chanitha Abeygunawardena, Ilakian Puvanendra, and Sasiru Virajith**, and available at https://github.com/Ilakiancs/OptiLearn. LearnLocal builds on that codebase with a redesigned interface, rewritten content, and reorganised code; the underlying functionality inherited from the original project is theirs, and credit for it belongs to them.
 
 Both the original project and this derived work are licensed under the Creative Commons Attribution 4.0 International Licence (CC BY 4.0). See the `LICENSE` file in this repository for the full text, and https://creativecommons.org/licenses/by/4.0/ for a summary. If you share or adapt this work, keep the attribution above intact, as the licence requires.
+
+<!-- whackiest:start -->
+# 
+
+> Auto-generated project README.
+
+- **Category:** ai-ml
+- **Tech:** Python, Electron, Vite, React
+
+## Overview
+
+_Auto-detected section — expand with project specifics._
+
+## Model
+
+Document model architecture, checkpoints, and training command here.
+
+## Dataset
+
+Document data sources, license, and preprocessing here.
+
+## Metrics
+
+| Metric | Score |
+| --- | --- |
+| _fill in_ | _fill in_ |
+
+## Run Inference
+
+_Auto-detected section — expand with project specifics._
+<!-- whackiest:end -->
