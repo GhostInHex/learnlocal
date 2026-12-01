@@ -27,7 +27,7 @@ from pydantic import BaseModel
 
 from app.core.languages import language_prompt_label
 from app.core.prompts import LEARNLOCAL_26B_SYSTEM_PROMPT
-from app.core.text_formatting import normalize_ai_output
+from app.core.text_formatting import normalize_ai_output, sanitize_display_name
 from app.api.routes.auth import get_current_admin, get_current_teacher
 from app.api.sse import sse as _sse
 from app.models.schemas import TeacherChatRequest
@@ -428,7 +428,9 @@ async def teacher_report(
 
     # Student cards
     for s in students:
-        name = s.get("name", "")
+        # Sanitized: legacy rows may predate signup-time cleaning, and this
+        # lands inside ReportLab Paragraph markup.
+        name = sanitize_display_name(s.get("name"))
         avg = s.get("mastery_avg") or 0
         grade = str(s.get("grade_level", "—"))
         lang = str(s.get("language", "—")).upper()

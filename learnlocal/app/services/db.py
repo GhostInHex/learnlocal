@@ -18,6 +18,7 @@ from loguru import logger
 
 from app.core.config import settings
 from app.core.grades import age_for_grade, normalize_grade_level
+from app.core.text_formatting import sanitize_display_name
 
 
 # ──────────────────────────────────────────────────────────────
@@ -613,6 +614,9 @@ async def create_student(
     now = datetime.utcnow().isoformat()
     grade = normalize_grade_level(grade_level)
     inferred_age = age_for_grade(grade)
+    # Backstop: every write path funnels through here, so sanitize even if
+    # a caller forgot.
+    name = sanitize_display_name(name)
     async with _get_db() as db:
         await db.execute(
             """
@@ -899,6 +903,8 @@ async def create_registered_student(
     now = datetime.utcnow().isoformat()
     grade = normalize_grade_level(grade_level)
     age = age_for_grade(grade)
+    # Backstop: sanitize even if the caller forgot.
+    name = sanitize_display_name(name)
     async with _get_db() as db:
         await db.execute(
             """
