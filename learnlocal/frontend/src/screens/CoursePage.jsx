@@ -208,13 +208,12 @@ export default function CoursePage() {
       {viewing && <MaterialViewer material={viewing} onClose={() => setViewing(null)} language={courseLanguage} />}
 
       <div className="surface-card" style={{ padding: 20, marginBottom: 20 }}>
-<div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-2)', marginBottom: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-2)', marginBottom: 6 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', flex: 1 }}>
             <BookOpenText size={22} weight="duotone" />
             <h1 style={{ fontSize: 20, lineHeight: 24, fontWeight: 500, margin: 0 }}>{decoded}</h1>
           </div>
           <TtsButton text={decoded} language={courseLanguage} panelId="course-title" small />
-        </div>
         </div>
         <p style={{ color: 'var(--text-2)', fontSize: '0.88rem', margin: '0 0 var(--space-3)' }}>
           {materials.length} reading{materials.length !== 1 ? 's' : ''} and {quizzes.length} practice quiz{quizzes.length !== 1 ? 'zes' : ''} waiting for you
