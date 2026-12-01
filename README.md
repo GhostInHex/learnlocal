@@ -68,7 +68,7 @@ Teacher laptop
     SQLite database, FAISS curriculum index, offline TTS and speech recognition
     React web app, served as static files
         |
-  Wi-Fi hotspot (for example 192.168.137.1, or optilearn.local via mDNS)
+  Wi-Fi hotspot (for example 192.168.137.1, or learnlocal.local via mDNS)
         |
   Student phones, tablets, and laptops (browser only, nothing to install)
 ```
@@ -91,7 +91,7 @@ Requirements: Python 3.11 or 3.12, Node.js 18 or newer, and Ollama. A machine wi
 
 ```bash
 git clone <your-repo-url>
-cd LearnLocal/optilearn
+cd LearnLocal/learnlocal
 
 # One-shot setup (Linux and macOS)
 chmod +x scripts/setup.sh scripts/start.sh
@@ -113,7 +113,7 @@ ollama pull gemma4:e2b    # about 1.5 GB, runs in 8 GB RAM
 ollama pull gemma4:e4b    # about 2.5 GB, stronger reasoning, wants 12 GB RAM
 ```
 
-On Windows, `start_admin.bat` in the `optilearn` folder sets up firewall ports and hotspot DNS, builds the frontend, and starts the server in one step. See `optilearn/SETUP.md` for the step-by-step guide and troubleshooting.
+On Windows, `start_admin.bat` in the `learnlocal` folder sets up firewall ports and hotspot DNS, builds the frontend, and starts the server in one step. See `learnlocal/SETUP.md` for the step-by-step guide and troubleshooting.
 
 ### Option 2: Desktop app
 
@@ -122,13 +122,13 @@ The `desktop` folder contains an Electron wrapper for non-technical users: a one
 ### Classroom setup, briefly
 
 1. Install Ollama and pull a model (above).
-2. Copy `optilearn/.env.example` to `optilearn/.env` (the setup script does this) and confirm `USE_LOCAL_OLLAMA=true`.
+2. Copy `learnlocal/.env.example` to `learnlocal/.env` (the setup script does this) and confirm `USE_LOCAL_OLLAMA=true`.
 3. Start a Wi-Fi hotspot on the teacher laptop.
 4. Start LearnLocal and share the QR code from the teacher dashboard.
 
 ## Configuration
 
-All configuration lives in `optilearn/.env`, created from `optilearn/.env.example` during setup. The most relevant variables:
+All configuration lives in `learnlocal/.env`, created from `learnlocal/.env.example` during setup. The most relevant variables:
 
 | Variable | Default | Description |
 |---|---|---|
@@ -141,7 +141,7 @@ All configuration lives in `optilearn/.env`, created from `optilearn/.env.exampl
 | `OLLAMA_MODEL_DEEP` | `gemma4:e4b` | Local model for harder reasoning |
 | `OLLAMA_TUTOR_MODEL` | `gemma4:e2b` | Local model dedicated to student tutor chat |
 | `BEY_API_KEY` | empty | Beyond Presence key; enables the optional AI voice avatar |
-| `DB_PATH` | `./data/optilearn.db` | SQLite database location |
+| `DB_PATH` | `./data/learnlocal.db` | SQLite database location |
 | `FAISS_INDEX_PATH` | `./data/curriculum.index` | Curriculum vector index |
 | `CURRICULUM_DIR` | `./data/curriculum` | Plain-text lesson files |
 | `HOST` / `PORT` | `0.0.0.0` / `8000` | HTTP bind address and port |
@@ -155,7 +155,7 @@ API keys can also be updated while the server runs, from the settings API or the
 
 ```
 LearnLocal/
-├── optilearn/                  Web application (the core product)
+├── learnlocal/                  Web application (the core product)
 │   ├── app/
 │   │   ├── main.py             FastAPI application, startup, HTTPS, captive portal handling
 │   │   ├── api/routes/         One module per area: chat, teacher, students, quiz,
@@ -188,7 +188,7 @@ Interactive documentation is served at `http://localhost:8000/docs` while the se
 
 ## Adding curriculum
 
-Drop one `.txt` file per topic into `optilearn/data/curriculum/` (300 to 800 words of clear, simple language works best), then rebuild the index:
+Drop one `.txt` file per topic into `learnlocal/data/curriculum/` (300 to 800 words of clear, simple language works best), then rebuild the index:
 
 ```bash
 source .venv/bin/activate

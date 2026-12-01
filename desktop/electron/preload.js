@@ -2,7 +2,7 @@
 // The app runs entirely as a web page talking to localhost:8000
 const { contextBridge } = require('electron')
 
-contextBridge.exposeInMainWorld('optilearn', {
+contextBridge.exposeInMainWorld('learnlocal', {
   version: process.env.npm_package_version || '1.0.0',
   platform: process.platform,
 })

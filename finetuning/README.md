@@ -36,8 +36,8 @@ finetuning/
 ├── FINDINGS.md               Honest benchmark results and analysis
 └── data/
     ├── README.md             What the data is and how it was collected
-    ├── optilearn_sft_train.jsonl   2,109 real multi-turn tutoring conversations
-    └── optilearn_sft_eval.jsonl    60 held-out evaluation examples
+    ├── learnlocal_sft_train.jsonl   2,109 real multi-turn tutoring conversations
+    └── learnlocal_sft_eval.jsonl    60 held-out evaluation examples
 ```
 
 ---
@@ -46,7 +46,7 @@ finetuning/
 
 Two datasets exist in `data/`:
 
-**Real tutoring conversations** (`optilearn_sft_train.jsonl`, `optilearn_sft_eval.jsonl`)
+**Real tutoring conversations** (`learnlocal_sft_train.jsonl`, `learnlocal_sft_eval.jsonl`)
 - 2,109 genuine student–tutor exchanges collected from real tutoring sessions
 - Average 9 turns per conversation, up to 44 turns
 - Students write like real students: casual, uncertain, frustrated, code-switching
@@ -97,7 +97,7 @@ ollama list  # → polytutor-gemma4 should appear
 
 To switch the app to the fine-tuned model:
 ```bash
-# in optilearn/.env
+# in learnlocal/.env
 USE_LOCAL_OLLAMA=true
 OLLAMA_MODEL=polytutor-gemma4
 ```

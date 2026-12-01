@@ -73,7 +73,7 @@ A fine-tuning run on the real data alone — or real data combined with LLM-gene
 
 ## Deployment decision
 
-OptiLearn currently uses **base Gemma 4 via Ollama** with a carefully engineered system prompt (`OPTILEARN_26B_SYSTEM_PROMPT` in `optilearn/app/core/prompts.py`).
+LearnLocal currently uses **base Gemma 4 via Ollama** with a carefully engineered system prompt (`LEARNLOCAL_26B_SYSTEM_PROMPT` in `learnlocal/app/core/prompts.py`).
 
 The prompt encodes the same constraints the fine-tuning was attempting to teach:
 - Socratic guidance over direct answers

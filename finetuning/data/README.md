@@ -6,8 +6,8 @@ These are genuine student–tutor exchanges, not synthetically generated.
 
 | File | Examples | Avg turns | Max turns |
 |---|---|---|---|
-| `optilearn_sft_train.jsonl` | 2,109 | 8.9 | 44 |
-| `optilearn_sft_eval.jsonl` | 60 | — | — |
+| `learnlocal_sft_train.jsonl` | 2,109 | 8.9 | 44 |
+| `learnlocal_sft_eval.jsonl` | 60 | — | — |
 
 **Why these matter:** Real students write differently from template-filled synthetic examples. They code-switch, express frustration, go off-topic, and ask follow-up questions that depend on previous answers. A model trained on this data learns to handle genuine tutoring dynamics, not surface patterns.
 
@@ -40,7 +40,7 @@ Every example is a JSONL line with a `messages` array in ChatML format:
 ```json
 {
   "messages": [
-    {"role": "system",    "content": "You are OptiLearn, a warm and patient AI tutor..."},
+    {"role": "system",    "content": "You are LearnLocal, a warm and patient AI tutor..."},
     {"role": "user",      "content": "I don't understand fractions."},
     {"role": "assistant", "content": "Let's figure it out together. If you cut a ..."},
     {"role": "user",      "content": "oh ok so the bottom number is how many pieces?"},

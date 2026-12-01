@@ -1,9 +1,9 @@
 /**
- * electron/main.js — OptiLearn desktop entry point.
+ * electron/main.js — LearnLocal desktop entry point.
  *
  * Responsibilities:
  *  1. On first launch: show setup wizard (API keys, Ollama, model download)
- *  2. Find the bundled Python runtime and optilearn source
+ *  2. Find the bundled Python runtime and learnlocal source
  *  3. Spawn the FastAPI server as a child process
  *  4. Poll until the server is ready, then open the app window
  *  5. Kill the server cleanly on window close / app quit
@@ -21,9 +21,9 @@ const RES = IS_DEV
   ? path.join(__dirname, '..')          // desktop/ root when running dev
   : process.resourcesPath               // extraResources root in packaged app
 
-const OPTILEARN_DIR = IS_DEV
-  ? path.join(__dirname, '../../optilearn')
-  : path.join(RES, 'optilearn')
+const LEARNLOCAL_DIR = IS_DEV
+  ? path.join(__dirname, '../../learnlocal')
+  : path.join(RES, 'learnlocal')
 
 const PYTHON_RUNTIME_DIR = IS_DEV
   ? null
@@ -41,8 +41,8 @@ function getPythonExe() {
     if (process.platform === 'win32' && fs.existsSync(winExe)) return winExe
     if (process.platform !== 'win32' && fs.existsSync(macExe)) return macExe
   }
-  const venvWin = path.join(OPTILEARN_DIR, '.venv', 'Scripts', 'python.exe')
-  const venvMac = path.join(OPTILEARN_DIR, '.venv', 'bin', 'python3')
+  const venvWin = path.join(LEARNLOCAL_DIR, '.venv', 'Scripts', 'python.exe')
+  const venvMac = path.join(LEARNLOCAL_DIR, '.venv', 'bin', 'python3')
   if (process.platform === 'win32' && fs.existsSync(venvWin)) return venvWin
   if (process.platform !== 'win32' && fs.existsSync(venvMac)) return venvMac
   return process.platform === 'win32' ? 'python' : 'python3'
@@ -57,7 +57,7 @@ let serverPort = 8000
 let serverReady = false
 let quitting = false
 
-const LOG_PATH = path.join(USER_DATA, 'optilearn-server.log')
+const LOG_PATH = path.join(USER_DATA, 'learnlocal-server.log')
 let logStream = null
 
 function log(msg) {
@@ -71,7 +71,7 @@ function log(msg) {
 
 process.on('uncaughtException', (err) => {
   log(`uncaughtException: ${err && err.stack ? err.stack : err}`)
-  try { dialog.showErrorBox('OptiLearn Error', `An unexpected error occurred:\n\n${(err && err.message) || err}\n\nCheck logs at:\n${LOG_PATH}`) } catch (_) {}
+  try { dialog.showErrorBox('LearnLocal Error', `An unexpected error occurred:\n\n${(err && err.message) || err}\n\nCheck logs at:\n${LOG_PATH}`) } catch (_) {}
   try { app.quit() } catch (_) {}
 })
 process.on('unhandledRejection', (reason) => {
@@ -94,8 +94,8 @@ function readEnvFile(filePath) {
 }
 
 function writeEnvFile(filePath, vars) {
-  // Start from template in optilearn dir so we preserve all defaults
-  const templatePath = path.join(OPTILEARN_DIR, '.env.example')
+  // Start from template in learnlocal dir so we preserve all defaults
+  const templatePath = path.join(LEARNLOCAL_DIR, '.env.example')
   let base = {}
   if (fs.existsSync(templatePath)) {
     base = readEnvFile(templatePath)
@@ -284,30 +284,30 @@ function startServer() {
     PYTHONUNBUFFERED: '1',
     PORT: String(serverPort),
     HOST: '0.0.0.0',
-    FRONTEND_DIST: path.join(OPTILEARN_DIR, 'frontend', 'dist'),
+    FRONTEND_DIST: path.join(LEARNLOCAL_DIR, 'frontend', 'dist'),
   }
 
-  env.DB_PATH = path.join(USER_DATA, 'optilearn.db')
+  env.DB_PATH = path.join(USER_DATA, 'learnlocal.db')
   env.FAISS_INDEX_PATH = path.join(USER_DATA, 'curriculum.index')
   env.FAISS_META_PATH = path.join(USER_DATA, 'curriculum_meta.json')
-  env.CURRICULUM_DIR = path.join(OPTILEARN_DIR, 'data', 'curriculum')
+  env.CURRICULUM_DIR = path.join(LEARNLOCAL_DIR, 'data', 'curriculum')
   env.MATERIALS_DIR = path.join(USER_DATA, 'materials')
   env.SSL_CERT_PATH = path.join(USER_DATA, 'ssl', 'cert.pem')
   env.SSL_KEY_PATH = path.join(USER_DATA, 'ssl', 'key.pem')
 
   // On Windows the piper/whisper binaries have .exe extensions.
   const binExt = process.platform === 'win32' ? '.exe' : ''
-  env.PIPER_BINARY = path.join(OPTILEARN_DIR, 'bin', `piper${binExt}`)
-  env.WHISPER_BINARY = path.join(OPTILEARN_DIR, 'bin', `whisper${binExt}`)
+  env.PIPER_BINARY = path.join(LEARNLOCAL_DIR, 'bin', `piper${binExt}`)
+  env.WHISPER_BINARY = path.join(LEARNLOCAL_DIR, 'bin', `whisper${binExt}`)
 
-  // Copy .env from optilearn source only if we have no user .env yet
-  const envSrc = path.join(OPTILEARN_DIR, '.env')
+  // Copy .env from learnlocal source only if we have no user .env yet
+  const envSrc = path.join(LEARNLOCAL_DIR, '.env')
   if (fs.existsSync(envSrc) && !fs.existsSync(ENV_FILE)) {
     try { fs.copyFileSync(envSrc, ENV_FILE) } catch (_) {}
   }
   if (fs.existsSync(ENV_FILE)) env.ENV_FILE = ENV_FILE
 
-  log(`Starting server: python=${python} cwd=${OPTILEARN_DIR}`)
+  log(`Starting server: python=${python} cwd=${LEARNLOCAL_DIR}`)
 
   serverProcess = spawn(
     python,
@@ -315,7 +315,7 @@ function startServer() {
      '--host', '0.0.0.0',
      '--port', String(serverPort),
      '--no-access-log'],
-    { cwd: OPTILEARN_DIR, env, windowsHide: true }
+    { cwd: LEARNLOCAL_DIR, env, windowsHide: true }
   )
 
   serverProcess.stdout.on('data', (d) => log(`[server] ${d.toString().trim()}`))
@@ -324,7 +324,7 @@ function startServer() {
     log(`Server exited with code ${code}`)
     if (!quitting) {
       dialog.showErrorBox(
-        'OptiLearn Server Stopped',
+        'LearnLocal Server Stopped',
         `The background server exited unexpectedly (code ${code}).\n\nCheck logs at:\n${LOG_PATH}`
       )
     }
@@ -374,7 +374,7 @@ function createMainWindow() {
     height: 800,
     minWidth: 900,
     minHeight: 600,
-    title: 'OptiLearn',
+    title: 'LearnLocal',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     webPreferences: {
       nodeIntegration: false,
@@ -409,9 +409,9 @@ function createTray() {
   const iconPath = path.join(__dirname, '..', 'assets', 'icon-tray.png')
   if (!fs.existsSync(iconPath)) return
   tray = new Tray(nativeImage.createFromPath(iconPath))
-  tray.setToolTip('OptiLearn')
+  tray.setToolTip('LearnLocal')
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Open OptiLearn', click: () => { mainWindow?.show() } },
+    { label: 'Open LearnLocal', click: () => { mainWindow?.show() } },
     { type: 'separator' },
     { label: 'Quit', click: () => { quitting = true; app.quit() } },
   ]))
@@ -455,7 +455,7 @@ function showLoadingWindow() {
       }
     </style></head>
     <body>
-      <div class="logo">OptiLearn</div>
+      <div class="logo">LearnLocal</div>
       <div class="sub">Starting up, please wait…</div>
       <div class="bar"><div class="fill"></div></div>
     </body>
@@ -475,7 +475,7 @@ function showSetupWindow() {
     minHeight: 600,
     resizable: true,
     center: true,
-    title: 'OptiLearn Setup',
+    title: 'LearnLocal Setup',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     backgroundColor: '#0f2730',
     webPreferences: {
@@ -499,7 +499,7 @@ function showSetupWindow() {
     .then(() => log('setupWindow loadFile completed'))
     .catch((err) => {
       log(`setupWindow loadFile error: ${err}`)
-      try { dialog.showErrorBox('OptiLearn Setup Failed', `Could not load the setup wizard.\n\n${(err && err.message) || err}`) } catch (_) {}
+      try { dialog.showErrorBox('LearnLocal Setup Failed', `Could not load the setup wizard.\n\n${(err && err.message) || err}`) } catch (_) {}
     })
 }
 
@@ -519,7 +519,7 @@ async function proceedToLaunch() {
     log(`Server failed to start: ${err.message}`)
     loader.close()
     dialog.showErrorBox(
-      'OptiLearn Failed to Start',
+      'LearnLocal Failed to Start',
       `Could not start the background server.\n\n${err.message}\n\nCheck logs at:\n${LOG_PATH}`
     )
     app.quit()
