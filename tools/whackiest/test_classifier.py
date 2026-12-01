@@ -72,6 +72,7 @@ def test_validate_hook_pattern_in_sync():
 
 def test_generated_readme_has_no_trailing_whitespace():
     import sys
+
     sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent / "readme_gen"))
     from generate import merge_readme, normalize_text
 
