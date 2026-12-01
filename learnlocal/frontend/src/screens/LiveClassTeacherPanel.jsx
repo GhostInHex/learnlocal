@@ -39,6 +39,9 @@ export default function LiveClassTeacherPanel({ onEnd }) {
   const [copied, setCopied] = useState(false)
   const [confusion, setConfusion] = useState(null)
   const [reExplaining, setReExplaining] = useState(false)
+  const [manualText, setManualText] = useState('')
+  const [asrWarn, setAsrWarn] = useState(false)
+  const [sendingManual, setSendingManual] = useState(false)
 
   useEffect(() => {
     if (phase !== 'recording' || !sessionId) return undefined
@@ -51,11 +54,26 @@ export default function LiveClassTeacherPanel({ onEnd }) {
     return () => { active = false; clearInterval(id) }
   }, [phase, sessionId])
 
+  useEffect(() => {
+    if (phase !== 'recording' || !sessionId) return undefined
+    let ok = true
+    const sid2 = setInterval(() => {
+      fetch('/api/live-class/' + sessionId + '/participant-stats', {
+        headers: { Authorization: 'Bearer ' + (localStorage.getItem('teacher_token') || '') },
+      }).then(r => (r.ok ? r.json() : null)).then(d => { if (ok && d && (typeof d.participant_count === 'number')) setStats({ participant_count: d.participant_count, languages: d.languages || {} }) }).catch(() => {})
+    }, 5000)
+    return () => { ok = false; clearInterval(sid2) }
+  }, [phase, sessionId])
+
   async function handleReExplain() {
     if (!sessionId) return
     setReExplaining(true)
     try {
       const res = await reExplainLiveClass(sessionId)
+      if (res && res.simpler_explanation) {
+        const rci = (typeof res.chunk_index === 'number') ? res.chunk_index : -1
+        setSourceChunks(prev => ((rci >= 0 && prev.some(c => c.chunk_index === rci)) ? prev : [...prev, { chunk_index: (rci >= 0 ? rci : prev.length), text: res.simpler_explanation }]))
+      }
       const n = res?.languages_updated
       setTranscriptToast({ ok: true, msg: typeof n === 'number' ? `Sent a simpler re-explanation to ${n} student language${n === 1 ? '' : 's'}.` : 'Sent a simpler re-explanation to all student languages.' })
       setTimeout(() => setTranscriptToast(null), 4000)
@@ -164,11 +182,42 @@ export default function LiveClassTeacherPanel({ onEnd }) {
       })
       if (!res.ok) { console.warn('[LiveClass] chunk upload issue', res.status); return }
       const data = await res.json()
+      if (data.skipped) {
+        setAsrWarn(true)
+        return
+      }
       if (data.source_text) {
-        setSourceChunks(prev => [...prev, { chunk_index: idx, text: data.source_text }])
+        const ci = (typeof data.chunk_index === 'number') ? data.chunk_index : idx
+        setSourceChunks(prev => (prev.some(c => c.chunk_index === ci) ? prev : [...prev, { chunk_index: ci, text: data.source_text }]))
       }
     } catch (err) {
       console.warn('[LiveClass] chunk upload error', err)
+    }
+  }
+
+  async function sendManualText(e) {
+    e.preventDefault()
+    const text = (manualText || '').trim()
+    if (!sessionId || !text) return
+    setManualText('')
+    setSendingManual(true)
+    try {
+      const res = await fetch('/api/live-class/' + sessionId + '/text-chunk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('teacher_token') || '') },
+        body: JSON.stringify({ text: text }),
+      })
+      if (!res.ok) return
+      const mdata = await res.json()
+      if (mdata.source_text) {
+        const mci = (typeof mdata.chunk_index === 'number') ? mdata.chunk_index : chunkIndexRef.current
+        chunkIndexRef.current = mci + 1
+        setChunkIndex(mci + 1)
+        setSourceChunks(prev => (prev.some(c => c.chunk_index === mci) ? prev : [...prev, { chunk_index: mci, text: mdata.source_text }]))
+      }
+    } catch (merr) {
+    } finally {
+      setSendingManual(false)
     }
   }
 
@@ -193,6 +242,13 @@ export default function LiveClassTeacherPanel({ onEnd }) {
           try {
             const ev = JSON.parse(line.slice(6))
             if (ev.type === 'stats') setStats({ participant_count: ev.participant_count, languages: ev.languages || {} })
+            if (ev.type === 'source_chunk') {
+              const ci2 = ev.chunk_index
+              const tx = ev.text
+              if ((typeof tx === 'string') && tx) {
+                setSourceChunks(prev => (prev.some(c => c.chunk_index === ci2) ? prev : [...prev, { chunk_index: ci2, text: tx }]))
+              }
+            }
             if (ev.type === 'session_ended') break
           } catch (_) {}
         }
@@ -533,8 +589,12 @@ export default function LiveClassTeacherPanel({ onEnd }) {
             }
           </div>
           <div style={{ marginTop: 10, fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-            {chunkIndex} sections sent
+            {sourceChunks.length} transcribed - {chunkIndex} sent{asrWarn ? ' (mic transcription is off, type below)' : ''}
           </div>
+          <form onSubmit={sendManualText} style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+            <input value={manualText} onChange={e => setManualText(e.target.value)} placeholder='Type what you said (used when mic transcription fails)' style={{ flex: 1, border: '1px solid var(--color-border)', borderRadius: 10, padding: '8px 12px', background: 'var(--color-surface-2, var(--color-surface))', color: 'var(--color-text)', fontSize: '0.9rem', minHeight: 40 }} />
+            <button type='submit' disabled={sendingManual || !manualText.trim()} style={{ minHeight: 40, padding: '6px 14px', border: 'none', borderRadius: 10, background: 'var(--color-primary)', color: 'var(--text-inverse)', fontWeight: 700, cursor: 'pointer', fontSize: '0.88rem' }}>{sendingManual ? 'Sending...' : 'Send'}</button>
+          </form>
         </div>
 
         {/* Student stats */}

@@ -232,6 +232,19 @@ async def _get_notes(session_id: str, target_language: str) -> dict | None:
 async def _translate_and_store(
     session_id: str, chunk_index: int, source_text: str, target_language: str
 ) -> None:
+    try:
+        _sess = await _get_session(session_id)
+        if _sess and (_sess.get('source_language') or 'en') == target_language:
+            async with aiosqlite.connect(settings.DB_PATH) as _c:
+                await _c.execute(
+                    'UPDATE live_class_translations SET translated_text=?, status="ready" '+ 'WHERE session_id=? AND chunk_index=? AND target_language=?',
+                    (source_text, session_id, chunk_index, target_language),
+                )
+                await _c.commit()
+            logger.info('live_class chunk={} lang={} same-language, stored directly', chunk_index, target_language)
+            return
+    except Exception:
+        pass
     lang_display = _lang_prompt(target_language)
     quality_note = ""
     translated = ""
@@ -684,6 +697,63 @@ async def upload_audio_chunk(
         "detected_language": detected,
     }
 
+
+class TextChunkRequest(BaseModel):
+    text: str
+    chunk_index: int | None = None
+
+
+@router.post('/{session_id}/text-chunk')
+async def upload_text_chunk(
+    session_id: str,
+    body: TextChunkRequest,
+    teacher: dict = Depends(get_current_teacher),
+) -> dict:
+    '''Manual text fallback when mic/ASR transcription is unavailable.'''
+    session = await _get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail='Session not found.')
+    if session['teacher_id'] != teacher['id']:
+        raise HTTPException(status_code=403, detail='Not your session.')
+    if session['status'] not in ('active', 'paused'):
+        raise HTTPException(status_code=400, detail='Session is not active.')
+    source_text = (body.text or '').strip()
+    if not source_text:
+        raise HTTPException(status_code=400, detail='Empty text.')
+    detected = session.get('source_language', 'en')
+    async with aiosqlite.connect(settings.DB_PATH) as conn:
+        if body.chunk_index is None:
+            cur = await conn.execute('SELECT COALESCE(MAX(chunk_index), -1) + 1 FROM live_class_chunks WHERE session_id=?',
+                (session_id,),
+)
+            chunk_index = (await cur.fetchone())[0]
+        else:
+            chunk_index = body.chunk_index
+        await conn.execute('INSERT OR IGNORE INTO live_class_chunks (session_id, chunk_index, source_text, detected_language, created_at) ' 'VALUES (?, ?, ?, ?, ?)',
+            (session_id, chunk_index, source_text, detected, _now_iso()),
+)
+        await conn.commit()
+    active_languages = await _get_active_languages(session_id)
+    for lang in active_languages:
+        try:
+            await _claim_and_translate(session_id, chunk_index, source_text, lang)
+        except Exception as exc:
+            logger.warning('live_class text-chunk claim failed session={} chunk={} lang={}: {}',
+                session_id, chunk_index, lang, exc,
+)
+    return {'chunk_index': chunk_index, 'source_text': source_text, 'detected_language': detected,}
+
+
+@router.get('/{session_id}/participant-stats')
+async def live_class_participant_stats(
+    session_id: str, teacher: dict = Depends(get_current_teacher)
+) -> dict:
+    session = await _get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail='Session not found.')
+    if session['teacher_id'] != teacher['id']:
+        raise HTTPException(status_code=403, detail='Not your session.')
+    return await _get_participant_stats(session_id)
 
 @router.post("/{session_id}/pause")
 async def pause_live_class(
