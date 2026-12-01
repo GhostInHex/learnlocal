@@ -208,3 +208,34 @@ Materials uploaded through the teacher dashboard are indexed immediately, with n
 ## Licence
 
 LearnLocal is licensed under the Creative Commons Attribution 4.0 International Licence (CC BY 4.0). See the `LICENSE` file in this repository for the full text, and https://creativecommons.org/licenses/by/4.0/ for a summary.
+
+<!-- whackiest:start -->
+# 
+
+> Auto-generated project README.
+
+- **Category:** ai-ml
+- **Tech:** Python, Electron, Vite, React
+
+## Overview
+
+_Auto-detected section — expand with project specifics._
+
+## Model
+
+Document model architecture, checkpoints, and training command here.
+
+## Dataset
+
+Document data sources, license, and preprocessing here.
+
+## Metrics
+
+| Metric | Score |
+| --- | --- |
+| _fill in_ | _fill in_ |
+
+## Run Inference
+
+_Auto-detected section — expand with project specifics._
+<!-- whackiest:end -->
