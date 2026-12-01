@@ -10,7 +10,7 @@ import {
   FileZip, DownloadSimple,
 } from '@phosphor-icons/react'
 import {
-  getTeacherStudents, getTeacherHeatmap, downloadWeeklyReport,
+  getTeacherStudents, getTeacherHeatmap, downloadWeeklyReport, downloadReportCard,
   listMaterials, listTeacherQuizzes, teacherChat, getHealth,
   getTeacherSettings, updateTeacherSettings,
   changeTeacherPassword, logoutTeacher,
@@ -36,6 +36,7 @@ import TeacherQuizBuilder from './TeacherQuizBuilder'
 import DiagnosticsPanel from './DiagnosticsPanel'
 import LiveClassTeacherPanel from './LiveClassTeacherPanel'
 import TeacherHackathonTools from '../components/TeacherHackathonTools'
+import TeacherCopilot from '../components/TeacherCopilot'
 
 const GRADE_LEVELS = ['Pre-K', 'K', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th']
 
@@ -1326,6 +1327,7 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
   const [selectedWeek, setSelectedWeek] = useState(getISOWeekString)
   const [reportLoading, setReportLoading] = useState(false)
   const [reportToast, setReportToast] = useState(null) // { type: 'ok'|'error', message: string }
+  const [cardsLoading, setCardsLoading] = useState(false)
 
   // ── Calendar modal ──
   const [calendarOpen, setCalendarOpen] = useState(false)
@@ -1415,8 +1417,7 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
 
   // ── Handlers ──
 
-  async function handleDownloadReport() {
-    setReportLoading(true)
+  async function handleDownloadReport() {    setReportLoading(true)
     setReportToast(null)
     try {
       await downloadWeeklyReport(selectedWeek || undefined)
@@ -1426,6 +1427,26 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
       setReportToast({ type: 'error', message: err.message || 'We could not create that report.' })
     } finally {
       setReportLoading(false)
+    }
+  }
+
+  async function handleDownloadAllCards() {
+    if (cardsLoading || allStudents.length === 0) return
+    setCardsLoading(true)
+    setReportToast(null)
+    let done = 0
+    try {
+      for (const s of allStudents) {
+        try {
+          await downloadReportCard(s.id)
+          done += 1
+        } catch (_) {}
+        await new Promise(r => setTimeout(r, 300))
+      }
+      setReportToast({ type: 'ok', message: `Saved ${done} of ${allStudents.length} report cards` })
+      setTimeout(() => setReportToast(null), 4000)
+    } finally {
+      setCardsLoading(false)
     }
   }
 
@@ -1606,6 +1627,7 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 700 }}>Class Report by Week</span>
                 <input type="week" value={selectedWeek} onChange={e => setSelectedWeek(e.target.value)} style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '8px 10px', fontSize: '0.82rem', background: 'var(--surface-soft)', color: 'var(--text)', minHeight: 38, cursor: 'pointer', width: '100%', boxSizing: 'border-box' }} />
                 <button type="button" onClick={handleDownloadReport} disabled={reportLoading} style={{ ...ctaBtnStyle, justifyContent: 'center', minHeight: 42, fontWeight: 700, opacity: reportLoading ? 0.72 : 1 }}>{reportLoading && <Spinner size={14} color="#fff" />}{reportLoading ? 'Preparing…' : 'Download Report'}</button>
+                <button type="button" onClick={handleDownloadAllCards} disabled={cardsLoading || allStudents.length === 0} title="Download one PDF report card per student" style={{ ...ctaBtnStyle, justifyContent: 'center', minHeight: 42, fontWeight: 700, background: 'var(--surface-soft)', color: 'var(--text)', border: '1px solid var(--border)', opacity: cardsLoading ? 0.72 : 1 }}>{cardsLoading ? 'Saving cards…' : `Print All Report Cards (${allStudents.length})`}</button>
               </div>
             </div>
             <div style={{ marginTop: 'auto', display: 'grid', gap: 10 }}>
@@ -1653,6 +1675,7 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 700 }}>Class Report by Week</span>
                 <input type="week" value={selectedWeek} onChange={e => setSelectedWeek(e.target.value)} style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '8px 10px', fontSize: '0.82rem', background: 'var(--surface-soft)', color: 'var(--text)', minHeight: 38, cursor: 'pointer', width: '100%', boxSizing: 'border-box' }} />
                 <button type="button" onClick={handleDownloadReport} disabled={reportLoading} style={{ ...ctaBtnStyle, justifyContent: 'center', minHeight: 42, fontWeight: 700, opacity: reportLoading ? 0.72 : 1 }}>{reportLoading && <Spinner size={14} color="#fff" />}{reportLoading ? 'Preparing…' : 'Download Report'}</button>
+                <button type="button" onClick={handleDownloadAllCards} disabled={cardsLoading || allStudents.length === 0} title="Download one PDF report card per student" style={{ ...ctaBtnStyle, justifyContent: 'center', minHeight: 42, fontWeight: 700, background: 'var(--surface-soft)', color: 'var(--text)', border: '1px solid var(--border)', opacity: cardsLoading ? 0.72 : 1 }}>{cardsLoading ? 'Saving cards…' : `Print All Report Cards (${allStudents.length})`}</button>
               </div>
             </div>
             <div style={{ marginTop: 'auto', display: 'grid', gap: 10 }}>
@@ -1719,6 +1742,8 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
                 <h2 style={sectionHeadStyle}>How Each Topic Is Landing</h2>
                 <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '20px 16px' }}>{isLoading ? <p style={{ color: 'var(--color-text-muted)' }}>Loading...</p> : heatmapData ? <HeatmapFromApi data={heatmapData} /> : <TopicHeatmap students={allStudents} />}<HeatmapLegend /></div>
               </section>
+
+              <TeacherCopilot />
 
               <section style={{ marginBottom: isMobile ? '24px' : '32px' }}>
                 <div style={{ display: isMobile ? 'grid' : 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, gap: 12, flexWrap: 'wrap', gridTemplateColumns: isMobile ? '1fr' : undefined }}>
