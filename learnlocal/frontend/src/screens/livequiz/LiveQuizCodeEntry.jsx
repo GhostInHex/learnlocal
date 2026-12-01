@@ -54,7 +54,7 @@ export default function LiveQuizCodeEntry() {
       alignItems: 'center',
       justifyContent: 'center',
       padding: 24,
-      fontFamily: "'Inter', 'Segoe UI', sans-serif",
+      fontFamily: 'var(--font-sans)',
       position: 'relative',
     }}>
       <button
@@ -85,7 +85,7 @@ export default function LiveQuizCodeEntry() {
             marginBottom: 22,
             boxShadow: 'var(--shadow)',
           }}>
-            <GameController size={42} weight="fill" color="#fff" />
+            <GameController size={42} weight="fill" color="var(--text-inverse)" />
           </div>
 
           <h1 style={{
@@ -194,7 +194,7 @@ export default function LiveQuizCodeEntry() {
               background: code.length === 6 && !loading
                 ? 'var(--accent)'
                 : 'var(--surface)',
-              color: code.length === 6 ? '#fff' : 'var(--text-muted)',
+              color: code.length === 6 ? 'var(--text-inverse)' : 'var(--text-muted)',
               fontWeight: 800,
               fontSize: '1.1rem',
               cursor: loading || code.length < 6 ? 'default' : 'pointer',

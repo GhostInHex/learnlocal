@@ -15,10 +15,10 @@ import { useAuth } from '../../context/AuthContext'
 import { completeLiveParticipantGame, linkLiveParticipantStudent } from '../../api/client'
 
 const CHOICE_STYLES = [
-  { bg: '#b5542c', badge: '#b5542c', label: 'A' },
-  { bg: '#c08a1e', badge: '#c08a1e', label: 'B' },
-  { bg: '#5d8148', badge: '#5d8148', label: 'C' },
-  { bg: '#a85b47', badge: '#a85b47', label: 'D' },
+  { bg: 'var(--hue-1-mark)', badge: 'var(--hue-1-mark)', label: 'A' },
+  { bg: 'var(--hue-2-mark)', badge: 'var(--hue-2-mark)', label: 'B' },
+  { bg: 'var(--hue-5-mark)', badge: 'var(--hue-5-mark)', label: 'C' },
+  { bg: 'var(--fail-mark)', badge: 'var(--fail-mark)', label: 'D' },
 ]
 
 function CountdownRing({ seconds, total }) {
@@ -26,8 +26,8 @@ function CountdownRing({ seconds, total }) {
   const circumference = 2 * Math.PI * radius
   const progress = seconds / total
   const offset = circumference * (1 - progress)
-  const color = seconds > 15 ? '#b5542c' : seconds > 10 ? '#c08a1e' : seconds > 5 ? '#5d8148' : '#a85b47'
-  const bgColor = seconds > 15 ? '#b5542c' : seconds > 10 ? '#c08a1e' : seconds > 5 ? '#5d8148' : '#a85b47'
+  const color = seconds > 15 ? 'var(--hue-1-mark)' : seconds > 10 ? 'var(--hue-2-mark)' : seconds > 5 ? 'var(--hue-5-mark)' : 'var(--fail-mark)'
+  const bgColor = seconds > 15 ? 'var(--hue-1-mark)' : seconds > 10 ? 'var(--hue-2-mark)' : seconds > 5 ? 'var(--hue-5-mark)' : 'var(--fail-mark)'
 
   return (
     <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -246,7 +246,7 @@ export default function LiveQuizPlay() {
         alignItems: 'center',
         justifyContent: 'center',
         padding: 24,
-        fontFamily: "'Inter', 'Segoe UI', sans-serif",
+        fontFamily: 'var(--font-sans)',
       }}>
         <div style={{
           background: 'var(--surface)',
@@ -255,7 +255,7 @@ export default function LiveQuizPlay() {
           padding: '40px 32px',
           textAlign: 'center',
           maxWidth: 400,
-          boxShadow: '0 20px 60px rgba(0,0,0,0.15)',
+          boxShadow: '0 20px 60px var(--elev-overlay)',
         }}>
           <div style={{
             width: 72,
@@ -292,7 +292,7 @@ export default function LiveQuizPlay() {
               borderRadius: 12,
               padding: '10px 16px',
               background: 'var(--accent)',
-              color: '#fff',
+              color: 'var(--text-inverse)',
               fontWeight: 700,
               fontSize: '0.9rem',
               cursor: 'pointer',
@@ -324,7 +324,7 @@ export default function LiveQuizPlay() {
         alignItems: 'center',
         justifyContent: 'center',
         padding: 24,
-        fontFamily: "'Inter', 'Segoe UI', sans-serif",
+        fontFamily: 'var(--font-sans)',
         position: 'relative',
       }}>
         <button
@@ -424,7 +424,7 @@ export default function LiveQuizPlay() {
         backgroundColor: 'var(--bg)',
         display: 'flex',
         flexDirection: 'column',
-        fontFamily: "'Inter', 'Segoe UI', sans-serif",
+        fontFamily: 'var(--font-sans)',
       }}>
         {/* Header bar */}
         <div style={{
@@ -451,7 +451,7 @@ export default function LiveQuizPlay() {
           </span>
           <span style={{
             background: 'var(--accent)',
-            color: '#fff',
+            color: 'var(--text-inverse)',
             borderRadius: 20,
             padding: '4px 14px',
             fontWeight: 800,
@@ -538,7 +538,7 @@ export default function LiveQuizPlay() {
 
           {answered && answerRevealed && (
             <div style={{
-              background: myScore > 0 ? 'rgba(44, 155, 125, 0.15)' : 'rgba(181, 84, 44, 0.15)',
+              background: myScore > 0 ? 'var(--hue-5-wash)' : 'var(--accent-wash)',
               border: `2px solid ${myScore > 0 ? 'var(--success)' : 'var(--accent)'}`,
               borderRadius: 16,
               padding: '14px 20px',
@@ -584,7 +584,7 @@ export default function LiveQuizPlay() {
                     border: selectedBorder,
                     borderRadius: 20,
                     padding: '20px 16px',
-                    color: '#fff',
+                    color: 'var(--text-inverse)',
                     fontWeight: 800,
                     fontSize: '1.02rem',
                     cursor: answered || answerRevealed || timeLeft === 0 ? 'default' : 'pointer',
@@ -616,7 +616,7 @@ export default function LiveQuizPlay() {
                     fontSize: '1.4rem',
                     minWidth: 40,
                     textAlign: 'center',
-                    background: 'rgba(255,255,255,0.25)',
+                    background: 'color-mix(in srgb, var(--text-inverse) 25%, transparent)',
                     borderRadius: 12,
                     padding: '6px 0',
                     lineHeight: 1,
@@ -655,7 +655,7 @@ export default function LiveQuizPlay() {
         flexDirection: 'column',
         alignItems: 'center',
         padding: '32px 20px',
-        fontFamily: "'Inter', 'Segoe UI', sans-serif",
+        fontFamily: 'var(--font-sans)',
       }}>
         <div style={{ width: '100%', maxWidth: 480 }}>
           {/* Back button */}
@@ -720,12 +720,12 @@ export default function LiveQuizPlay() {
                   background: 'var(--accent)',
                   display: 'grid',
                   placeItems: 'center',
-                  color: '#fff',
+                  color: 'var(--text-inverse)',
                   flexShrink: 0,
                   fontWeight: 900,
                   fontSize: '1.6rem',
                 }}>
-                  {myRank === 1 ? <Trophy size={32} weight="fill" color="#fff" /> : myRank === 2 ? <Medal size={32} weight="fill" color="#fff" /> : myRank === 3 ? <Medal size={32} weight="bold" color="#fff" /> : myRank}
+                  {myRank === 1 ? <Trophy size={32} weight="fill" color="var(--text-inverse)" /> : myRank === 2 ? <Medal size={32} weight="fill" color="var(--text-inverse)" /> : myRank === 3 ? <Medal size={32} weight="bold" color="var(--text-inverse)" /> : myRank}
                 </div>
                 <div>
                   <div style={{ color: 'var(--text)', fontSize: '0.95rem', fontWeight: 600 }}>
@@ -737,7 +737,7 @@ export default function LiveQuizPlay() {
                 </div>
               </div>
               <div style={{
-                background: 'rgba(0, 0, 0, 0.15)',
+                background: 'var(--surface-overlay)',
                 borderRadius: 16,
                 padding: '16px',
                 display: 'grid',
@@ -803,12 +803,12 @@ export default function LiveQuizPlay() {
                     width: 36,
                     height: 36,
                     borderRadius: 12,
-                    background: i === 0 ? 'var(--accent)' : i === 1 ? '#c08a1e' : i === 2 ? '#5d8148' : 'var(--surface-soft)',
+                    background: i === 0 ? 'var(--accent)' : i === 1 ? 'var(--hue-2-mark)' : i === 2 ? 'var(--hue-5-mark)' : 'var(--surface-soft)',
                     display: 'grid',
                     placeItems: 'center',
                     fontWeight: 900,
                     fontSize: '1rem',
-                    color: i < 3 ? '#fff' : 'var(--text-muted)',
+                    color: i < 3 ? 'var(--text-inverse)' : 'var(--text-muted)',
                     flexShrink: 0,
                   }}>
                     {i < 3 ? medalIcons[i] : (i + 1)}
