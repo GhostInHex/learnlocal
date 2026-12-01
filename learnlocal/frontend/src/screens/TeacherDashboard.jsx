@@ -2,14 +2,6 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
-  Bell, Warning, TrendDown,
-  Sparkle, X, ArrowRight, ArrowClockwise,
-  UploadSimple, Plus, CalendarDots, Moon, Radio, Student, Sun,
-  SignOut, Key, Eye, EyeSlash, Copy, ShieldCheck, UserPlus, MagnifyingGlass,
-  WifiHigh, QrCode, CheckCircle, WarningCircle, ClipboardText, ChalkboardTeacher, FileText,
-  FileZip, DownloadSimple,
-} from '@phosphor-icons/react'
-import {
   Bell as BellIcon,
   TriangleAlert,
   TrendingDown,
@@ -176,20 +168,7 @@ function AlertDot({ alerts }) {
 
 // ── Shared button styles (module scope — safe: instantiated before first render) ──
 
-const refreshBtnStyle = {
-  padding: '6px 12px', borderRadius: 'var(--radius-md)',
-  background: 'var(--color-surface-2)', border: '1px solid var(--color-border)',
-  color: 'var(--color-text-muted)', fontSize: '0.82rem', cursor: 'pointer',
-  display: 'inline-flex', alignItems: 'center', gap: 5,
-}
-
-const ctaBtnStyle = {
-  padding: '6px 12px', borderRadius: 'var(--radius-md)',
-  background: 'var(--color-primary)', border: 'none',
-  color: '#fff', fontSize: '0.82rem', cursor: 'pointer',
-  display: 'inline-flex', alignItems: 'center', gap: 5,
-  textDecoration: 'none',
-}
+// ── Shared search field ──────────────────────────────
 
 function SearchBox({ value, onChange, placeholder, style }) {
   return (
