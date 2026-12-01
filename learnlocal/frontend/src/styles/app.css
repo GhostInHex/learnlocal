@@ -10,93 +10,88 @@ body,
 }
 
 /*
- * LearnLocal design tokens.
- * Warm paper-and-terracotta palette: calm, bookish and professional,
- * designed to feel at home in a classroom and to stay readable in
- * bright sunlight on low-end devices. Both themes share the same
- * variable names so components never hard-code colours.
+ * LearnLocal design tokens — Quartz (cold fog) theme.
+ * Quartz-only: Geist for UI, OpenDyslexic for dyslexia mode.
+ * Legacy variable names are kept as aliases so components keep working;
+ * values come from Quartz roles. Light and dark share the same roles.
  */
 :root,
 :root[data-theme='light'] {
-  --bg: #faf5ee;
-  --bg-soft: #f3ecdf;
-  --surface: #fffdf9;
-  --surface-soft: #f7f1e6;
-  --border: #e3d7c3;
-  --text: #2c241b;
-  --text-muted: #7a6c5b;
-  --accent: #b5542c;
-  --accent-strong: #9a4523;
-  --accent-contrast: #fff8f1;
-  --accent-soft: #f6e2d3;
-  --success: #4f7d4a;
-  --warning: #a97a1f;
-  --danger: #a85b47;
-  --shadow: 0 10px 28px rgba(84, 56, 32, 0.1);
+  --bg: var(--surface-canvas);
+  --bg-soft: var(--surface-card);
+  --surface: var(--surface-page);
+  --surface-soft: var(--surface-card);
+  --border: var(--border-hair);
+  --text: var(--text-1);
+  --text-muted: var(--text-2);
+  --accent: var(--button-primary);
+  --accent-strong: var(--button-primary-hover);
+  --accent-contrast: var(--text-inverse);
+  --accent-soft: var(--surface-selected);
+  --success: var(--hue-5-mark);
+  --warning: var(--warn-mark);
+  --danger: var(--fail-mark);
+  --shadow: var(--elev-overlay);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-soft);
   --color-border: var(--border);
   --color-primary: var(--accent);
-  --color-primary-dim: #c97b57;
+  --color-primary-dim: var(--text-3);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
-  --color-text-hint: #9c8b74;
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --font-body: 'Avenir Next', 'Segoe UI', system-ui, -apple-system, Roboto,
-    'Helvetica Neue', Arial, sans-serif;
-  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
-    'Times New Roman', serif;
-  --font-geist: 'Geist Variable', 'Segoe UI', system-ui, sans-serif;
+  --color-text-hint: var(--text-3);
+  --radius-sm: var(--radius-inner);
+  --radius-md: var(--radius-soft);
+  --radius-lg: var(--radius-frame);
+  --font-body: var(--font-sans);
+  --font-display: var(--font-sans);
+  --font-geist: var(--font-sans);
 }
 
 :root[data-theme='dark'] {
-  --bg: #171310;
-  --bg-soft: #1e1915;
-  --surface: #211b16;
-  --surface-soft: #2a231b;
-  --border: #3d332a;
-  --text: #f2e9dc;
-  --text-muted: #b4a48d;
-  --accent: #e08a5c;
-  --accent-strong: #eba87c;
-  --accent-contrast: #2a1a10;
-  --accent-soft: #402b1e;
-  --success: #93bc7e;
-  --warning: #d9ac55;
-  --danger: #ce8a6e;
-  --shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  --bg: var(--surface-canvas);
+  --bg-soft: var(--surface-card);
+  --surface: var(--surface-page);
+  --surface-soft: var(--surface-card);
+  --border: var(--border-hair);
+  --text: var(--text-1);
+  --text-muted: var(--text-2);
+  --accent: var(--button-primary);
+  --accent-strong: var(--button-primary-hover);
+  --accent-contrast: var(--text-inverse);
+  --accent-soft: var(--surface-selected);
+  --success: var(--hue-5-mark);
+  --warning: var(--warn-mark);
+  --danger: var(--fail-mark);
+  --shadow: var(--elev-overlay);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-soft);
   --color-border: var(--border);
   --color-primary: var(--accent);
-  --color-primary-dim: #a96a48;
+  --color-primary-dim: var(--text-3);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
-  --color-text-hint: #8a7a64;
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --font-body: 'Avenir Next', 'Segoe UI', system-ui, -apple-system, Roboto,
-    'Helvetica Neue', Arial, sans-serif;
-  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
-    'Times New Roman', serif;
-  --font-geist: 'Geist Variable', 'Segoe UI', system-ui, sans-serif;
+  --color-text-hint: var(--text-3);
+  --radius-sm: var(--radius-inner);
+  --radius-md: var(--radius-soft);
+  --radius-lg: var(--radius-frame);
+  --font-body: var(--font-sans);
+  --font-display: var(--font-sans);
+  --font-geist: var(--font-sans);
 }
 
 body {
-  font-family: var(--font-body);
-  background-color: var(--bg);
-  color: var(--text);
+  font-family: var(--font-sans);
+  background-color: var(--surface-canvas);
+  color: var(--text-1);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -104,8 +99,8 @@ body {
 
 h1,
 h2 {
-  font-family: var(--font-display);
-  letter-spacing: -0.01em;
+  font-family: var(--font-sans);
+  letter-spacing: var(--tracking-heading, -0.015em);
   line-height: 1.15;
 }
 
@@ -194,18 +189,18 @@ button.icon-only:hover {
 
 /* When the UI font is set to OpenDyslexia, prefer that font for the whole app */
 :root[data-font='opendyslexia'] body {
-  font-family: 'OpenDyslexic', var(--font-body);
+  font-family: var(--font-dyslexic);
 }
 
 :root[data-font='opendyslexia'] h1,
 :root[data-font='opendyslexia'] h2 {
-  font-family: 'OpenDyslexic', var(--font-body);
+  font-family: var(--font-dyslexic);
 }
 
 :root[data-font='geist'] body,
 :root[data-font='geist'] h1,
 :root[data-font='geist'] h2 {
-  font-family: var(--font-geist);
+  font-family: var(--font-sans);
 }
 
 .app-shell {
@@ -492,7 +487,7 @@ h3 svg {
 
 .product-tour-title {
   margin: 0 0 8px;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: 1.15rem;
   line-height: 1.2;
 }
