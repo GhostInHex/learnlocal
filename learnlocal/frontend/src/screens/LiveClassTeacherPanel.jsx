@@ -144,6 +144,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
   const sseAbortRef = useRef(null)
   const browserRecogRef = useRef(null)
   const browserBufferRef = useRef('')
+  const browserInterimRef = useRef('')
   const browserFlushTimerRef = useRef(null)
   const browserSidRef = useRef(null)
   const browserActiveRef = useRef(false)
@@ -183,9 +184,11 @@ export default function LiveClassTeacherPanel({ onEnd }) {
 
   async function flushBrowserTranscript() {
     const sid = browserSidRef.current
-    const text = (browserBufferRef.current || '').trim()
-    if (!sid || !text) { browserBufferRef.current = ''; return }
+    let text = (browserBufferRef.current || '').trim()
+    if (!text) text = (browserInterimRef.current || '').trim()
+    if (!sid || !text) { browserBufferRef.current = ''; browserInterimRef.current = ''; return }
     browserBufferRef.current = ''
+    browserInterimRef.current = ''
     setBrowserInterim('')
     try {
       const res = await fetch('/api/live-class/' + sid + '/text-chunk', {
@@ -222,29 +225,40 @@ export default function LiveClassTeacherPanel({ onEnd }) {
       recog.continuous = true
       recog.interimResults = true
       recog.lang = sttLangCode(formLangRef.current)
+      recog.maxAlternatives = 1
       recog.onresult = (ev) => {
         let interim = ''
         for (let i = ev.resultIndex; i < ev.results.length; i++) {
           const r = ev.results[i]
-          const txt = r[0]?.transcript || ''
-          if (r.isFinal) browserBufferRef.current += (browserBufferRef.current ? ' ' : '') + txt.trim()
-          else interim += txt
+          const txt = (r[0] && r[0].transcript) || ''
+          if (r.isFinal) {
+            const clean = txt.trim()
+            if (clean) browserBufferRef.current += (browserBufferRef.current ? ' ' : '') + clean
+          } else interim += txt
         }
+        browserInterimRef.current = interim.trim()
         if (interim) setBrowserInterim(interim)
-        const buf = browserBufferRef.current.trim()
-        if (buf.split(/\s+/).filter(Boolean).length >= 6) scheduleBrowserFlush(true)
-        else if (buf) scheduleBrowserFlush(false)
+        const combined = ((browserBufferRef.current || '') + ' ' + (browserInterimRef.current || '')).trim()
+        const words = combined.split(/\s+/).filter(Boolean).length
+        if (words >= 4) scheduleBrowserFlush(words >= 8)
+        else if (combined) scheduleBrowserFlush(false)
       }
       recog.onerror = (ev) => {
-        const err = ev?.error || ''
+        const err = (ev && ev.error) || ''
         if (err === 'not-allowed' || err === 'service-not-allowed') {
           setMicError('The browser has blocked the microphone. Allow microphone access in your browser settings, then try again.')
           stopBrowserSTT()
+        } else if (err === 'network') {
+          setBrowserInterim('Voice typing needs internet in this browser - keep speaking or type below.')
         }
       }
       recog.onend = () => {
         if (browserActiveRef.current && isRecordingRef.current) {
-          try { recog.start() } catch (_) {}
+          setTimeout(() => {
+            if (browserActiveRef.current && isRecordingRef.current) {
+              try { recog.start() } catch (_) {}
+            }
+          }, 250)
         }
       }
       browserActiveRef.current = true
@@ -257,6 +271,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
 
   function stopBrowserSTT() {
     browserActiveRef.current = false
+    isRecordingRef.current = false
     if (browserFlushTimerRef.current) { clearTimeout(browserFlushTimerRef.current); browserFlushTimerRef.current = null }
     try { browserRecogRef.current?.stop() } catch (_) {}
     try { browserRecogRef.current?.abort() } catch (_) {}
@@ -283,7 +298,10 @@ export default function LiveClassTeacherPanel({ onEnd }) {
       const capture = await startAudioCapture(micStream, pcmChunksRef, sampleRateRef)
       audioCaptureRef.current = capture
       streamRef.current = micStream
-      startBrowserSTT(sid || sessionId || '')
+      isRecordingRef.current = true
+      browserActiveRef.current = true
+      setIsRecording(true)
+      startBrowserSTT(sid || sessionId || browserSidRef.current || '')
     } catch (err) {
       const msg = err?.name === 'NotFoundError'
         ? 'We could not find a microphone. Connect one, then try again.'
@@ -294,7 +312,6 @@ export default function LiveClassTeacherPanel({ onEnd }) {
 
     chunkIndexRef.current = 0
     setChunkIndex(0)
-    setIsRecording(true)
 
     let recorder
     try {
