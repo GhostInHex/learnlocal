@@ -69,6 +69,13 @@ function log(msg) {
   if (logStream) logStream.write(line)
 }
 
+process.on('uncaughtException', (err) => {
+  log(`uncaughtException: ${err && err.stack ? err.stack : err}`)
+})
+process.on('unhandledRejection', (reason) => {
+  log(`unhandledRejection: ${reason && reason.stack ? reason.stack : reason}`)
+})
+
 // ── .env helpers ──────────────────────────────────────────────────────────────
 function readEnvFile(filePath) {
   if (!fs.existsSync(filePath)) return {}
@@ -455,6 +462,9 @@ function showLoadingWindow() {
 }
 
 function showSetupWindow() {
+  log('showSetupWindow called')
+  const iconPath = path.join(__dirname, '..', 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png')
+  log(`icon exists: ${fs.existsSync(iconPath)} (${iconPath})`)
   setupWindow = new BrowserWindow({
     width: 560,
     height: 700,
@@ -463,7 +473,7 @@ function showSetupWindow() {
     resizable: true,
     center: true,
     title: 'OptiLearn Setup',
-    icon: path.join(__dirname, '..', 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
+    icon: fs.existsSync(iconPath) ? iconPath : undefined,
     backgroundColor: '#0f2730',
     webPreferences: {
       nodeIntegration: false,
@@ -471,8 +481,20 @@ function showSetupWindow() {
       preload: path.join(__dirname, 'preload-setup.js'),
     },
   })
+  setupWindow.webContents.on('did-fail-load', (e, code, desc) => {
+    log(`setupWindow did-fail-load: ${code} ${desc}`)
+  })
+  setupWindow.webContents.on('crashed', (e, killed) => {
+    log(`setupWindow crashed: ${killed}`)
+  })
+  setupWindow.on('close', () => log('setupWindow on close'))
+  setupWindow.on('closed', () => {
+    log('setupWindow on closed')
+    setupWindow = null
+  })
   setupWindow.loadFile(path.join(__dirname, 'setup.html'))
-  setupWindow.on('closed', () => { setupWindow = null })
+    .then(() => log('setupWindow loadFile completed'))
+    .catch((err) => log(`setupWindow loadFile error: ${err}`))
 }
 
 // ── Launch flow ───────────────────────────────────────────────────────────────
@@ -513,6 +535,7 @@ app.whenReady().then(() => {
 })
 
 app.on('window-all-closed', () => {
+  log('app event: window-all-closed')
   if (process.platform !== 'darwin') {
     quitting = true
     app.quit()
@@ -520,13 +543,18 @@ app.on('window-all-closed', () => {
 })
 
 app.on('activate', () => {
+  log('app event: activate')
   if (mainWindow) mainWindow.show()
   else if (!setupWindow && fs.existsSync(SETUP_DONE_FILE)) proceedToLaunch()
 })
 
 app.on('before-quit', () => {
+  log('app event: before-quit')
   quitting = true
   stopServer()
 })
 
-app.on('will-quit', () => stopServer())
+app.on('will-quit', () => {
+  log('app event: will-quit')
+  stopServer()
+})

@@ -74,6 +74,8 @@ The API will be available at: **http://localhost:8000**
 
 Interactive API docs: **http://localhost:8000/docs**
 
+For localhost-only development, set `HOST=127.0.0.1`. This skips classroom captive-DNS and mDNS services. The web app can start without Ollama, but student tutor responses still require Ollama because student chat is local-only.
+
 ---
 
 ## Stopping the Server

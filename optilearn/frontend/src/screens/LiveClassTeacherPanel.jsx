@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Radio, StopCircle, Pause, Play, Copy, Users, CheckCircle, DownloadSimple as Download, FileText } from '@phosphor-icons/react'
 import {
   startLiveClass, pauseLiveClass, resumeLiveClass, endLiveClass,
-  getLiveClassStreamToken, saveBlobAsPdf,
+  getLiveClassStreamToken, saveBlobAsPdf, getLiveConfusionStats, reExplainLiveClass,
 } from '../api/client'
 import {
   LIVE_AUDIO_SAMPLE_RATE, startAudioCapture, stopAudioCapture, drainPcmToWavBlob,
@@ -37,6 +37,34 @@ export default function LiveClassTeacherPanel({ onEnd }) {
   const [micError, setMicError] = useState('')
   const [isRecording, setIsRecording] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [confusion, setConfusion] = useState(null)
+  const [reExplaining, setReExplaining] = useState(false)
+
+  useEffect(() => {
+    if (phase !== 'recording' || !sessionId) return undefined
+    let active = true
+    const poll = () => {
+      getLiveConfusionStats(sessionId).then((d) => { if (active) setConfusion(d) }).catch(() => {})
+    }
+    poll()
+    const id = setInterval(poll, 5000)
+    return () => { active = false; clearInterval(id) }
+  }, [phase, sessionId])
+
+  async function handleReExplain() {
+    if (!sessionId) return
+    setReExplaining(true)
+    try {
+      await reExplainLiveClass(sessionId)
+      setTranscriptToast({ ok: true, msg: 'Sent a simpler re-explanation to all student languages.' })
+      setTimeout(() => setTranscriptToast(null), 4000)
+    } catch (_) {
+      setTranscriptToast({ ok: false, msg: 'Need at least one spoken chunk before re-explaining.' })
+      setTimeout(() => setTranscriptToast(null), 4000)
+    } finally {
+      setReExplaining(false)
+    }
+  }
 
   // Post-session state
   const [completionStatus, setCompletionStatus] = useState(null)
@@ -468,6 +496,22 @@ export default function LiveClassTeacherPanel({ onEnd }) {
       {micError && (
         <div style={{ background: '#fef2f2', color: '#dc2626', borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: '0.88rem', lineHeight: 1.5 }}>{micError}</div>
       )}
+
+      {/* Live Confusion Meter (W3) */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: '10px 14px', marginBottom: 12, borderRadius: 10, background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
+        <div style={{ fontSize: '0.88rem' }}>
+          <strong>Confusion Meter:</strong>{' '}
+          <span>{confusion ? `${confusion.confused_students} student(s) confused (${Math.round((confusion.confusion_ratio || 0) * 100)}%)` : '0 students confused'}</span>
+        </div>
+        <button
+          type="button"
+          disabled={reExplaining}
+          onClick={handleReExplain}
+          style={{ minHeight: 34, padding: '6px 12px', border: 'none', borderRadius: 8, background: 'var(--color-primary)', color: '#fff', fontWeight: 600, cursor: 'pointer', fontSize: '0.84rem' }}
+        >
+          {reExplaining ? 'Simplifying...' : 'Re-explain Simply'}
+        </button>
+      </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
         {/* Source transcript */}

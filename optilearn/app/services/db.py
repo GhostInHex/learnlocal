@@ -297,6 +297,31 @@ CREATE INDEX IF NOT EXISTS idx_live_class_translations_session ON live_class_tra
 CREATE INDEX IF NOT EXISTS idx_live_class_participants_session ON live_class_participants(session_id);
 
 CREATE INDEX IF NOT EXISTS idx_students_last_active ON students(last_active);
+
+CREATE TABLE IF NOT EXISTS offline_sync_events (
+    event_id    TEXT PRIMARY KEY,
+    student_id  TEXT NOT NULL,
+    event_type  TEXT NOT NULL,
+    synced_at   TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS confusion_pulses (
+    id          TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(8)))),
+    session_id  TEXT NOT NULL,
+    student_id  TEXT NOT NULL,
+    created_at  TEXT DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_confusion_session ON confusion_pulses(session_id, created_at);
+
+CREATE TABLE IF NOT EXISTS sync_logs (
+    id          TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(8)))),
+    provider    TEXT NOT NULL,
+    direction   TEXT NOT NULL,
+    summary     TEXT DEFAULT '{}',
+    status      TEXT NOT NULL DEFAULT 'ok',
+    created_at  TEXT DEFAULT (datetime('now'))
+);
 """
 
 
@@ -1996,6 +2021,216 @@ async def count_recent_active_students(minutes: int = 10) -> int:
         )
         row = await cursor.fetchone()
     return int(row["cnt"] if row else 0)
+
+
+async def list_student_class_notes(student_id: str, limit: int = 20) -> list[dict[str, Any]]:
+    async with _get_db() as db:
+        cursor = await db.execute(
+            """
+            SELECT id, student_id, session_id, notes_text, notes_language, subject
+            FROM class_notes
+            WHERE student_id = ? OR student_id IS NULL
+            ORDER BY rowid DESC
+            LIMIT ?
+            """,
+            (student_id, limit),
+        )
+        rows = await cursor.fetchall()
+    return [_row_to_dict(r) for r in rows]
+
+
+async def get_student_streak_days(student_id: str) -> int:
+    """Count consecutive days (ending today or yesterday) with quiz or session activity."""
+    async with _get_db() as db:
+        cursor = await db.execute(
+            """
+            SELECT DISTINCT substr(timestamp, 1, 10) AS day FROM quiz_results WHERE student_id = ?
+            UNION
+            SELECT DISTINCT substr(started_at, 1, 10) AS day FROM sessions WHERE student_id = ?
+            ORDER BY day DESC
+            """,
+            (student_id, student_id),
+        )
+        rows = await cursor.fetchall()
+    days = {r["day"] for r in rows if r["day"]}
+    if not days:
+        return 0
+    today = datetime.utcnow().date()
+    cursor_day = today if today.isoformat() in days else (today - timedelta(days=1))
+    streak = 0
+    while cursor_day.isoformat() in days:
+        streak += 1
+        cursor_day -= timedelta(days=1)
+    return streak
+
+
+async def has_offline_sync_event(event_id: str) -> bool:
+    async with _get_db() as db:
+        cursor = await db.execute(
+            "SELECT 1 FROM offline_sync_events WHERE event_id = ?", (event_id,)
+        )
+        row = await cursor.fetchone()
+    return row is not None
+
+
+async def record_offline_sync_event(event_id: str, student_id: str, event_type: str) -> bool:
+    """Atomically record an offline sync event. Returns True if newly inserted, False if already synced."""
+    async with _get_db() as db:
+        cur = await db.execute(
+            "INSERT OR IGNORE INTO offline_sync_events (event_id, student_id, event_type) VALUES (?, ?, ?)",
+            (event_id, student_id, event_type),
+        )
+        await db.commit()
+        return cur.rowcount > 0
+
+
+async def get_all_mastery_by_student() -> dict[str, list[dict[str, Any]]]:
+    """Fetch all topic_mastery rows grouped by student_id in a single query."""
+    async with _get_db() as db:
+        cursor = await db.execute(
+            "SELECT student_id, topic, mastery, level, last_updated FROM topic_mastery"
+        )
+        rows = await cursor.fetchall()
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for r in rows:
+        item = _row_to_dict(r)
+        grouped.setdefault(item["student_id"], []).append(item)
+    return grouped
+
+
+async def is_live_class_participant(session_id: str, student_id: str) -> bool:
+    async with _get_db() as db:
+        cursor = await db.execute(
+            "SELECT 1 FROM live_class_participants WHERE session_id = ? AND student_id = ? AND left_at IS NULL",
+            (session_id, student_id),
+        )
+        row = await cursor.fetchone()
+    return row is not None
+
+
+async def record_confusion_pulse(
+    session_id: str,
+    student_id: str,
+    cooldown_seconds: int = 30,
+) -> dict[str, Any]:
+    now_dt = datetime.utcnow()
+    now = now_dt.isoformat()
+    cutoff = (now_dt - timedelta(seconds=cooldown_seconds)).isoformat()
+    async with _get_db() as db:
+        cur = await db.execute(
+            "SELECT id, created_at FROM confusion_pulses WHERE session_id = ? AND student_id = ? AND created_at >= ? ORDER BY created_at DESC LIMIT 1",
+            (session_id, student_id, cutoff),
+        )
+        recent = await cur.fetchone()
+        if recent:
+            return {
+                "id": recent["id"],
+                "session_id": session_id,
+                "student_id": student_id,
+                "created_at": recent["created_at"],
+                "rate_limited": True,
+            }
+        pulse_id = str(uuid.uuid4())
+        await db.execute(
+            "INSERT INTO confusion_pulses (id, session_id, student_id, created_at) VALUES (?, ?, ?, ?)",
+            (pulse_id, session_id, student_id, now),
+        )
+        await db.commit()
+    return {"id": pulse_id, "session_id": session_id, "student_id": student_id, "created_at": now, "rate_limited": False}
+
+
+async def get_recent_live_class_chunks(session_id: str, limit: int = 3) -> list[dict[str, Any]]:
+    async with _get_db() as db:
+        cursor = await db.execute(
+            "SELECT chunk_index, source_text FROM live_class_chunks WHERE session_id = ? ORDER BY chunk_index DESC LIMIT ?",
+            (session_id, limit),
+        )
+        rows = await cursor.fetchall()
+    return [_row_to_dict(r) for r in rows]
+
+
+async def upsert_live_class_chunk(
+    session_id: str,
+    chunk_index: int,
+    source_text: str,
+    detected_language: str,
+    created_at: str,
+) -> list[str]:
+    async with _get_db() as db:
+        await db.execute(
+            "INSERT OR REPLACE INTO live_class_chunks (session_id, chunk_index, source_text, detected_language, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (session_id, chunk_index, source_text, detected_language, created_at),
+        )
+        cur_langs = await db.execute(
+            "SELECT DISTINCT target_language FROM live_class_participants WHERE session_id = ? AND left_at IS NULL",
+            (session_id,),
+        )
+        langs = [r["target_language"] for r in await cur_langs.fetchall()]
+        await db.commit()
+    return langs
+
+
+async def get_confusion_stats(session_id: str, window_seconds: int = 120) -> dict[str, Any]:
+    cutoff = (datetime.utcnow() - timedelta(seconds=window_seconds)).isoformat()
+    async with _get_db() as db:
+        cursor = await db.execute(
+            """
+            SELECT COUNT(DISTINCT student_id) AS confused_students,
+                   COUNT(*) AS pulse_count
+            FROM confusion_pulses
+            WHERE session_id = ? AND created_at >= ?
+            """,
+            (session_id, cutoff),
+        )
+        row = await cursor.fetchone()
+        p_cur = await db.execute(
+            "SELECT COUNT(*) AS total FROM live_class_participants WHERE session_id = ? AND left_at IS NULL",
+            (session_id,),
+        )
+        p_row = await p_cur.fetchone()
+    confused = int(row["confused_students"] if row else 0)
+    pulses = int(row["pulse_count"] if row else 0)
+    participants = max(1, int(p_row["total"] if p_row else 0))
+    ratio = round(min(1.0, confused / participants), 2)
+    return {
+        "session_id": session_id,
+        "confused_students": confused,
+        "pulse_count": pulses,
+        "active_participants": int(p_row["total"] if p_row else 0),
+        "confusion_ratio": ratio,
+        "window_seconds": window_seconds,
+    }
+
+
+async def record_sync_log(provider: str, direction: str, summary: dict[str, Any], status: str = "ok") -> dict[str, Any]:
+    log_id = str(uuid.uuid4())
+    now = datetime.utcnow().isoformat()
+    async with _get_db() as db:
+        await db.execute(
+            "INSERT INTO sync_logs (id, provider, direction, summary, status, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (log_id, provider, direction, json.dumps(summary), status, now),
+        )
+        await db.commit()
+    return {"id": log_id, "provider": provider, "direction": direction, "summary": summary, "status": status, "created_at": now}
+
+
+async def list_sync_logs(limit: int = 15) -> list[dict[str, Any]]:
+    async with _get_db() as db:
+        cursor = await db.execute(
+            "SELECT id, provider, direction, summary, status, created_at FROM sync_logs ORDER BY created_at DESC LIMIT ?",
+            (limit,),
+        )
+        rows = await cursor.fetchall()
+    out = []
+    for r in rows:
+        item = _row_to_dict(r)
+        try:
+            item["summary"] = json.loads(item.get("summary") or "{}")
+        except Exception:
+            item["summary"] = {}
+        out.append(item)
+    return out
 
 
 if __name__ == "__main__":
