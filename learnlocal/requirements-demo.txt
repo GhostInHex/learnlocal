@@ -32,3 +32,5 @@ pyzipper==0.3.6
 pycryptodomex>=3.18.0
 cryptography>=42.0.0
 numpy>=1.26.0
+# ElevenLabs SDK (server-side only; live TTS/STT when ELEVENLABS_API_KEY is set)
+elevenlabs>=2.80.0

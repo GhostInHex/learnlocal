@@ -174,9 +174,13 @@ def test_elevenlabs_payload_sends_language_code(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "ELEVENLABS_CACHE_DIR", str(tmp_path))
     monkeypatch.setattr(settings, "ELEVENLABS_API_KEY", "test-key")
     monkeypatch.setattr(settings, "ELEVENLABS_MODEL_ID", "eleven_multilingual_v2")
-    from app.services import model_client
 
-    monkeypatch.setattr(model_client, "_is_force_offline", lambda: False)
+    async def fake_reachable():
+        return True
+
+    monkeypatch.setattr(
+        "app.services.elevenlabs_client.elevenlabs_reachable", fake_reachable
+    )
 
     captured: dict = {}
 
@@ -216,7 +220,84 @@ def test_elevenlabs_payload_sends_language_code(tmp_path, monkeypatch):
 
     monkeypatch.setattr(tts_client.httpx, "AsyncClient", FakeClient2)
     asyncio.run(tts_client._elevenlabs_speak_or_cache("hello world", "ml"))
-    assert captured2["json"]["language_code"] == "ml"
+    # eleven_multilingual_v2 rejects language_code=ml — it must be omitted
+    # so the model auto-detects instead of returning 400.
+    assert "language_code" not in captured2["json"]
+
+
+def test_elevenlabs_omits_unsupported_language_codes():
+    assert tts_client._elevenlabs_language_code("hi", "eleven_multilingual_v2") == "hi"
+    assert tts_client._elevenlabs_language_code("ta", "eleven_multilingual_v2") == "ta"
+    assert tts_client._elevenlabs_language_code("ar", "eleven_multilingual_v2") == "ar"
+    for code in ["kn", "bn", "mr", "ml", "te", "gu", "pa", "ur"]:
+        assert (
+            tts_client._elevenlabs_language_code(code, "eleven_multilingual_v2") is None
+        ), code
+    # Newer models accept the full set, so the code is always sent there.
+    assert tts_client._elevenlabs_language_code("kn", "eleven_v3") == "kn"
+
+
+def test_elevenlabs_skipped_when_unreachable(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "ELEVENLABS_CACHE_DIR", str(tmp_path))
+    monkeypatch.setattr(settings, "ELEVENLABS_API_KEY", "test-key")
+
+    async def fake_unreachable():
+        return False
+
+    monkeypatch.setattr(
+        "app.services.elevenlabs_client.elevenlabs_reachable", fake_unreachable
+    )
+
+    def _fail(*args, **kwargs):
+        raise AssertionError("no network attempt when unreachable")
+
+    monkeypatch.setattr(tts_client.httpx, "AsyncClient", _fail)
+    result = asyncio.run(tts_client._elevenlabs_speak_or_cache("hello", "hi"))
+    assert result == b""
+
+
+def test_elevenlabs_attempted_when_force_offline_but_reachable(
+    tmp_path, monkeypatch
+):
+    """Deployment behavior: key + internet is enough, no mode toggle needed."""
+    monkeypatch.setattr(settings, "ELEVENLABS_CACHE_DIR", str(tmp_path))
+    monkeypatch.setattr(settings, "ELEVENLABS_API_KEY", "test-key")
+    monkeypatch.setattr(settings, "ELEVENLABS_MODEL_ID", "eleven_multilingual_v2")
+    from app.services import model_client
+
+    monkeypatch.setattr(model_client, "_is_force_offline", lambda: True)
+
+    async def fake_reachable():
+        return True
+
+    monkeypatch.setattr(
+        "app.services.elevenlabs_client.elevenlabs_reachable", fake_reachable
+    )
+    monkeypatch.setattr(
+        "app.services.elevenlabs_client.get_elevenlabs_client", lambda: None
+    )
+
+    class FakeResponse:
+        status_code = 200
+        content = b"\x00\x01\x02\x03"
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, headers=None, json=None):
+            assert headers["xi-api-key"] == "test-key"
+            return FakeResponse()
+
+    monkeypatch.setattr(tts_client.httpx, "AsyncClient", FakeClient)
+    result = asyncio.run(tts_client._elevenlabs_speak_or_cache("hello", "hi"))
+    assert result.startswith(b"RIFF")
 
 
 def test_speak_offline_falls_back_to_offline_engine(tmp_path, monkeypatch):
@@ -315,14 +396,20 @@ def test_sdk_client_used_when_key_exists(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "ELEVENLABS_CACHE_DIR", str(tmp_path))
     monkeypatch.setattr(settings, "ELEVENLABS_API_KEY", "test-key")
     monkeypatch.setattr(settings, "ELEVENLABS_MODEL_ID", "eleven_multilingual_v2")
-    from app.services import model_client
 
-    monkeypatch.setattr(model_client, "_is_force_offline", lambda: False)
+    async def fake_reachable():
+        return True
+
+    monkeypatch.setattr(
+        "app.services.elevenlabs_client.elevenlabs_reachable", fake_reachable
+    )
 
     called: dict = {}
 
     class FakeTTS:
-        def convert(self, voice_id, *, text, model_id, language_code, output_format):
+        def convert(
+            self, voice_id, *, text, model_id, language_code=None, output_format
+        ):
             called["voice_id"] = voice_id
             called["text"] = text
             called["model_id"] = model_id

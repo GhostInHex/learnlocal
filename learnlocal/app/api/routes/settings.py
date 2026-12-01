@@ -171,6 +171,14 @@ async def set_api_keys_route(
         settings.BEY_API_KEY = body.bey_api_key
     if body.elevenlabs_api_key is not None:
         settings.ELEVENLABS_API_KEY = body.elevenlabs_api_key
+        # Lazy import: the ElevenLabs SDK is optional (excluded from the
+        # lean demo requirements), so this module must import without it.
+        try:
+            from app.services.elevenlabs_client import clear_elevenlabs_client_cache
+
+            clear_elevenlabs_client_cache()
+        except ImportError:
+            pass
     if body.elevenlabs_voice_id is not None:
         settings.ELEVENLABS_VOICE_ID = body.elevenlabs_voice_id
     if body.aws_access_key_id is not None:

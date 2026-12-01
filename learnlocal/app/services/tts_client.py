@@ -410,7 +410,53 @@ async def _piper_speak(text: str, voice_name: str) -> bytes:
     )
 
 
-# ElevenLabs optional online cache (W4)
+# Language codes accepted as `language_code` by eleven_multilingual_v2
+# (empirically verified 2026-12-01: kn/bn/mr/ml/te/gu/pa/ur are rejected with
+# unsupported_language). Other codes are auto-detected by the model, so the
+# request omits language_code for them instead of failing. Models other than
+# eleven_multilingual_v2 (e.g. eleven_v3) accept a wider set and always get it.
+ELEVENLABS_V2_LANGUAGE_CODES: frozenset[str] = frozenset(
+    {
+        "ar",
+        "bg",
+        "zh",
+        "hr",
+        "cs",
+        "da",
+        "nl",
+        "en",
+        "fi",
+        "fr",
+        "de",
+        "el",
+        "hi",
+        "id",
+        "it",
+        "ja",
+        "ko",
+        "ms",
+        "pl",
+        "pt",
+        "ro",
+        "ru",
+        "sk",
+        "es",
+        "sv",
+        "ta",
+        "tr",
+        "uk",
+    }
+)
+
+
+def _elevenlabs_language_code(code: str, model_id: str) -> str | None:
+    """Return the language_code to send, or None when the model auto-detects."""
+    if (
+        model_id == "eleven_multilingual_v2"
+        and code not in ELEVENLABS_V2_LANGUAGE_CODES
+    ):
+        return None
+    return code
 def _elevenlabs_cache_path(
     text: str, language: str, voice_id: str | None = None
 ) -> Path:
@@ -440,28 +486,30 @@ async def _elevenlabs_speak_or_cache(text: str, language: str) -> bytes:
         except OSError:
             pass
 
-    from app.services.model_client import _is_force_offline
+    from app.services.elevenlabs_client import elevenlabs_reachable
 
-    if not settings.ELEVENLABS_API_KEY or _is_force_offline():
+    if not settings.ELEVENLABS_API_KEY or not await elevenlabs_reachable():
         return b""
 
     voice_id = record.elevenlabs_voice_id or "21m00Tcm4TlvDq8ikWAM"
     model_id = settings.ELEVENLABS_MODEL_ID or "eleven_multilingual_v2"
+    lang_code = _elevenlabs_language_code(code, model_id)
 
     try:
         from app.services.elevenlabs_client import get_elevenlabs_client
 
         el_client = get_elevenlabs_client()
         if el_client is not None:
+            convert_kwargs: dict = {
+                "text": text[:2000],
+                "model_id": model_id,
+                "output_format": "pcm_22050",
+            }
+            if lang_code is not None:
+                convert_kwargs["language_code"] = lang_code
             audio_chunks = await asyncio.to_thread(
                 lambda: list(
-                    el_client.text_to_speech.convert(
-                        voice_id,
-                        text=text[:2000],
-                        model_id=model_id,
-                        language_code=code,
-                        output_format="pcm_22050",
-                    )
+                    el_client.text_to_speech.convert(voice_id, **convert_kwargs)
                 )
             )
             pcm_bytes = b"".join(audio_chunks)
@@ -480,8 +528,9 @@ async def _elevenlabs_speak_or_cache(text: str, language: str) -> bytes:
     payload = {
         "text": text[:2000],
         "model_id": model_id,
-        "language_code": code,
     }
+    if lang_code is not None:
+        payload["language_code"] = lang_code
     try:
         async with httpx.AsyncClient(timeout=8.0) as client:
             resp = await client.post(url, headers=headers, json=payload)
