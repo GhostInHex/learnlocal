@@ -737,16 +737,14 @@ export default function TranslateLearn() {
           {material && <TTSButton panelName="upload" text={pasteText || material?.preview || ''} language={sourceReadLanguage} />}
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             {pasteMode && (
-              <button onClick={() => setPasteMode(false)}
-                style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 10px', borderRadius: 8, border: `1px solid ${C.border}`, background: C.surface, color: C.textSecondary, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
-                <ChevronLeft size={14} /> Use a file instead
-              </button>
+              <Button variant="outline" size="sm" onClick={() => setPasteMode(false)} className="gap-1.5 text-xs font-semibold text-muted-foreground">
+                <ChevronLeft className="h-3.5 w-3.5" /> Use a file instead
+              </Button>
             )}
             {(material || pasteMode || appState !== 'idle') && (
-              <button onClick={handleReset} title="Start fresh"
-                style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 10px', borderRadius: 8, border: `1px solid ${C.border}`, background: C.surface, color: C.textSecondary, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
-                <RotateCcw size={14} /> Start fresh
-              </button>
+              <Button variant="outline" size="sm" onClick={handleReset} title="Start fresh" className="gap-1.5 text-xs font-semibold text-muted-foreground">
+                <RotateCcw className="h-3.5 w-3.5" /> Start fresh
+              </Button>
             )}
           {e4bAvailable && (
             <div style={{ display: 'flex', background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 20, padding: 3, gap: 2 }}>
@@ -827,7 +825,7 @@ export default function TranslateLearn() {
               style={{ flex: 1, resize: 'none', border: `1px solid ${C.border}`, borderRadius: 12, padding: 14, fontSize: 14, color: C.textPrimary, background: C.surfaceAlt, lineHeight: 1.6, minHeight: 120, boxSizing: 'border-box' }} />
             <div style={{ textAlign: 'right', fontSize: 11, color: C.textSecondary, marginTop: 4 }}>{pasteText.length} characters</div>
             {pasteText.trim().length > 0 && (
-              <button onClick={() => { setFileType('text'); handleUpload(null) }} style={{ width: '100%', height: 44, borderRadius: 8, background: C.primary, color: '#fff', border: 'none', fontWeight: 600, fontSize: 15, cursor: 'pointer', marginTop: 8 }}>Translate for Me</button>
+              <Button onClick={() => { setFileType('text'); handleUpload(null) }} className="mt-2 h-11 w-full text-[15px] font-semibold">Translate for Me</Button>
             )}
           </div>
         )}
@@ -872,14 +870,12 @@ export default function TranslateLearn() {
 
         {!pasteMode ? (
           <div style={{ display: 'flex', gap: 10 }}>
-            <button onClick={() => fileInputRef.current?.click()} disabled={appState === 'uploading' || appState === 'translating'}
-              style={{ flex: 1, padding: '10px 0', borderRadius: 8, border: `1px solid ${C.border}`, background: C.surface, color: C.textPrimary, fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>
+            <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={appState === 'uploading' || appState === 'translating'} className="min-h-[42px] flex-1 text-sm font-semibold">
               Choose a File
-            </button>
-            <button onClick={() => setPasteMode(true)}
-              style={{ flex: 1, padding: '10px 0', borderRadius: 8, border: `1px solid ${C.border}`, background: C.surface, color: C.textPrimary, fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>
+            </Button>
+            <Button variant="outline" onClick={() => setPasteMode(true)} className="min-h-[42px] flex-1 text-sm font-semibold">
               Type or Paste Text
-            </button>
+            </Button>
           </div>
         ) : null}
         <input ref={fileInputRef} type="file" accept="image/*,application/pdf" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) { createBlobURLForFile(f); handleUpload(f) } }} />

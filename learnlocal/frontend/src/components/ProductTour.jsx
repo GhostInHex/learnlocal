@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Button } from './ui/button'
+import { Card } from './ui/card'
 
 /*
  * ProductTour - a small guided-tour overlay for LearnLocal.
@@ -241,8 +243,8 @@ export function ProductTour({ steps, open, index, onClose, onNext, onBack }) {
           }}
         />
       )}
-      <div
-        className="product-tour-tooltip"
+      <Card
+        className="product-tour-tooltip w-[320px] max-w-[calc(100vw-24px)] p-[18px] outline-none"
         ref={tooltipRef}
         tabIndex={-1}
         role="dialog"
@@ -256,21 +258,21 @@ export function ProductTour({ steps, open, index, onClose, onNext, onBack }) {
           <span style={{ width: `${((index + 1) / steps.length) * 100}%` }} />
         </div>
         <div className="product-tour-actions">
-          <button type="button" className="product-tour-skip" onClick={onClose}>
+          <Button type="button" variant="ghost" className="product-tour-skip h-auto p-2 text-muted-foreground" onClick={onClose}>
             Skip
-          </button>
+          </Button>
           <span className="product-tour-nav">
             {index > 0 && (
-              <button type="button" className="product-tour-btn" onClick={onBack}>
+              <Button type="button" variant="outline" className="product-tour-btn min-h-10 px-4" onClick={onBack}>
                 Back
-              </button>
+              </Button>
             )}
-            <button type="button" className="product-tour-btn primary" onClick={onNext}>
+            <Button type="button" className="product-tour-btn primary min-h-10 px-4" onClick={onNext}>
               {index >= steps.length - 1 ? 'Finish' : 'Next'}
-            </button>
+            </Button>
           </span>
         </div>
-      </div>
+      </Card>
     </div>
   )
 }

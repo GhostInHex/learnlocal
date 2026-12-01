@@ -1408,13 +1408,14 @@ export default function LiveTranslator() {
                   {liveNotesParagraphs.map((para, i) => (
                     <div key={i} style={{ marginBottom: 16, position: 'relative', paddingRight: 28 }}>
                       {renderMarkdown(para)}
-                      <button
+                      <Button
+                        variant="ghost" size="icon"
                         onClick={() => tts.speak(para, joinLang, `lc-note-para-${i}`)}
-                        style={{ position: 'absolute', top: 0, right: 0, background: 'transparent', border: 'none', cursor: 'pointer', color: tts.playingId === `lc-note-para-${i}` ? C.primary : C.textSecondary, padding: 2 }}
                         title="Listen to this"
+                        className="absolute right-0 top-0 h-7 w-7 text-muted-foreground"
                       >
-                        {tts.playingId === `lc-note-para-${i}` ? <StopCircle size={14} /> : <Volume2 size={14} />}
-                      </button>
+                        {tts.playingId === `lc-note-para-${i}` ? <StopCircle className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                      </Button>
                     </div>
                   ))}
                 </div>
@@ -1427,22 +1428,24 @@ export default function LiveTranslator() {
                 <div style={{ padding: '10px 14px', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                   <FileText size={16} color={C.textSecondary} />
                   <span style={{ fontSize: 13, fontWeight: 700, color: C.textPrimary, flex: 1 }}>In Your Language</span>
-                  <button
+                  <Button
+                    variant="ghost" size="icon"
                     onClick={() => tts.speak(liveTranscriptText, joinLang, 'lc-transcript-full')}
                     disabled={!liveTranscriptText}
-                    style={{ background: 'transparent', border: 'none', cursor: liveTranscriptText ? 'pointer' : 'default', color: tts.playingId === 'lc-transcript-full' ? C.primary : C.textSecondary, padding: 4, display: 'flex', alignItems: 'center', opacity: liveTranscriptText ? 1 : 0.4 }}
                     title="Listen to this"
+                    className="h-8 w-8 text-muted-foreground disabled:opacity-40"
                   >
-                    {tts.playingId === 'lc-transcript-full' ? <StopCircle size={16} /> : <Volume2 size={16} />}
-                  </button>
-                  <button
+                    {tts.playingId === 'lc-transcript-full' ? <StopCircle className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                  </Button>
+                  <Button
+                    variant="ghost" size="icon"
                     onClick={() => downloadLivePdf('transcript')}
                     disabled={!liveTranscriptText || isDownloadingLiveTranscript}
                     title="Save this as PDF"
-                    style={{ background: 'transparent', border: 'none', cursor: liveTranscriptText ? 'pointer' : 'default', color: C.textSecondary, padding: 4, display: 'flex', alignItems: 'center', opacity: liveTranscriptText ? 1 : 0.4 }}
+                    className="h-8 w-8 text-muted-foreground disabled:opacity-40"
                   >
-                    {isDownloadingLiveTranscript ? <Spinner size={16} color={C.primary} /> : <Download size={16} />}
-                  </button>
+                    {isDownloadingLiveTranscript ? <Spinner size={16} color={C.primary} /> : <Download className="h-4 w-4" />}
+                  </Button>
                 </div>
                 <div style={panelScrollStyle}>
                   {liveChunks.length === 0 ? (
@@ -1510,24 +1513,25 @@ export default function LiveTranslator() {
           {joinedSession.teacher_display_name && (
             <span style={{ fontSize: '0.82rem', color: C.textSecondary }}>{joinedSession.teacher_display_name}</span>
           )}
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={handleConfusionPulse}
             disabled={confusionState === 'sending' || confusionState === 'cooldown'}
-            style={{ minHeight: 36, padding: '6px 14px', border: `1px solid ${C.primary}`, borderRadius: 8, background: C.primaryLight, color: C.primary, fontWeight: 700, cursor: confusionState === 'cooldown' ? 'default' : 'pointer', fontSize: '0.85rem', opacity: confusionState === 'sending' ? 0.65 : 1 }}
+            className="min-h-9 gap-1.5 border-primary bg-accent px-3.5 text-[0.85rem] font-bold text-primary hover:text-primary"
           >
             {confusionState === 'sending' ? 'Sending...' : confusionState === 'cooldown' ? 'Confused sent ✓' : confusionState === 'rate_limited' ? 'Already sent — wait 30s' : "I'm Confused"}
-          </button>
-          <button onClick={leaveLiveSession} style={{ minHeight: 36, padding: '6px 14px', border: '1px solid var(--border,#ddd)', borderRadius: 8, background: 'transparent', color: C.textSecondary, fontWeight: 600, cursor: 'pointer', fontSize: '0.85rem' }}>
+          </Button>
+          <Button variant="outline" size="sm" onClick={leaveLiveSession} className="min-h-9 px-3.5 text-[0.85rem] font-semibold text-muted-foreground">
             Leave Class
-          </button>
+          </Button>
         </div>
 
         {/* Error banner */}
         {liveError && (
-          <div style={{ background: C.dangerLight, border: `1px solid ${C.danger}`, borderRadius: 10, padding: '10px 16px', color: C.danger, fontSize: 13, marginBottom: 16 }}>
-            {liveError}
-          </div>
+          <Alert variant="destructive" className="mb-4">
+            <AlertDescription className="text-[13px]">{liveError}</AlertDescription>
+          </Alert>
         )}
 
         {/* Language selector */}
