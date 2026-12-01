@@ -206,6 +206,7 @@
 }
 
 .quartz[data-theme='dark'],
+:root[data-theme='dark'] .quartz,
 :root[data-theme='dark'] {
   color-scheme: dark;
   --ink-c: 96.5% 0.006 250;
@@ -291,7 +292,8 @@
   --color-text-hint: var(--text-3);
 }
 
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+:root[data-theme='dark'] .quartz {
   --bg: var(--surface-canvas);
   --bg-soft: var(--surface-card);
   --surface: var(--surface-page);
