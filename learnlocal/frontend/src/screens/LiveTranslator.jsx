@@ -1136,7 +1136,7 @@ export default function LiveTranslator() {
           detail: {
             type: 'model_switch',
             message: 'Connection paused. Continuing on this device for you.',
-            color: '#EF9F27',
+            color: 'var(--warn-mark)',
           },
         }))
       }
@@ -1352,7 +1352,7 @@ export default function LiveTranslator() {
     borderRadius: 12,
     border: `1px solid ${active ? C.primary : C.border}`,
     background: active ? C.primary : C.surface,
-    color: active ? '#fff' : C.textPrimary,
+    color: active ? 'var(--text-inverse)' : C.textPrimary,
     fontSize: 13,
     fontWeight: 700,
     cursor: 'pointer',
@@ -1360,7 +1360,7 @@ export default function LiveTranslator() {
 
   // ── JOINED TEACHER SESSION VIEW ───────────────────────────────
   if (joinedSession) {
-    const statusColor = joinedSession.status === 'active' ? '#16a34a' : joinedSession.status === 'paused' ? '#f59e0b' : '#6b7280'
+    const statusColor = joinedSession.status === 'active' ? 'var(--hue-5-mark)' : joinedSession.status === 'paused' ? 'var(--warn-mark)' : 'var(--text-3)'
     const statusLabel = joinedSession.status === 'active' ? 'Happening Now' : joinedSession.status === 'paused' ? 'Paused for a Moment' : 'Finished'
     const isEnded = liveStatus === 'ended' || joinedSession.status === 'ended'
 
@@ -1480,7 +1480,7 @@ export default function LiveTranslator() {
           </div>
 
           {livePdfToast && (
-            <div style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', background: livePdfToast.ok ? '#1e7e34' : '#c62828', color: '#fff', borderRadius: 10, padding: '12px 24px', fontSize: 14, fontWeight: 600, zIndex: 9999, boxShadow: '0 4px 20px rgba(0,0,0,0.25)', whiteSpace: 'normal', maxWidth: 'calc(100vw - 32px)', textAlign: 'center' }}>
+            <div style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', background: livePdfToast.ok ? 'var(--hue-5-mark)' : 'var(--fail-mark)', color: 'var(--text-inverse)', borderRadius: 10, padding: '12px 24px', fontSize: 14, fontWeight: 600, zIndex: 9999, boxShadow: '0 4px 20px var(--elev-overlay)', whiteSpace: 'normal', maxWidth: 'calc(100vw - 32px)', textAlign: 'center' }}>
               {livePdfToast.msg}
             </div>
           )}
@@ -1511,7 +1511,7 @@ export default function LiveTranslator() {
           >
             {confusionState === 'sending' ? 'Sending...' : confusionState === 'cooldown' ? 'Confused sent ✓' : confusionState === 'rate_limited' ? 'Already sent — wait 30s' : "I'm Confused"}
           </button>
-          <button onClick={leaveLiveSession} style={{ minHeight: 36, padding: '6px 14px', border: '1px solid var(--border,#ddd)', borderRadius: 8, background: 'transparent', color: C.textSecondary, fontWeight: 600, cursor: 'pointer', fontSize: '0.85rem' }}>
+          <button onClick={leaveLiveSession} style={{ minHeight: 36, padding: '6px 14px', border: '1px solid var(--border)', borderRadius: 8, background: 'transparent', color: C.textSecondary, fontWeight: 600, cursor: 'pointer', fontSize: '0.85rem' }}>
             Leave Class
           </button>
         </div>
@@ -1584,13 +1584,13 @@ export default function LiveTranslator() {
         {activeSessions.length > 0 && (
           <div style={{ marginBottom: 28 }}>
             {activeSessions.map(session => (
-              <div key={session.id} style={{ background: 'rgba(181,84,44,0.08)', border: `1.5px solid ${C.primary}`, borderRadius: 14, padding: '14px 16px', marginBottom: 10 }}>
+              <div key={session.id} style={{ background: 'var(--accent-wash)', border: `1.5px solid ${C.primary}`, borderRadius: 14, padding: '14px 16px', marginBottom: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
                   <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                      <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#16a34a', flexShrink: 0 }} />
+                      <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--hue-5-mark)', flexShrink: 0 }} />
                       <span style={{ fontWeight: 700, fontSize: '0.97rem', color: C.textPrimary }}>{session.title}</span>
-                      <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: 700 }}>LIVE</span>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--hue-5-mark)', fontWeight: 700 }}>LIVE</span>
                     </div>
                     {session.teacher_display_name && (
                       <div style={{ fontSize: '0.83rem', color: C.textSecondary, marginBottom: 6 }}>With: {session.teacher_display_name}</div>
@@ -1604,9 +1604,9 @@ export default function LiveTranslator() {
                   <button
                     onClick={() => joinLiveSession(session.id)}
                     disabled={joiningId === session.id}
-                    style={{ minHeight: 40, padding: '8px 18px', border: 'none', borderRadius: 10, background: C.primary, color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: '0.9rem', flexShrink: 0, opacity: joiningId === session.id ? 0.7 : 1, display: 'flex', alignItems: 'center', gap: 6 }}
+                    style={{ minHeight: 40, padding: '8px 18px', border: 'none', borderRadius: 10, background: C.primary, color: 'var(--text-inverse)', fontWeight: 700, cursor: 'pointer', fontSize: '0.9rem', flexShrink: 0, opacity: joiningId === session.id ? 0.7 : 1, display: 'flex', alignItems: 'center', gap: 6 }}
                   >
-                    {joiningId === session.id ? <Spinner size={14} color="#fff" /> : null}
+                    {joiningId === session.id ? <Spinner size={14} color="var(--text-inverse)" /> : null}
                     Join
                   </button>
                 </div>
@@ -1924,7 +1924,7 @@ export default function LiveTranslator() {
               onClick={stopListeningAndTranslate}
               style={{
                 height: 44, padding: '0 18px', borderRadius: 12, border: 'none',
-                background: C.primary, color: '#fff', fontSize: 14, fontWeight: 700,
+                background: C.primary, color: 'var(--text-inverse)', fontSize: 14, fontWeight: 700,
                 cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8,
                 justifyContent: 'center', width: isCompact ? '100%' : 'auto',
               }}
@@ -2110,10 +2110,10 @@ export default function LiveTranslator() {
       {pdfToast && (
         <div style={{
           position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
-          background: pdfToast.ok ? '#1e7e34' : '#c62828',
-          color: '#fff', borderRadius: 10, padding: '12px 24px',
+          background: pdfToast.ok ? 'var(--hue-5-mark)' : 'var(--fail-mark)',
+          color: 'var(--text-inverse)', borderRadius: 10, padding: '12px 24px',
           fontSize: 14, fontWeight: 600, zIndex: 9999,
-          boxShadow: '0 4px 20px rgba(0,0,0,0.25)',
+          boxShadow: '0 4px 20px var(--elev-overlay)',
           whiteSpace: 'normal', maxWidth: 'calc(100vw - 32px)', textAlign: 'center',
         }}>
           {pdfToast.msg}
