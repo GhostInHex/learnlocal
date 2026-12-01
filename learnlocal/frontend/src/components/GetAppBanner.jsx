@@ -108,7 +108,7 @@ export default function GetAppBanner({ compact = false }) {
       onClick={() => setShowModal(false)}
     >
       <div
-        style={{ background: 'var(--color-surface, var(--surface))', borderRadius: 16, padding: 24, maxWidth: 340, width: '100%', display: 'grid', gap: 14, boxShadow: '0 8px 32px rgba(0,0,0,0.22)' }}
+        style={{ background: 'var(--color-surface, var(--surface))', borderRadius: 16, padding: 24, maxWidth: 340, width: '100%', display: 'grid', gap: 14, boxShadow: '0 8px 32px var(--elev-overlay)' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -137,7 +137,7 @@ export default function GetAppBanner({ compact = false }) {
       onClick={() => setShowFontModal(false)}
     >
       <div
-        style={{ background: 'var(--color-surface, var(--surface))', borderRadius: 16, padding: 18, maxWidth: 420, width: '100%', display: 'grid', gap: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.22)' }}
+        style={{ background: 'var(--color-surface, var(--surface))', borderRadius: 16, padding: 18, maxWidth: 420, width: '100%', display: 'grid', gap: 12, boxShadow: '0 8px 32px var(--elev-overlay)' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -220,7 +220,7 @@ export default function GetAppBanner({ compact = false }) {
     <>
       <div style={{ background: 'var(--accent)', borderRadius: 14, padding: '18px 20px', margin: '14px 0', color: 'var(--text-inverse)', position: 'relative', boxShadow: 'var(--elev-overlay)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-          <div style={{ background: 'rgba(255,255,255,0.18)', borderRadius: 10, padding: 9, display: 'flex' }}>
+          <div style={{ background: 'color-mix(in srgb, var(--text-inverse) 18%, transparent)', borderRadius: 10, padding: 9, display: 'flex' }}>
             <RocketLaunch size={22} weight="duotone" />
           </div>
           <div>

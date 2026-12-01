@@ -27,7 +27,7 @@ export default function QuizCard({
       return { ...base, background: 'var(--hue-5-wash)', borderColor: 'var(--hue-5-line)', color: 'var(--hue-5-label)' }
     }
     if (opt === selectedAnswer && opt !== correctAnswer) {
-      return { ...base, background: 'rgba(115, 201, 247, 0.12)', borderColor: 'var(--color-primary)', color: 'var(--color-text)' }
+      return { ...base, background: 'var(--hue-3-wash)', borderColor: 'var(--color-primary)', color: 'var(--color-text)' }
     }
     return { ...base, opacity: 0.5 }
   }
