@@ -50,7 +50,7 @@ class Settings(BaseSettings):
     OLLAMA_HOST: str = "http://localhost:11434"
     OLLAMA_MODEL_FAST: str = "gemma4:e2b"
     OLLAMA_MODEL_DEEP: str = "gemma4:e4b"
-    OLLAMA_TUTOR_MODEL: str = "gemma4:e2b"  # FUTURE: replace with learnlocal-gemma4-e2b
+    OLLAMA_TUTOR_MODEL: str = "gemma4:e2b"
 
     # Language detection
     LANGDETECT_CONFIDENCE_THRESHOLD: float = 0.85

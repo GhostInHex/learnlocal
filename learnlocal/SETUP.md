@@ -117,11 +117,12 @@ python data/scripts/build_index.py
 When you are ready to go fully offline (Phase 3):
 
 1. Install [Ollama](https://ollama.com) on the teacher's laptop.
-2. Pull the Gemma model: `ollama pull learnlocal-gemma4`
-3. In `.env`, change these two values:
+2. Pull the Gemma models: `ollama pull gemma4:e2b` (and optionally `ollama pull gemma4:e4b`)
+3. In `.env`, confirm these values:
    ```
    USE_LOCAL_OLLAMA=true
-   OLLAMA_MODEL=learnlocal-gemma4
+   OLLAMA_MODEL_FAST=gemma4:e2b
+   OLLAMA_TUTOR_MODEL=gemma4:e2b
    ```
 4. Restart the server: `./scripts/stop.sh && ./scripts/start.sh`
 
