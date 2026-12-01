@@ -230,10 +230,10 @@ LearnLocal is licensed under the Creative Commons Attribution 4.0 International 
 
 ## Architecture
 
-- `learnlocal/`: `learnlocal/.env.example`, `learnlocal/.gitignore`
+- `tools/`: `tools/whackiest/classifier.py`, `tools/whackiest/commit_hook.py`
+- `desktop/`: `desktop/.gitignore`, `desktop/README.md`
+- `learnlocal/`
 - `docs/`
-- `desktop/`
-- `tools/`
 
 ## Install
 
