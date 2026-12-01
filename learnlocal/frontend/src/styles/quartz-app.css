@@ -3063,6 +3063,10 @@ table td {
   color: var(--text-inverse);
 }
 
+.t5-empty-roomy {
+  padding: var(--space-10);
+}
+
 .t5-clip {
   overflow: hidden;
 }

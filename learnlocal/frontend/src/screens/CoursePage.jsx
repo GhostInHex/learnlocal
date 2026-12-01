@@ -33,7 +33,7 @@ function fileLabel(path) {
 function TypeBadge({ path }) {
   const { label, bg, color, border } = fileLabel(path)
   return (
-    <span style={{ padding: 'var(--space-0-5) var(--space-2)', borderRadius: 'var(--radius-inner)', fontSize: '0.7rem', fontWeight: 500, background: bg, color, border: `1px solid ${border}` }}>
+    <span className="t5-badge" style={{ background: bg, color, border: `1px solid ${border}` }}>
       {label}
     </span>
   )
@@ -86,11 +86,11 @@ export function QuizFlow({ quiz, studentId, onDone, language = 'en' }) {
           : 'Good try - rest a little, then come back when you are ready.'
 
     return (
-      <div style={{ padding: 'var(--space-8) var(--space-4)', textAlign: 'center', maxWidth: 460, margin: '0 auto' }}>
-        <div style={{ fontSize: '3rem', fontWeight: 500, color, marginBottom: 6 }}>{pct}%</div>
-        <div style={{ color: 'var(--text-2)', marginBottom: 20 }}>{Math.round(result.score * questions.length)} of {questions.length} answered well</div>
-        <div style={{ fontSize: '1rem', color: 'var(--text-1)', marginBottom: 24 }}>{message}</div>
-        <button onClick={onDone} style={{ minHeight: 44, padding: 'var(--space-3) var(--space-8)', background: 'var(--button-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)', fontWeight: 500, cursor: 'pointer', fontSize: '0.95rem' }}>
+      <div className="t5-result">
+        <div className="t5-result-pct" style={{ color }}>{pct}%</div>
+        <div className="t5-result-sub">{Math.round(result.score * questions.length)} of {questions.length} answered well</div>
+        <div className="t5-result-msg">{message}</div>
+        <button onClick={onDone} className="t5-btn-back">
           Back to My Learning
         </button>
       </div>
@@ -98,20 +98,20 @@ export function QuizFlow({ quiz, studentId, onDone, language = 'en' }) {
   }
 
   return (
-    <div style={{ padding: 'var(--space-5) var(--space-4)', maxWidth: 560, margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 20 }}>
-        <span style={{ fontSize: '0.8rem', color: 'var(--text-2)', whiteSpace: 'nowrap' }}>{idx + 1} / {questions.length}</span>
-        <div style={{ flex: 1, height: 4, background: 'var(--border-strong)', borderRadius: 'var(--radius-inner)', overflow: 'hidden' }}>
-          <div style={{ height: '100%', background: 'var(--button-primary)', width: `${((idx + 1) / questions.length) * 100}%`, transition: 'width 0.3s' }} />
+    <div className="t5-quiz">
+      <div className="t5-quiz-progress">
+        <span className="t5-quiz-count">{idx + 1} / {questions.length}</span>
+        <div className="t5-quiz-track">
+          <div className="t5-quiz-fill" style={{ width: `${((idx + 1) / questions.length) * 100}%` }} />
         </div>
       </div>
 
-      <div style={{ background: 'var(--surface-card)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-frame)', padding: 'var(--space-4)', marginBottom: 14, display: 'flex', alignItems: 'flex-start', gap: 'var(--space-2)' }}>
-        <div style={{ fontWeight: 500, lineHeight: 1.5, flex: 1 }}>{question.question}</div>
+      <div className="t5-question">
+        {question.question}
         <TtsButton text={question.question} language={language} panelId={`course-quiz-q-${idx}`} small />
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginBottom: 16 }}>
+      <div className="t5-options">
         {(question.options || []).map((opt, i) => {
           let bg = 'var(--surface-page)'
           let border = 'var(--border-strong)'
@@ -142,11 +142,12 @@ export function QuizFlow({ quiz, studentId, onDone, language = 'en' }) {
             <button
               key={i}
               onClick={() => !confirmed && setSel(opt)}
-              style={{ padding: 'var(--space-3) var(--space-4)', textAlign: 'left', background: bg, border: `1px solid ${border}`, color, borderRadius: 'var(--radius-soft)', fontSize: '0.92rem', cursor: confirmed ? 'default' : 'pointer', transition: 'all 0.12s', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}
+              className="t5-option"
+              style={{ background: bg, border: `1px solid ${border}`, color, cursor: confirmed ? 'default' : 'pointer' }}
             >
               <span>{opt}</span>
               {endIcon ? (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: '0.85rem', fontWeight: 500 }}>
+                <span className="t5-option-end">
                   {endIcon}
                   <span>{endLabel}</span>
                 </span>
@@ -157,18 +158,18 @@ export function QuizFlow({ quiz, studentId, onDone, language = 'en' }) {
       </div>
 
       {confirmed && question.explanation && (
-        <div style={{ background: 'var(--surface-card)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-soft)', padding: 'var(--space-2) var(--space-4)', fontSize: '0.85rem', color: 'var(--text-2)', marginBottom: 14, lineHeight: 1.6, display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+        <div className="t5-explain">
           <Lightbulb size={15} />
           <span>{question.explanation}</span>
         </div>
       )}
 
       {!confirmed ? (
-        <button onClick={confirm} disabled={!sel} style={{ minHeight: 44, width: '100%', padding: 'var(--space-3)', background: sel ? 'var(--button-primary)' : 'var(--text-3)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)', fontWeight: 500, cursor: sel ? 'pointer' : 'default', fontSize: '0.95rem' }}>
+        <button onClick={confirm} disabled={!sel} className="t5-quiz-btn" style={{ background: sel ? 'var(--button-primary)' : 'var(--text-3)', color: 'var(--text-inverse)', cursor: sel ? 'pointer' : 'default' }}>
           Check My Answer
         </button>
       ) : (
-        <button onClick={next} style={{ minHeight: 44, width: '100%', padding: 'var(--space-3)', background: 'var(--button-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)', fontWeight: 500, cursor: 'pointer', fontSize: '0.95rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-2)' }}>
+        <button onClick={next} className="t5-quiz-btn t5-quiz-btn-next" style={{ background: 'var(--button-primary)', color: 'var(--text-inverse)', cursor: 'pointer' }}>
           <span>{idx + 1 < questions.length ? 'Next Question' : 'See How I Did'}</span>
           {idx + 1 < questions.length && <ArrowRight size={14} />}
         </button>
@@ -204,49 +205,47 @@ export default function CoursePage() {
   }
 
   return (
-    <div style={{ padding: 'var(--space-6) var(--space-5)', maxWidth: 900, margin: '0 auto' }}>
+    <div className="t5-course">
       {viewing && <MaterialViewer material={viewing} onClose={() => setViewing(null)} language={courseLanguage} />}
 
-      <div className="surface-card" style={{ padding: 20, marginBottom: 20 }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-2)', marginBottom: 6 }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', flex: 1 }}>
-            <BookOpenText size={22} weight="duotone" />
-            <h1 style={{ fontSize: 20, lineHeight: 24, fontWeight: 500, margin: 0 }}>{decoded}</h1>
-          </div>
+      <div className="surface-card t5-course-head">
+        <div className="t5-course-title-row">
+          <BookOpenText size={22} weight="duotone" />
+          <h1 className="t5-course-h1">{decoded}</h1>
           <TtsButton text={decoded} language={courseLanguage} panelId="course-title" small />
         </div>
-        <p style={{ color: 'var(--text-2)', fontSize: '0.88rem', margin: '0 0 var(--space-3)' }}>
+        <p className="t5-course-count">
           {materials.length} reading{materials.length !== 1 ? 's' : ''} and {quizzes.length} practice quiz{quizzes.length !== 1 ? 'zes' : ''} waiting for you
         </p>
         {subjectMastery.length > 0 ? (
-          <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
+          <div className="t5-mastery-list">
             {subjectMastery.map(m => {
               const pct = Math.round(m.mastery * 100)
               const bar = m.mastery < 0.40 ? 'var(--warn-mark)' : m.mastery < 0.75 ? 'var(--warn-mark)' : 'var(--hue-5-mark)'
               return (
                 <div key={m.topic}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: 3 }}>
-                    <span style={{ color: 'var(--text-2)' }}>{m.topic}</span>
-                    <span style={{ fontWeight: 500, color: bar }}>{pct}%</span>
+                  <div className="t5-mrow-top">
+                    <span className="t5-mrow-topic">{m.topic}</span>
+                    <span className="t5-mrow-pct" style={{ color: bar }}>{pct}%</span>
                   </div>
-                  <div style={{ height: 6, background: 'var(--border-strong)', borderRadius: 'var(--radius-inner)', overflow: 'hidden' }}>
-                    <div style={{ width: `${pct}%`, height: '100%', background: bar, borderRadius: 'var(--radius-inner)', transition: 'width 0.4s' }} />
+                  <div className="t5-track">
+                    <div className="t5-track-fill" style={{ width: `${pct}%`, background: bar }} />
                   </div>
                 </div>
               )
             })}
           </div>
         ) : (
-          <div style={{ fontSize: '0.82rem', color: 'var(--text-3)' }}>You have not started here yet - begin anytime you like.</div>
+          <div className="t5-faint-line">You have not started here yet - begin anytime you like.</div>
         )}
       </div>
 
-      <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 18, flexWrap: 'wrap' }}>
-        <button onClick={() => { setTab('materials'); setTakingQuiz(null) }} style={{ minHeight: 32, padding: 'var(--space-2) var(--space-4)', borderRadius: 'var(--radius-soft)', fontWeight: 500, background: tab === 'materials' ? 'var(--button-primary)' : 'transparent', color: tab === 'materials' ? 'var(--text-inverse)' : 'var(--text-2)', border: tab === 'materials' ? 'none' : '1px solid var(--border-strong)', cursor: 'pointer', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+      <div className="t5-tabs">
+        <button onClick={() => { setTab('materials'); setTakingQuiz(null) }} className={`t5-tab ${tab === 'materials' ? 't5-tab-on' : 't5-tab-off'}`}>
           <FileText size={16} />
           <span>Read & Learn {!matLoad && `(${materials.length})`}</span>
         </button>
-        <button onClick={() => { setTab('quizzes'); setTakingQuiz(null) }} style={{ minHeight: 32, padding: 'var(--space-2) var(--space-4)', borderRadius: 'var(--radius-soft)', fontWeight: 500, background: tab === 'quizzes' ? 'var(--button-primary)' : 'transparent', color: tab === 'quizzes' ? 'var(--text-inverse)' : 'var(--text-2)', border: tab === 'quizzes' ? 'none' : '1px solid var(--border-strong)', cursor: 'pointer', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+        <button onClick={() => { setTab('quizzes'); setTakingQuiz(null) }} className={`t5-tab ${tab === 'quizzes' ? 't5-tab-on' : 't5-tab-off'}`}>
           <PencilSimpleLine size={16} />
           <span>Practice Quizzes {!quizLoad && `(${quizzes.length})`}</span>
         </button>
@@ -254,24 +253,24 @@ export default function CoursePage() {
 
       {tab === 'materials' && (
         matLoad ? (
-          <p style={{ color: 'var(--text-2)' }}>Getting things ready...</p>
+          <p className="t5-muted-line">Getting things ready...</p>
         ) : materials.length === 0 ? (
-          <div className="surface-card" style={{ padding: 'var(--space-10)', textAlign: 'center', color: 'var(--text-2)' }}>
+          <div className="surface-card t5-empty t5-empty-roomy">
             <FileText size={34} />
-            <div style={{ marginTop: 8 }}>No readings here yet - your teacher will add some soon.</div>
+            <div className="t5-empty-icon">No readings here yet - your teacher will add some soon.</div>
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 'var(--space-3)' }}>
+          <div className="t5-grid-materials">
             {materials.map((m) => (
-              <div key={m.id} className="surface-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-2)' }}>
-                  <span style={{ fontWeight: 500, fontSize: '0.92rem', flex: 1, lineHeight: 1.4 }}>{m.title}</span>
+              <div key={m.id} className="surface-card t5-material-card">
+                <div className="t5-material-top">
+                  <span className="t5-material-title">{m.title}</span>
                   <TypeBadge path={m.file_path} />
                   <TtsButton text={m.title} language={courseLanguage} panelId={`course-material-${m.id}`} small />
                 </div>
-                {m.faiss_indexed ? <span style={{ fontSize: '0.72rem', color: 'var(--color-success)', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}><CheckCircle size={13} />Ready to explore with help</span> : null}
-                <span style={{ fontSize: '0.74rem', color: 'var(--text-3)' }}>{relTime(m.created_at)}</span>
-                <button onClick={() => setViewing(m)} style={{ padding: 'var(--space-2)', background: 'var(--button-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)', fontWeight: 500, cursor: 'pointer', fontSize: '0.88rem', marginTop: 'auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-2)' }}>
+                {m.faiss_indexed ? <span className="t5-material-ready"><CheckCircle size={13} />Ready to explore with help</span> : null}
+                <span className="t5-material-time">{relTime(m.created_at)}</span>
+                <button onClick={() => setViewing(m)} className="t5-btn-open">
                   <ArrowSquareOut size={14} />
                   <span>Open</span>
                 </button>
@@ -283,38 +282,37 @@ export default function CoursePage() {
 
       {tab === 'quizzes' && (
         takingQuiz ? (
-          <div className="surface-card" style={{ overflow: 'hidden' }}>
-            <div style={{ padding: 'var(--space-4) var(--space-4)', borderBottom: '1px solid var(--border-strong)', display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-              <button onClick={() => setTakingQuiz(null)} style={{ background: 'none', border: '1px solid var(--border-strong)', color: 'var(--text-2)', borderRadius: 'var(--radius-soft)', padding: 'var(--space-2) var(--space-3)', cursor: 'pointer', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <div className="surface-card t5-clip">
+            <div className="t5-backbar-strong">
+              <button onClick={() => setTakingQuiz(null)} className="t5-backbtn-strong">
                 <X size={14} />
                 <span>Back</span>
               </button>
-              <span style={{ fontWeight: 500, flex: 1 }}>{takingQuiz.title}</span>
+              <span className="t5-backtitle">{takingQuiz.title}</span>
               <TtsButton text={takingQuiz.title} language={courseLanguage} panelId={`course-quiz-title-${takingQuiz.id}`} small />
             </div>
             <QuizFlow quiz={takingQuiz} studentId={studentId} onDone={() => setTakingQuiz(null)} language={courseLanguage} />
           </div>
         ) : quizLoad ? (
-          <p style={{ color: 'var(--text-2)' }}>Getting things ready...</p>
+          <p className="t5-muted-line">Getting things ready...</p>
         ) : quizzes.length === 0 ? (
-          <div className="surface-card" style={{ padding: 'var(--space-10)', textAlign: 'center', color: 'var(--text-2)' }}>
+          <div className="surface-card t5-empty t5-empty-roomy">
             <ClipboardText size={34} />
-            <div style={{ marginTop: 8 }}>No practice here yet - check back soon for something new.</div>
+            <div className="t5-empty-icon">No practice here yet - check back soon for something new.</div>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+          <div className="t5-quiz-rows">
             {quizzes.map((q) => (
-              <div key={q.id} className="surface-card" style={{ padding: 16, display: 'flex', alignItems: 'center', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
+              <div key={q.id} className="surface-card t5-quiz-row">
                 <PencilSimpleLine size={20} />
-                <div style={{ flex: 1, minWidth: 140 }}>
-                  <div style={{ fontWeight: 500, marginBottom: 2 }}>{q.title}</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-2)' }}>
+                <div className="t5-quiz-row-main">
+                  <div className="t5-quiz-row-title">{q.title}</div>
+                  <div className="t5-quiz-row-sub">
                     {q.question_count} question{q.question_count !== 1 ? 's' : ''} · {q.assigned_to === 'all' ? 'For everyone' : 'Just for you'}
                   </div>
                 </div>
                 <TtsButton text={q.title} language={courseLanguage} panelId={`course-quiz-list-${q.id}`} small />
-                <button onClick={() => setTakingQuiz(q)} style={{ padding: 'var(--space-2) var(--space-4)', background: 'var(--button-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)', fontWeight: 500, cursor: 'pointer', fontSize: '0.88rem', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                  <Play size={14} />
+                <button onClick={() => setTakingQuiz(q)} className="t5-btn-start">                  <Play size={14} />
                   <span>Start Practice</span>
                 </button>
               </div>
