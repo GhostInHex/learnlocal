@@ -416,7 +416,7 @@ export default function StudentLayout() {
         justify-content: center;
         height: 100vh;
         background: var(--bg);
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        font-family: var(--font-sans);
         color: var(--text);
         text-align: center;
         padding: 20px;

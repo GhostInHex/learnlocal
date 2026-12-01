@@ -93,7 +93,7 @@ function renderInline(text) {
     if (part.startsWith('`') && part.endsWith('`')) {
       return (
         <code key={i} style={{
-          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+          fontFamily: 'var(--font-mono)',
           fontSize: '0.92em',
           background: 'var(--surface-soft)',
           border: '1px solid var(--border)',
