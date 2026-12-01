@@ -141,11 +141,14 @@ function NetworkHeartbeat() {
 }
 
 function NetworkGate({ children }) {
-  const isOfflineTest = new URLSearchParams(window.location.search).get('offline_test') === '1'
+  const { pathname, search } = useLocation()
+  const isOfflineTest = new URLSearchParams(search).get('offline_test') === '1'
+  const isPublicLanding = pathname === '/' && !isOfflineTest
   const [state, setState] = useState(isOfflineTest ? 'down' : 'checking')
   const failCountRef = useRef(0)
 
   useEffect(() => {
+    if (isPublicLanding) return undefined
     let cancelled = false
     let intervalId = null
 
@@ -189,11 +192,11 @@ function NetworkGate({ children }) {
       cancelled = true
       if (intervalId) clearInterval(intervalId)
     }
-  }, [])
+  }, [isPublicLanding])
 
   // When down: start retrying every 3 s (unless offline_test=1)
   useEffect(() => {
-    if (state !== 'down' || isOfflineTest) return
+    if (isPublicLanding || state !== 'down' || isOfflineTest) return
     const id = setInterval(() => {
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), 6000)
@@ -202,8 +205,9 @@ function NetworkGate({ children }) {
         .catch(() => clearTimeout(timer))
     }, 3000)
     return () => clearInterval(id)
-  }, [state])
+  }, [isPublicLanding, state, isOfflineTest])
 
+  if (isPublicLanding) return children
   if (state === 'checking') return <div className="page-shell" style={{ minHeight: '100vh' }} />
   if (state === 'down') return <OfflineScreen />
   return children
