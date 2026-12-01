@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowSquareOut, X } from '@phosphor-icons/react'
 import { getMaterialFileUrl } from '../api/client'
+import TtsButton from './TtsButton'
 
 function fileExt(path) {
   return (path || '').split('.').pop().toLowerCase()
@@ -22,7 +23,7 @@ function TypeBadge({ path }) {
   )
 }
 
-export default function MaterialViewer({ material, onClose }) {
+export default function MaterialViewer({ material, onClose, language = 'en' }) {
   const [txt, setTxt] = useState(null)
   const url = getMaterialFileUrl(material.id)
   const ext = fileExt(material.file_path)
@@ -50,6 +51,7 @@ export default function MaterialViewer({ material, onClose }) {
         </button>
         <span style={{ fontWeight: 700, flex: '1 1 180px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{material.title}</span>
         <TypeBadge path={material.file_path} />
+        {isTxt && txt && <TtsButton text={txt} language={language} panelId={`material-${material.id}-txt`} small />}
         <a href={url} target="_blank" rel="noreferrer" style={{ padding: '6px 10px', minHeight: 38, borderRadius: 'var(--radius-md)', background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)', textDecoration: 'none', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <ArrowSquareOut size={14} />
           <span>Open separately</span>
@@ -64,6 +66,11 @@ export default function MaterialViewer({ material, onClose }) {
         )}
         {isTxt && (
           <div style={{ height: '100%', overflow: 'auto', padding: 24 }}>
+            {txt && (
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+                <TtsButton text={txt} language={language} panelId={`material-${material.id}-body`} />
+              </div>
+            )}
             <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '0.95rem', lineHeight: 1.7, maxWidth: 760, margin: '0 auto', color: 'var(--color-text)' }}>{txt ?? 'Opening your file…'}</pre>
           </div>
         )}

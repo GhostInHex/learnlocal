@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowsClockwise,
@@ -18,8 +18,10 @@ import {
   exportRosterSync,
   generateMultigradePlan,
   getApiKeysStatus,
+  getPersonaVoiceMode,
   getSyncStatus,
   getTtsStatus,
+  setPersonaVoiceMode,
   gradeWorksheetPhoto,
   importContentPackFile,
   importRosterSync,
@@ -67,6 +69,26 @@ export default function TeacherHackathonTools({ students = [] }) {
   const [awsKey, setAwsKey] = useState('')
   const [awsSecret, setAwsSecret] = useState('')
   const [awsBucket, setAwsBucket] = useState('')
+  const [useScribe, setUseScribe] = useState(false)
+  const [personaVoiceMode, setPersonaVoiceMode] = useState('bey')
+  const [personaVoiceLoading, setPersonaVoiceLoading] = useState(false)
+  const [personaVoiceError, setPersonaVoiceError] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    getPersonaVoiceMode()
+      .then((d) => { if (!cancelled) setPersonaVoiceMode(d?.mode || 'bey') })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    getApiKeysStatus()
+      .then((d) => { if (!cancelled) setUseScribe(Boolean(d?.stt_use_scribe)) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
 
   const formatSyncTime = (iso) => {
     if (!iso) return ''
@@ -196,6 +218,33 @@ export default function TeacherHackathonTools({ students = [] }) {
     refetchKeys()
     refetchSync()
     refetchTts()
+  }
+
+  const handleToggleScribe = async (e) => {
+    const next = e.target.checked
+    setUseScribe(next)
+    try {
+      await saveApiKeys({ stt_use_scribe: next })
+      refetchKeys()
+    } catch {
+      setUseScribe(!next)
+    }
+  }
+
+  const handlePersonaVoiceModeChange = async (e) => {
+    const next = e.target.value
+    const previous = personaVoiceMode
+    setPersonaVoiceMode(next)
+    setPersonaVoiceError('')
+    setPersonaVoiceLoading(true)
+    try {
+      await setPersonaVoiceMode(next)
+    } catch (err) {
+      setPersonaVoiceMode(previous)
+      setPersonaVoiceError(err?.message || 'Could not save the voice mode.')
+    } finally {
+      setPersonaVoiceLoading(false)
+    }
   }
 
   const fieldStyle = {
@@ -430,6 +479,29 @@ export default function TeacherHackathonTools({ students = [] }) {
                 <Key size={15} />
                 <span>{showKeys ? 'Hide Cloud Keys' : 'Optional Cloud Keys (AWS / ElevenLabs)'}</span>
               </button>
+            </div>
+
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.86rem', cursor: 'pointer' }}>
+              <input type="checkbox" checked={useScribe} onChange={handleToggleScribe} />
+              <span>Use ElevenLabs Scribe for transcription (off by default, local Whisper stays default)</span>
+            </label>
+
+            <div style={{ display: 'grid', gap: 6, paddingTop: 10, borderTop: '1px solid var(--color-border, var(--border))' }}>
+              <label style={labelStyle} htmlFor="persona-voice-mode-select">Persona voice mode</label>
+              <select
+                id="persona-voice-mode-select"
+                value={personaVoiceMode}
+                onChange={handlePersonaVoiceModeChange}
+                disabled={personaVoiceLoading}
+                style={fieldStyle}
+              >
+                <option value="bey">Beyond Presence in a new tab</option>
+                <option value="elevenlabs">ElevenLabs voices in this page</option>
+                <option value="both">Both</option>
+              </select>
+              <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted, var(--text-muted))' }}>
+                {personaVoiceLoading ? 'Saving...' : personaVoiceError || 'Both keeps the new tab link and adds the in-page read-aloud panel.'}
+              </span>
             </div>
 
             {showKeys && (

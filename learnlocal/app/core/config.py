@@ -80,6 +80,20 @@ class Settings(BaseSettings):
     ELEVENLABS_VOICE_ID: str = "21m00Tcm4TlvDq8ikWAM"
     ELEVENLABS_MODEL_ID: str = "eleven_multilingual_v2"
     ELEVENLABS_CACHE_DIR: str = "./data/voices/elevenlabs_cache"
+    ELEVENLABS_VOICES_BY_LANGUAGE: dict[str, str] = {
+        "en": "21m00Tcm4TlvDq8ikWAM",
+        "hi": "GvvDMEpFtKJF9BzmGlsY",
+        "kn": "3k3x98IEKnGzcnFAUsKm",
+        "ta": "y8EKWyEONkvRXZb7bXlGN",
+        "bn": "3kfRnrArlHmmGuI1eRy0",
+        "mr": "x4i8JAC8Vt9nwBuvyDhX",
+        "ml": "0NrhFS2fJ5gPa0Iclso0",
+        "te": "6yK2lubzcER0B55WVj1xS",
+        "gu": "24eGlHRQI1p9MzjathuL",
+        "pa": "MRLncDPss3oKNcDKrNHq",
+        "ur": "t4iu327wZMdSWAuGICs6",
+        "ar": "qoN0kxzOBSLnxEoSautM",
+    }
 
     # AWS S3 & Offline Sync Hub (optional cloud sync — falls back to local folder/USB hub)
     AWS_ACCESS_KEY_ID: str = ""
@@ -94,6 +108,9 @@ class Settings(BaseSettings):
     # missing or mismatched. When empty (dev default), packs are still
     # imported but flagged signature_verified=False / unverified.
     CONTENT_PACK_SECRET: str = ""
+
+    # Speech-to-text
+    STT_USE_SCRIBE: bool = False
 
     # Whisper / TTS (Phase 2–3, not used yet)
     WHISPER_BINARY: str = "./bin/whisper.exe" if _IS_WINDOWS else "./bin/whisper"

@@ -14,12 +14,14 @@ import re
 import subprocess
 import wave
 from collections.abc import AsyncGenerator
+from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
 from loguru import logger
 
 from app.core.config import settings
+from app.core.languages import normalize_language_code
 
 logger.info("TTS client initialised")
 logger.info("Piper binary: {}", settings.PIPER_BINARY)
@@ -55,6 +57,101 @@ VOICE_MAP: dict[str, tuple[str, str]] = {
     "ur": ("mms", "facebook/mms-tts-urd-script_arabic"),  # Urdu - needs uroman check
 }
 
+
+@dataclass(frozen=True)
+class VoiceRecord:
+    elevenlabs_voice_id: str
+    piper_voice: str
+    mms_model_id: str
+    engine_priority: tuple[str, ...]
+
+
+def _registry_entry(
+    lang: str,
+    piper_voice: str,
+    mms_model_id: str,
+    priority: tuple[str, ...],
+) -> VoiceRecord:
+    voice_id = settings.ELEVENLABS_VOICES_BY_LANGUAGE.get(
+        lang, settings.ELEVENLABS_VOICE_ID
+    )
+    return VoiceRecord(
+        elevenlabs_voice_id=voice_id,
+        piper_voice=piper_voice,
+        mms_model_id=mms_model_id,
+        engine_priority=priority,
+    )
+
+
+VOICE_REGISTRY: dict[str, VoiceRecord] = {
+    "en": _registry_entry("en", "en_US-lessac-medium", "", ("elevenlabs", "piper")),
+    "hi": _registry_entry("hi", "hi_IN-pratham-medium", "", ("elevenlabs", "piper")),
+    "kn": _registry_entry(
+        "kn", "", "facebook/mms-tts-kan", ("elevenlabs", "mms", "piper")
+    ),
+    "ta": _registry_entry(
+        "ta", "", "facebook/mms-tts-tam", ("elevenlabs", "mms", "piper")
+    ),
+    "bn": _registry_entry(
+        "bn", "", "facebook/mms-tts-ben", ("elevenlabs", "mms", "piper")
+    ),
+    "mr": _registry_entry(
+        "mr", "", "facebook/mms-tts-mar", ("elevenlabs", "mms", "piper")
+    ),
+    "ml": _registry_entry(
+        "ml", "", "facebook/mms-tts-mal", ("elevenlabs", "mms", "piper")
+    ),
+    "te": _registry_entry(
+        "te", "", "facebook/mms-tts-tel", ("elevenlabs", "mms", "piper")
+    ),
+    "gu": _registry_entry(
+        "gu", "", "facebook/mms-tts-guj", ("elevenlabs", "mms", "piper")
+    ),
+    "pa": _registry_entry(
+        "pa", "", "facebook/mms-tts-pan", ("elevenlabs", "mms", "piper")
+    ),
+    "ur": _registry_entry(
+        "ur", "", "facebook/mms-tts-urd-script_arabic", ("elevenlabs", "mms", "piper")
+    ),
+    "ar": _registry_entry("ar", "ar_JO-kareem-medium", "", ("elevenlabs", "piper")),
+}
+
+for _lang, (_engine, _voice) in VOICE_MAP.items():
+    if _lang in VOICE_REGISTRY:
+        continue
+    _norm = normalize_language_code(_lang)
+    VOICE_REGISTRY[_norm] = _registry_entry(
+        _norm,
+        _voice if _engine == "piper" else "",
+        _voice if _engine == "mms" else "",
+        (_engine,),
+    )
+
+TWELVE_LANGUAGES: tuple[str, ...] = (
+    "en",
+    "hi",
+    "kn",
+    "ta",
+    "bn",
+    "mr",
+    "ml",
+    "te",
+    "gu",
+    "pa",
+    "ur",
+    "ar",
+)
+
+
+def resolve_voice(language: str) -> VoiceRecord:
+    """Return the registry record for a language, falling back to English."""
+    code = normalize_language_code(language)
+    record = VOICE_REGISTRY.get(code)
+    if record is not None:
+        return record
+    return VOICE_REGISTRY["en"]
+
+
 _executor = concurrent.futures.ThreadPoolExecutor(
     max_workers=4, thread_name_prefix="tts"
 )
@@ -83,6 +180,16 @@ def get_tts_status() -> dict:
     ready = piper_binary.exists() and voices_dir.exists() and bool(voice_files)
     el_cache_dir = Path(settings.ELEVENLABS_CACHE_DIR)
     el_cached = len(list(el_cache_dir.glob("*.wav"))) if el_cache_dir.exists() else 0
+    languages: dict[str, dict] = {}
+    for code in TWELVE_LANGUAGES:
+        record = VOICE_REGISTRY[code]
+        languages[code] = {
+            "engine": record.engine_priority[0],
+            "elevenlabs_voice_id": record.elevenlabs_voice_id,
+            "piper_voice": record.piper_voice or None,
+            "mms_model_id": record.mms_model_id or None,
+            "engine_priority": list(record.engine_priority),
+        }
     return {
         "ready": ready,
         "piper_binary": str(piper_binary),
@@ -97,6 +204,7 @@ def get_tts_status() -> dict:
         "elevenlabs_configured": bool(settings.ELEVENLABS_API_KEY),
         "elevenlabs_voice_id": settings.ELEVENLABS_VOICE_ID,
         "elevenlabs_cached_clips": el_cached,
+        "languages": languages,
     }
 
 
@@ -295,11 +403,13 @@ async def _piper_speak(text: str, voice_name: str) -> bytes:
 def _elevenlabs_cache_path(
     text: str, language: str, voice_id: str | None = None
 ) -> Path:
-    vid = voice_id or settings.ELEVENLABS_VOICE_ID
-    language = (language or "en").lower()
-    digest = hashlib.sha256(f"{language}:{vid}:{text.strip()}".encode()).hexdigest()[
-        :24
-    ]
+    code = normalize_language_code(language)
+    record = resolve_voice(code)
+    vid = voice_id or record.elevenlabs_voice_id
+    model_id = settings.ELEVENLABS_MODEL_ID or "eleven_multilingual_v2"
+    digest = hashlib.sha256(
+        f"{code}:{vid}:{model_id}:{text.strip()}".encode()
+    ).hexdigest()[:24]
     cache_dir = Path(settings.ELEVENLABS_CACHE_DIR)
     cache_dir.mkdir(parents=True, exist_ok=True)
     _elevenlabs_prune_cache()
@@ -308,7 +418,9 @@ def _elevenlabs_cache_path(
 
 async def _elevenlabs_speak_or_cache(text: str, language: str) -> bytes:
     """Return cached ElevenLabs WAV if present; fetch & cache when online + key set."""
-    cache_file = _elevenlabs_cache_path(text, language)
+    code = normalize_language_code(language)
+    record = resolve_voice(code)
+    cache_file = _elevenlabs_cache_path(text, code, record.elevenlabs_voice_id)
     if cache_file.exists():
         try:
             data = cache_file.read_bytes()
@@ -322,7 +434,7 @@ async def _elevenlabs_speak_or_cache(text: str, language: str) -> bytes:
     if not settings.ELEVENLABS_API_KEY or _is_force_offline():
         return b""
 
-    voice_id = settings.ELEVENLABS_VOICE_ID or "21m00Tcm4TlvDq8ikWAM"
+    voice_id = record.elevenlabs_voice_id or "21m00Tcm4TlvDq8ikWAM"
     url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=pcm_22050"
     headers = {
         "xi-api-key": settings.ELEVENLABS_API_KEY,
@@ -331,6 +443,7 @@ async def _elevenlabs_speak_or_cache(text: str, language: str) -> bytes:
     payload = {
         "text": text[:2000],
         "model_id": settings.ELEVENLABS_MODEL_ID or "eleven_multilingual_v2",
+        "language_code": code,
     }
     try:
         async with httpx.AsyncClient(timeout=8.0) as client:
@@ -346,16 +459,33 @@ async def _elevenlabs_speak_or_cache(text: str, language: str) -> bytes:
 
 
 # Public API
+async def _offline_speak(text: str, record: VoiceRecord) -> bytes:
+    """Run the offline engine for a registry record and return WAV bytes."""
+    for engine in record.engine_priority:
+        if engine == "elevenlabs":
+            continue
+        if engine == "piper" and record.piper_voice:
+            result = await _piper_speak(text, record.piper_voice)
+            if result:
+                return result
+            break
+        if engine == "mms" and record.mms_model_id:
+            result = await _mms_speak(text, record.mms_model_id)
+            if result:
+                return result
+            break
+    return await _piper_speak(text, "en_US-lessac-medium")
+
+
 async def speak(text: str, language: str) -> bytes:
     """Single-shot synthesis: checks ElevenLabs cache/API first, then falls back to Piper/MMS."""
-    cached_or_el = await _elevenlabs_speak_or_cache(text, language)
+    code = normalize_language_code(language)
+    record = resolve_voice(code)
+    cached_or_el = await _elevenlabs_speak_or_cache(text, code)
     if cached_or_el:
         return cached_or_el
-    engine, voice_or_model = VOICE_MAP.get(language, ("piper", "en_US-lessac-medium"))
     try:
-        if engine == "piper":
-            return await _piper_speak(text, voice_or_model)
-        return await _mms_speak(text, voice_or_model)
+        return await _offline_speak(text, record)
     except Exception as e:
         logger.error("TTS speak() error: {}", e)
         return b""
@@ -368,15 +498,16 @@ async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, Non
     Per-sentence ElevenLabs cache hits are served first; misses fall back to
     Piper/MMS synthesis for that sentence.
     """
-    engine, voice_or_model = VOICE_MAP.get(language, ("piper", "en_US-lessac-medium"))
+    code = normalize_language_code(language)
+    record = resolve_voice(code)
     sentences = [s for s in split_sentences(text) if s.strip()]
     if not sentences:
         return
 
     loop = asyncio.get_event_loop()
 
-    if engine == "piper":
-        voice_path = Path(settings.VOICES_DIR) / f"{voice_or_model}.onnx"
+    if record.piper_voice:
+        voice_path = Path(settings.VOICES_DIR) / f"{record.piper_voice}.onnx"
         if not voice_path.exists():
             voice_path = Path(settings.VOICES_DIR) / "en_US-lessac-medium.onnx"
         if not voice_path.exists():
@@ -390,7 +521,7 @@ async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, Non
             return
         voice_path_str = str(voice_path)
         for sentence in sentences:
-            cached = await _elevenlabs_speak_or_cache(sentence, language)
+            cached = await _elevenlabs_speak_or_cache(sentence, code)
             if cached:
                 yield cached
                 continue
@@ -406,8 +537,8 @@ async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, Non
         for sentence in sentences:
             try:
                 wav = await _elevenlabs_speak_or_cache(
-                    sentence, language
-                ) or await _mms_speak(sentence, voice_or_model)
+                    sentence, code
+                ) or await _mms_speak(sentence, record.mms_model_id)
                 if wav:
                     yield wav
             except Exception as e:

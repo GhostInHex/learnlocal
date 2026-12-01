@@ -198,6 +198,13 @@ _SCRIPT_RULES: dict[str, str] = {
     "yi": "Use Hebrew script.",
 }
 
+# Language codes whose registry entries are keyed by primary code, so regional
+# BCP47 tags (hi_IN, kn-IN, ...) collapse to the primary code. English keeps
+# its full tag (En_US stays en-us) because it has no regional collapse rule.
+_REGIONAL_COLLAPSE: frozenset[str] = frozenset(
+    {"hi", "kn", "ta", "bn", "mr", "ml", "te", "gu", "pa", "ur", "ar"}
+)
+
 _LANGUAGE_ALIASES: dict[str, str] = {
     "sinhala": "si",
     "sinhalese": "si",
@@ -210,6 +217,7 @@ _LANGUAGE_ALIASES: dict[str, str] = {
     "kiswahili": "sw",
     "russian": "ru",
     "kannada": "kn",
+    "zh-tw": "zh-tw",
 }
 
 _SCRIPT_CHECKS: dict[str, tuple[str, list[str]]] = {
@@ -260,9 +268,15 @@ def normalize_language_code(language: str | None) -> str:
     lowered = value.lower()
     if lowered in _LANGUAGE_ALIASES:
         return _LANGUAGE_ALIASES[lowered]
-    if lowered == "zh-tw":
+    if lowered == "zh tw":
         return "zh-tw"
-    return lowered
+    parts = lowered.replace("_", "-").split("-")
+    primary = parts[0]
+    if primary == "zh" and len(parts) > 1 and parts[1] == "tw":
+        return "zh-tw"
+    if primary in _REGIONAL_COLLAPSE:
+        return primary
+    return lowered.replace("_", "-")
 
 
 def language_display_name(language: str | None) -> str:
