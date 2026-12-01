@@ -8,9 +8,9 @@ function fileExt(path) {
 
 function fileLabel(path) {
   const ext = fileExt(path)
-  if (ext === 'pdf') return { label: 'PDF', bg: '#f6e2d3', color: '#9a4523', border: '#dfae8f' }
-  if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) return { label: 'Picture', bg: '#e6ecd9', color: '#4f7d4a', border: '#b3c69c' }
-  return { label: 'Document', bg: '#e6ecd9', color: '#4f7d4a', border: '#b3c69c' }
+  if (ext === 'pdf') return { label: 'PDF', bg: 'var(--hue-4-wash)', color: 'var(--hue-4-label)', border: 'var(--hue-4-line)' }
+  if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) return { label: 'Picture', bg: 'var(--hue-5-wash)', color: 'var(--hue-5-label)', border: 'var(--hue-5-line)' }
+  return { label: 'Document', bg: 'var(--hue-5-wash)', color: 'var(--hue-5-label)', border: 'var(--hue-5-line)' }
 }
 
 function TypeBadge({ path }) {

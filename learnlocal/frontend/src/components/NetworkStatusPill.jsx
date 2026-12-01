@@ -9,7 +9,7 @@ function readDisplay(status) {
   if (network.use_26b) {
     return {
       label: 'Connected',
-      dot: '#2e7d32',
+      dot: 'var(--hue-5-mark)',
       pulse: true,
     }
   }
@@ -125,7 +125,7 @@ export default function NetworkStatusPill({
           padding: fullWidth ? '9px 14px' : '4px 12px',
           border: fullWidth ? '1px solid var(--color-border)' : '1px solid rgba(255,255,255,0.22)',
           background: fullWidth ? 'var(--color-surface-2)' : 'var(--color-primary)',
-          color: fullWidth ? 'var(--text)' : 'white',
+          color: fullWidth ? 'var(--text)' : 'var(--text-inverse)',
           fontSize: fullWidth ? '0.92rem' : 12,
           fontWeight: 700,
           display: 'inline-flex',
@@ -198,7 +198,7 @@ export default function NetworkStatusPill({
               borderRadius: 8,
               padding: '8px 10px',
               background: 'var(--color-primary)',
-              color: 'white',
+              color: 'var(--text-inverse)',
               fontWeight: 700,
               cursor: 'pointer',
             }}

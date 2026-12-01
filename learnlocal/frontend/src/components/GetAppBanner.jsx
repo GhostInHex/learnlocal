@@ -104,7 +104,7 @@ export default function GetAppBanner({ compact = false }) {
 
   const modal = showModal && (
     <div
-      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'grid', placeItems: 'center', zIndex: 9000, padding: 16 }}
+      style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 9000, padding: 16 }}
       onClick={() => setShowModal(false)}
     >
       <div
@@ -112,7 +112,7 @@ export default function GetAppBanner({ compact = false }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ background: 'rgba(181,84,44,0.12)', color: 'var(--accent)', borderRadius: 10, padding: 8, display: 'flex' }}>
+          <span style={{ background: 'var(--accent-wash)', color: 'var(--accent)', borderRadius: 10, padding: 8, display: 'flex' }}>
             <RocketLaunch size={20} weight="duotone" />
           </span>
           <strong style={{ fontSize: '1rem' }}>Save LearnLocal to Home Screen</strong>
@@ -123,7 +123,7 @@ export default function GetAppBanner({ compact = false }) {
         <button
           type="button"
           onClick={() => setShowModal(false)}
-          style={{ background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 10, padding: '10px 0', fontWeight: 700, cursor: 'pointer' }}
+          style={{ background: 'var(--accent)', color: 'var(--text-inverse)', border: 'none', borderRadius: 10, padding: '10px 0', fontWeight: 700, cursor: 'pointer' }}
         >
           Sounds good
         </button>
@@ -133,7 +133,7 @@ export default function GetAppBanner({ compact = false }) {
 
   const fontModal = showFontModal && (
     <div
-      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'grid', placeItems: 'center', zIndex: 9000, padding: 16 }}
+      style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 9000, padding: 16 }}
       onClick={() => setShowFontModal(false)}
     >
       <div
@@ -141,7 +141,7 @@ export default function GetAppBanner({ compact = false }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ background: 'rgba(181,84,44,0.08)', color: 'var(--color-primary, var(--accent))', borderRadius: 10, padding: 8, display: 'flex' }}>
+          <span style={{ background: 'var(--accent-wash)', color: 'var(--color-primary, var(--accent))', borderRadius: 10, padding: 8, display: 'flex' }}>
             <RocketLaunch size={18} weight="duotone" />
           </span>
           <strong style={{ fontSize: '1rem' }}>Pick a reading font</strong>
@@ -174,7 +174,7 @@ export default function GetAppBanner({ compact = false }) {
           <button
             type="button"
             onClick={() => { applyFontChoice(fontChoice); setShowFontModal(false) }}
-            style={{ background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 10, padding: '8px 12px', fontWeight: 700, cursor: 'pointer' }}
+            style={{ background: 'var(--accent)', color: 'var(--text-inverse)', border: 'none', borderRadius: 10, padding: '8px 12px', fontWeight: 700, cursor: 'pointer' }}
           >
             Save choice
           </button>
@@ -218,7 +218,7 @@ export default function GetAppBanner({ compact = false }) {
 
   return (
     <>
-      <div style={{ background: 'var(--accent)', borderRadius: 14, padding: '18px 20px', margin: '14px 0', color: 'white', position: 'relative', boxShadow: '0 4px 18px rgba(181,84,44,0.28)' }}>
+      <div style={{ background: 'var(--accent)', borderRadius: 14, padding: '18px 20px', margin: '14px 0', color: 'var(--text-inverse)', position: 'relative', boxShadow: 'var(--elev-overlay)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
           <div style={{ background: 'rgba(255,255,255,0.18)', borderRadius: 10, padding: 9, display: 'flex' }}>
             <RocketLaunch size={22} weight="duotone" />
@@ -230,7 +230,7 @@ export default function GetAppBanner({ compact = false }) {
         </div>
         <button
           onClick={handleInstall}
-          style={{ width: '100%', padding: '11px 0', background: 'white', color: 'var(--accent)', border: 'none', borderRadius: 10, fontWeight: 700, fontSize: '0.95rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+          style={{ width: '100%', padding: '11px 0', background: 'var(--surface-raised)', color: 'var(--accent)', border: 'none', borderRadius: 10, fontWeight: 700, fontSize: '0.95rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
         >
           <RocketLaunch size={17} weight="duotone" />
           Save to Home Screen
