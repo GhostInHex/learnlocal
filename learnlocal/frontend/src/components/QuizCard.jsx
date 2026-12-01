@@ -1,3 +1,5 @@
+import TtsButton from './TtsButton'
+
 export default function QuizCard({
   question,
   options,
@@ -5,6 +7,7 @@ export default function QuizCard({
   answered,
   selectedAnswer,
   correctAnswer,
+  language = 'en',
 }) {
   function optionStyle(opt) {
     const base = {
@@ -34,15 +37,19 @@ export default function QuizCard({
 
   return (
     <div style={{ padding: '0 var(--space-1)' }}>
-      <p style={{
-        fontSize: '1.1rem',
-        fontWeight: 500,
-        color: 'var(--text-1)',
-        marginBottom: 'var(--space-5)',
-        lineHeight: 1.5,
-      }}>
-        {question}
-      </p>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-2)', marginBottom: 'var(--space-5)' }}>
+        <p style={{
+          fontSize: '1.1rem',
+          fontWeight: 500,
+          color: 'var(--text-1)',
+          lineHeight: 1.5,
+          flex: 1,
+          margin: 0,
+        }}>
+          {question}
+        </p>
+        <TtsButton text={question} language={language} panelId="quiz-question" small />
+      </div>
       {options.map(opt => (
         <button
           key={opt}

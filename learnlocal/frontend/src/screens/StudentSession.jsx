@@ -32,6 +32,7 @@ import ChatMessage from '../components/ChatMessage'
 import MasteryBadge from '../components/MasteryBadge'
 import QuizCard from '../components/QuizCard'
 import Spinner from '../components/Spinner'
+import TtsButton from '../components/TtsButton'
 import { useSSE } from '../hooks/useSSE'
 
 const TOOL_LABELS = {
@@ -642,7 +643,14 @@ export default function StudentSession() {
             </div>
           )}
           {messages.map((msg, i) => (
-            <ChatMessage key={i} role={msg.role} content={msg.content} attachment={msg.attachment} isStreaming={msg.isStreaming} />
+            <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: msg.role === 'user' ? 'flex-end' : 'flex-start', gap: 4 }}>
+              <ChatMessage role={msg.role} content={msg.content} attachment={msg.attachment} isStreaming={msg.isStreaming} />
+              {msg.role === 'assistant' && !msg.isStreaming && msg.content?.trim() && (
+                <div style={{ paddingLeft: 6, marginTop: -8, marginBottom: 8 }}>
+                  <TtsButton text={msg.content} language={conversationLanguage} panelId={`tutor-msg-${i}`} small />
+                </div>
+              )}
+            </div>
           ))}
           <div ref={messagesEndRef} />
         </div>
@@ -799,6 +807,7 @@ export default function StudentSession() {
             answered={pendingAnswer !== null}
             selectedAnswer={pendingAnswer?.answer}
             correctAnswer={pendingAnswer?.correctAnswer}
+            language={conversationLanguage}
           />
         </section>
         {renderSavedChats()}
