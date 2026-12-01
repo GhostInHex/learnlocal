@@ -254,7 +254,7 @@ async def _translate_and_store(
     quality_note = ""
     translated = ""
     try:
-        for attempt in range(3):
+        for attempt in range(2):
             prompt = _TRANSLATE_PROMPT.format(
                 lang=lang_display,
                 glossary=_live_translation_glossary(target_language),
@@ -272,7 +272,7 @@ async def _translate_and_store(
                     "top_p": 0.85,
                     "top_k": 32,
                     "num_ctx": 2048,
-                    "num_predict": 512,
+                    "num_predict": min(384, max(128, len(source_text) // 2 + 64)),
                 },
                 lane=LANE_LIVE_CLASS_TRANSLATION,
                 feature="live_class.translate",

@@ -392,7 +392,8 @@ async def _translate_text(
         return "", False
     try:
         quality_note = ""
-        for num_predict in (768, 1280, 1280):
+        num_predict = min(512, max(128, len(transcript) // 2 + 64))
+        for _attempt in range(2):
             lang_display = _lang_prompt(target_language)
             prompt = _TRANSLATE_TEXT_PROMPT.format(
                 lang=lang_display,
@@ -407,7 +408,7 @@ async def _translate_text(
             async for token in route_generate_with_fallback(
                 prompt,
                 "TRANSLATION",
-                system_prompt=f"{LEARNLOCAL_26B_SYSTEM_PROMPT}\n\n{_TRANSLATE_SYSTEM_PROMPT}",
+                system_prompt=_TRANSLATE_SYSTEM_PROMPT,
                 enable_thinking=False,
                 ollama_options={
                     "temperature": 0.15,
