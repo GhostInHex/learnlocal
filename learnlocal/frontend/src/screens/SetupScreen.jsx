@@ -112,7 +112,7 @@ export default function SetupScreen() {
         <section style={{ width: '100%', maxWidth: 640, display: 'grid', gap: 'var(--space-4)' }}>
           <header style={{ display: 'grid', gap: 'var(--space-2)' }}>
             <div>
-              <h1 style={{ margin: 0, fontSize: 20, lineHeight: 24, fontWeight: 500 }}>One last step before lessons begin</h1>
+              <h1 style={{ margin: 0, fontSize: 20, lineHeight: 1.2, fontWeight: 500 }}>One last step before lessons begin</h1>
               <p style={{ margin: 'var(--space-2) 0 0', color: 'var(--text-2)' }}>Turn on the classroom connection so everyone can join without fuss.</p>
             </div>
           </header>
@@ -174,7 +174,7 @@ export default function SetupScreen() {
             <Student size={30} weight="duotone" />
           </span>
           <div>
-            <h1 style={{ margin: 0, fontSize: 20, lineHeight: 24, fontWeight: 500 }}>Welcome to LearnLocal</h1>
+            <h1 style={{ margin: 0, fontSize: 20, lineHeight: 1.2, fontWeight: 500 }}>Welcome to LearnLocal</h1>
             <p style={{ margin: 'var(--space-2) 0 0', color: 'var(--text-2)' }}>First, create your teacher account. It takes about a minute.</p>
           </div>
         </header>

@@ -218,7 +218,7 @@ export default function DailyPracticePage() {
     <section style={{ display: 'grid', gap: 'var(--space-5)' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 20, lineHeight: 24, fontWeight: 500 }}>Today&apos;s Practice</h1>
+          <h1 style={{ margin: 0, fontSize: 20, lineHeight: 1.2, fontWeight: 500 }}>Today&apos;s Practice</h1>
           <div style={{ color: 'var(--text-2)', fontSize: '0.9rem' }}>
             Personalized 10-question set &amp; Reading Fluency Coach
           </div>
