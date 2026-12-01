@@ -19,7 +19,7 @@ import {
 } from '../../api/client'
 import { useLiveQuizSocket } from '../../hooks/useLiveQuizSocket'
 
-const CHOICE_COLORS = ['#b5542c', '#c08a1e', '#5d8148', '#a85b47']
+const CHOICE_COLORS = ['var(--hue-1-mark)', 'var(--hue-2-mark)', 'var(--hue-5-mark)', 'var(--fail-mark)']
 const CHOICE_LABELS = ['A', 'B', 'C', 'D']
 
 function AnswerBar({ choice, count, total, isCorrect, label, color }) {
@@ -55,7 +55,7 @@ function AnswerBar({ choice, count, total, isCorrect, label, color }) {
             color: color,
             fontWeight: 900,
             fontSize: '1.4rem',
-            textShadow: '0 1px 2px rgba(0,0,0,0.1)',
+            textShadow: '0 1px 2px var(--elev-overlay)',
           }}>
             {count}
           </div>
@@ -65,7 +65,7 @@ function AnswerBar({ choice, count, total, isCorrect, label, color }) {
         background: color,
         borderRadius: 12,
         padding: '8px 12px',
-        color: '#fff',
+        color: 'var(--text-inverse)',
         fontWeight: 800,
         fontSize: '0.9rem',
         display: 'flex',
@@ -258,7 +258,7 @@ export default function LiveQuizHost() {
         backgroundSize: 'auto, auto, var(--dot-gap) var(--dot-gap)',
         backgroundColor: 'var(--bg)',
         padding: '32px 24px',
-        fontFamily: "'Inter', 'Segoe UI', sans-serif",
+        fontFamily: 'var(--font-sans)',
         color: 'var(--text)',
       }}>
         <div style={{ maxWidth: 900, margin: '0 auto' }}>
@@ -304,7 +304,7 @@ export default function LiveQuizHost() {
                 </div>
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: connected ? 'rgba(44, 155, 125, 0.1)' : 'rgba(181, 84, 44, 0.1)', borderRadius: 12, padding: '10px 16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: connected ? 'var(--hue-5-wash)' : 'var(--accent-wash)', borderRadius: 12, padding: '10px 16px' }}>
               <div style={{
                 width: 10, height: 10, borderRadius: '50%',
                 background: connected ? 'var(--success)' : 'var(--accent)',
@@ -331,7 +331,7 @@ export default function LiveQuizHost() {
                 </h2>
                 <span style={{
                   background: 'var(--accent)',
-                  color: '#fff',
+                  color: 'var(--text-inverse)',
                   borderRadius: 999,
                   padding: '6px 14px',
                   fontWeight: 900,
@@ -366,7 +366,7 @@ export default function LiveQuizHost() {
                         height: 36,
                         borderRadius: 8,
                         background: 'var(--accent)',
-                        color: '#fff',
+                        color: 'var(--text-inverse)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -381,7 +381,7 @@ export default function LiveQuizHost() {
                     <button
                       onClick={() => handleKick(p.id, p.nickname)}
                       style={{
-                        background: 'rgba(0,0,0,0)',
+                        background: 'transparent',
                         border: '1px solid var(--accent)',
                         borderRadius: 8,
                         color: 'var(--accent)',
@@ -395,10 +395,10 @@ export default function LiveQuizHost() {
                       }}
                       onMouseEnter={(e) => {
                         e.target.style.background = 'var(--accent)'
-                        e.target.style.color = '#fff'
+                        e.target.style.color = 'var(--text-inverse)'
                       }}
                       onMouseLeave={(e) => {
-                        e.target.style.background = 'rgba(0,0,0,0)'
+                        e.target.style.background = 'transparent'
                         e.target.style.color = 'var(--accent)'
                       }}
                       title="Take student out"
@@ -436,7 +436,7 @@ export default function LiveQuizHost() {
                   color: 'var(--accent)',
                   lineHeight: 1,
                   marginBottom: 20,
-                  fontFamily: 'Monaco, monospace',
+                  fontFamily: 'var(--font-mono)',
                 }}>
                   {joinCode ? `${joinCode.slice(0,3)} ${joinCode.slice(3)}` : '······'}
                 </div>
@@ -464,7 +464,7 @@ export default function LiveQuizHost() {
                   borderRadius: 16,
                   border: 'none',
                   background: 'var(--accent)',
-                  color: '#fff',
+                  color: 'var(--text-inverse)',
                   fontWeight: 900,
                   fontSize: '1.05rem',
                   cursor: actionLoading ? 'default' : 'pointer',
@@ -507,7 +507,7 @@ export default function LiveQuizHost() {
         backgroundColor: 'var(--bg)',
         display: 'flex',
         flexDirection: 'column',
-        fontFamily: "'Inter', 'Segoe UI', sans-serif",
+        fontFamily: 'var(--font-sans)',
         color: 'var(--text)',
       }}>
         {/* Top bar */}
@@ -674,7 +674,7 @@ export default function LiveQuizHost() {
                   placeItems: 'center',
                   fontWeight: 900,
                   fontSize: '0.95rem',
-                  color: '#fff',
+                  color: 'var(--text-inverse)',
                   flexShrink: 0,
                 }}>
                   {CHOICE_LABELS[i]}
@@ -700,7 +700,7 @@ export default function LiveQuizHost() {
                   borderRadius: 16,
                   border: 'none',
                   background: 'var(--accent)',
-                  color: '#fff',
+                  color: 'var(--text-inverse)',
                   fontWeight: 900,
                   fontSize: '1rem',
                   cursor: actionLoading ? 'default' : 'pointer',
@@ -731,7 +731,7 @@ export default function LiveQuizHost() {
                   borderRadius: 16,
                   border: 'none',
                   background: 'var(--accent)',
-                  color: '#fff',
+                  color: 'var(--text-inverse)',
                   fontWeight: 900,
                   fontSize: '1rem',
                   cursor: actionLoading ? 'default' : 'pointer',
@@ -767,7 +767,7 @@ export default function LiveQuizHost() {
         backgroundSize: 'auto, auto, var(--dot-gap) var(--dot-gap)',
         backgroundColor: 'var(--bg)',
         padding: '40px 24px',
-        fontFamily: "'Inter', 'Segoe UI', sans-serif",
+        fontFamily: 'var(--font-sans)',
         color: 'var(--text)',
       }}>
         <div style={{ maxWidth: 640, margin: '0 auto' }}>
@@ -869,7 +869,7 @@ export default function LiveQuizHost() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0a0a1a', display: 'grid', placeItems: 'center', color: '#fff', fontFamily: 'Inter, sans-serif' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--surface-inverse)', display: 'grid', placeItems: 'center', color: 'var(--text-inverse)', fontFamily: 'var(--font-sans)' }}>
       Getting your game ready…
     </div>
   )
