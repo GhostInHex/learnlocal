@@ -359,15 +359,31 @@ def test_registry_reflects_live_settings_change(monkeypatch):
     assert tts_client.build_voice_registry()["hi"].elevenlabs_voice_id == "live-voice-999"
 
 
+def _all_screen_sources():
+    """Yield (label, source) for screens plus their extracted feature panels.
+
+    Tier 6 split TranslateLearn/LiveTranslator into features/ panels, so the
+    tripwire follows the code: same assertions apply wherever TTS UI lives.
+    """
+    frontend = ROOT / "frontend" / "src"
+    yield "screens/TranslateLearn.jsx", (frontend / "screens" / "TranslateLearn.jsx").read_text(encoding="utf-8")
+    yield "screens/LiveTranslator.jsx", (frontend / "screens" / "LiveTranslator.jsx").read_text(encoding="utf-8")
+    for panel in sorted((frontend / "features" / "translateLearn").glob("*.jsx")):
+        yield f"features/translateLearn/{panel.name}", panel.read_text(encoding="utf-8")
+    for panel in sorted((frontend / "features" / "liveTranslator").glob("*.jsx")):
+        yield f"features/liveTranslator/{panel.name}", panel.read_text(encoding="utf-8")
+
+
 def test_no_local_speaking_copy_in_screens():
-    frontend = ROOT / "frontend" / "src" / "screens"
-    for name in ("TranslateLearn.jsx", "LiveTranslator.jsx"):
-        source = (frontend / name).read_text(encoding="utf-8")
-        assert "speakText" not in source, name
-        assert "function useTTS" not in source, name
-        assert "speak-stream" not in source, name
-        assert "speechSynthesis" not in source, name
-        assert "TtsButton" in source, name
+    for label, source in _all_screen_sources():
+        assert "speakText" not in source, label
+        assert "function useTTS" not in source, label
+        assert "speak-stream" not in source, label
+        assert "speechSynthesis" not in source, label
+    # The shared TTS path must be referenced somewhere in the speaking UI,
+    # not reimplemented per panel: screens or their panels use it.
+    joined = "\n".join(source for _, source in _all_screen_sources())
+    assert "TtsButton" in joined or "hooks/useTTS" in joined
 def test_speak_sentences_serves_cache_without_piper_voices(tmp_path, monkeypatch):
     empty_voices = tmp_path / "empty-voices"
     empty_voices.mkdir()

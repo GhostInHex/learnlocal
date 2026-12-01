@@ -231,10 +231,11 @@ students only) → NetworkGate (health poll, OfflineScreen after 2 misses)
     /live-translator · /translate-learn · LMS pages
 ```
 
-Conventions: all HTTP lives in `api/client.js` (screens/hooks import
-from there, never raw `fetch`); components take props and never fetch;
-`useSSE`/`useLiveQuizSocket` own the streams; `ChatMessage` renders
-Markdown + LaTeX + code.
+Conventions: all HTTP lives in `api/client.js` (screens/hooks/features
+import from there, never raw `fetch`); components take props and never
+fetch; the seven heaviest screens are thin shells over `features/`
+presentational panels; `useSSE`/`useLiveQuizSocket` own the streams;
+`ChatMessage` renders Markdown + LaTeX + code.
 
 ## Things that bite
 

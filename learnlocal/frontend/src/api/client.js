@@ -5,8 +5,16 @@
  * Teacher requests automatically include the Bearer token from localStorage.
  * streamSSE() handles a token-batching optimisation: the first token is flushed
  * immediately; subsequent tokens are batched per animation frame for smooth UI.
+ *
+ * The endpoints below are declared as data tables (method + path + body
+ * builders) and turned into functions by the small factories in the
+ * "Table-driven endpoint factory" section. The exported names, call
+ * signatures and wire behaviour are unchanged — only the declaration
+ * style is tabular so the contract stays greppable in one place.
  */
 const BASE = window.location.origin
+
+const enc = encodeURIComponent
 
 function authHeaders(headers = {}) {
   const token = localStorage.getItem('teacher_token')
@@ -49,286 +57,419 @@ async function requestBlob(path, options = {}) {
   return res.blob()
 }
 
-export function createStudent({ name, age, language, grade_level }) {
-  return request('/api/students', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, age, language, grade_level }),
-  })
+// ── Table-driven endpoint factory ─────────────────────────────
+// Each table maps an export name to a row:
+//   JSON rows:  [method, path, buildBody]
+//     path:      string or (...args) => string
+//     buildBody: (...args) => JSON-serialisable data, or undefined for no body
+//   Form rows:  [path, buildForm]  (always POST, raw body, no JSON headers)
+//     path:      string or (...args) => string
+//     buildForm: (...args) => BodyInit (usually FormData)
+//   Blob rows:  [path, saveAs]
+//     path:      string or (...args) => string
+//     saveAs:    null (return the Blob) or string / (...args) => filename
+//   URL rows:   (...args) => string (synchronous URL builders)
+
+function jsonOptions(method, data) {
+  const options = method === 'GET' ? {} : { method }
+  if (data !== undefined) {
+    options.headers = { 'Content-Type': 'application/json' }
+    options.body = JSON.stringify(data)
+  }
+  return options
 }
 
-export function getSetupRequired() {
-  return request('/api/auth/setup-required')
+function defineApi(table) {
+  const api = {}
+  for (const [name, [method, path, buildBody]] of Object.entries(table)) {
+    api[name] = (...args) => {
+      const url = typeof path === 'function' ? path(...args) : path
+      const data = buildBody ? buildBody(...args) : undefined
+      return request(url, jsonOptions(method, data))
+    }
+  }
+  return api
 }
 
-export function setupAdmin(body) {
-  return request('/api/auth/setup', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
+function defineFormApi(table) {
+  const api = {}
+  for (const [name, [path, buildForm]] of Object.entries(table)) {
+    api[name] = (...args) => {
+      const url = typeof path === 'function' ? path(...args) : path
+      return request(url, { method: 'POST', body: buildForm(...args) })
+    }
+  }
+  return api
 }
 
-export function loginTeacher(body) {
-  return request('/api/auth/teacher/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
+function defineBlobApi(table) {
+  const api = {}
+  for (const [name, [path, saveAs]] of Object.entries(table)) {
+    api[name] = async (...args) => {
+      const url = typeof path === 'function' ? path(...args) : path
+      const blob = await requestBlob(url)
+      if (!saveAs) return blob
+      const filename = typeof saveAs === 'function' ? saveAs(...args) : saveAs
+      await saveBlobAsPdf(blob, filename)
+    }
+  }
+  return api
 }
 
-export function logoutTeacher() {
-  return request('/api/auth/teacher/logout', { method: 'POST' })
+function defineSseApi(table) {
+  const api = {}
+  for (const [name, path] of Object.entries(table)) {
+    api[name] = (body, onEvent, onDone) => streamSSE(`${BASE}${path}`, body, onEvent, onDone)
+  }
+  return api
 }
 
-export function getTeacherMe() {
-  return request('/api/auth/teacher/me')
+// ── JSON endpoints ────────────────────────────────────────────
+const JSON_TABLE = {
+  createStudent: ['POST', '/api/students',
+    ({ name, age, language, grade_level }) => ({ name, age, language, grade_level })],
+  getSetupRequired: ['GET', '/api/auth/setup-required'],
+  setupAdmin: ['POST', '/api/auth/setup', (body) => body],
+  loginTeacher: ['POST', '/api/auth/teacher/login', (body) => body],
+  logoutTeacher: ['POST', '/api/auth/teacher/logout'],
+  getTeacherMe: ['GET', '/api/auth/teacher/me'],
+  changeTeacherPassword: ['POST', '/api/auth/teacher/change-password', (body) => body],
+  signupStudent: ['POST', '/api/auth/student/signup', (body) => body],
+  loginStudent: ['POST', '/api/auth/student/login', (body) => body],
+  checkStudentUsername: ['GET', (username) =>
+    `/api/auth/student/username-available?username=${enc(username)}`],
+  listAdminTeachers: ['GET', '/api/auth/admin/teachers'],
+  createAdminTeacher: ['POST', '/api/auth/admin/teachers', (body) => body],
+  updateAdminTeacher: ['PUT', (teacherId) => `/api/auth/admin/teachers/${enc(teacherId)}`,
+    (teacherId, body) => body],
+  resetAdminTeacherPassword: ['POST', (teacherId) => `/api/auth/admin/teachers/${enc(teacherId)}/reset-password`,
+    (teacherId, newPassword) => ({ new_password: newPassword })],
+  deactivateAdminTeacher: ['DELETE', (teacherId) => `/api/auth/admin/teachers/${enc(teacherId)}`],
+  listAdminStudents: ['GET', '/api/auth/admin/students'],
+  resetAdminStudentPin: ['POST', (studentId) => `/api/auth/admin/students/${enc(studentId)}/reset-pin`,
+    (studentId, newPin) => ({ new_pin: newPin })],
+  createAdminStudent: ['POST', '/api/auth/admin/students', (body) => body],
+  changeStudentPin: ['POST', '/api/auth/student/change-pin', (body) => body],
+  deleteStudent: ['DELETE', (studentId) => `/api/students/${enc(studentId)}`],
+  listStudents: ['GET', '/api/students'],
+  getStudent: ['GET', (studentId) => `/api/students/${studentId}`],
+  startSession: ['POST', '/api/sessions', (studentId) => ({ student_id: studentId })],
+  getChatSessions: ['GET', (studentId) => `/api/sessions/student/${enc(studentId)}/chats`],
+  getSessionMessages: ['GET', (sessionId, studentId) =>
+    `/api/sessions/${enc(sessionId)}/messages?student_id=${enc(studentId)}`],
+  submitQuiz: ['POST', '/api/quiz/submit',
+    ({ student_id, session_id, topic, answers }) => ({ student_id, session_id, topic, answers })],
+  getDashboard: ['GET', '/api/dashboard'],
+  getTeacherStudents: ['GET', '/api/teacher/students'],
+  getTeacherHeatmap: ['GET', '/api/teacher/heatmap'],
+  getTeacherAlerts: ['GET', '/api/teacher/alerts'],
+  getReteachPlan: ['GET', '/api/teacher/reteach-plan'],
+  setPracticeFocus: ['POST', '/api/teacher/practice-focus', (topic) => ({ topic: topic || '' })],
+  getStudentProgress: ['GET', (studentId) => `/api/students/${studentId}/progress`],
+  getReportCardSms: ['GET', (studentId, language) => {
+    const params = language ? `?format=sms&language=${enc(language)}` : '?format=sms'
+    return `/api/students/${studentId}/report-card${params}`
+  }],
+  getHealth: ['GET', '/api/health'],
+  warmupTutor: ['POST', '/api/tutor/warmup'],
+  getPerformanceDiagnostics: ['GET', (limit = 100) => `/api/diagnostics/performance?limit=${enc(limit)}`],
+  getJob: ['GET', (jobId) => `/api/jobs/${enc(jobId)}`],
+  getNetworkStatus: ['GET', '/api/network/status'],
+  refreshNetworkStatus: ['GET', '/api/network/refresh'],
+  getNetworkQrData: ['GET', (cacheKey = '') => {
+    const suffix = cacheKey ? `?t=${enc(cacheKey)}` : ''
+    return `/api/network/qr-data${suffix}`
+  }],
+  getNetworkMode: ['GET', '/api/settings/network-mode'],
+  setNetworkMode: ['POST', '/api/settings/network-mode', (mode) => ({ mode })],
+  listMaterials: ['GET', '/api/materials?teacher_only=true'],
+  createTeacherQuiz: ['POST', '/api/teacher/quiz', (body) => body],
+  listTeacherQuizzes: ['GET', '/api/teacher/quiz'],
+  generateTeacherQuiz: ['POST', '/api/teacher/quiz/generate', (body) => body],
+  listStudentQuizzes: ['GET', (studentId) => `/api/student/quiz?student_id=${enc(studentId)}`],
+  getSubjects: ['GET', '/api/materials/subjects'],
+  getMaterialsBySubject: ['GET', (subject) => `/api/materials?subject=${enc(subject)}&teacher_only=true`],
+  getQuizzesBySubject: ['GET', (subject, studentId) =>
+    `/api/student/quiz?subject=${enc(subject)}&student_id=${enc(studentId)}`],
+  // ── Schedule ──
+  getTeacherSchedule: ['GET', '/api/teacher/schedule'],
+  createScheduledClass: ['POST', '/api/teacher/schedule', (body) => body],
+  updateScheduledClass: ['PUT', (id) => `/api/teacher/schedule/${id}`, (id, body) => body],
+  deleteScheduledClass: ['DELETE', (id) => `/api/teacher/schedule/${id}`],
+  getStudentSchedule: ['GET', '/api/student/schedule'],
+  // ── Teacher settings ──
+  getTeacherSettings: ['GET', '/api/teacher/settings'],
+  updateTeacherSettings: ['POST', '/api/teacher/settings', (body) => body],
+  // ── Live Quiz (Kahoot-style) ──
+  createLiveGame: ['POST', '/api/live-quiz/games', (quizId) => ({ quiz_id: quizId })],
+  getLiveGameState: ['GET', (gameId) => `/api/live-quiz/games/${enc(gameId)}`],
+  joinLiveGame: ['POST', (gameId) => `/api/live-quiz/games/${enc(gameId)}/join`,
+    (gameId, nickname, studentId = null) => ({ nickname, student_id: studentId })],
+  linkLiveParticipantStudent: ['POST', (gameId, participantId) =>
+    `/api/live-quiz/games/${enc(gameId)}/participants/${enc(participantId)}/link`,
+    (gameId, participantId, studentId) => ({ student_id: studentId })],
+  completeLiveParticipantGame: ['POST', (gameId, participantId) =>
+    `/api/live-quiz/games/${enc(gameId)}/participants/${enc(participantId)}/complete`],
+  submitLiveAnswer: ['POST', (gameId) => `/api/live-quiz/games/${enc(gameId)}/answer`,
+    (gameId, participantId, choiceIndex) => ({ participant_id: participantId, choice_index: choiceIndex })],
+  nextLiveQuestion: ['POST', (gameId) => `/api/live-quiz/games/${enc(gameId)}/next`],
+  revealLiveAnswer: ['POST', (gameId) => `/api/live-quiz/games/${enc(gameId)}/reveal`],
+  endLiveGame: ['POST', (gameId) => `/api/live-quiz/games/${enc(gameId)}/end`],
+  kickLiveParticipant: ['POST', (gameId, participantId) =>
+    `/api/live-quiz/games/${enc(gameId)}/kick/${enc(participantId)}`],
+  getLiveGameResults: ['GET', (gameId) => `/api/live-quiz/games/${enc(gameId)}/results`],
+  findGameByCode: ['GET', (joinCode) => `/api/live-quiz/find/${enc(joinCode.replace(/\s/g, ''))}`],
+  // Persona voice chat (Beyond Presence, online only)
+  getPersonas: ['GET', '/api/persona/list'],
+  startPersonaCall: ['POST', '/api/persona/call',
+    (personaId, studentName) => ({ persona_id: personaId, student_name: studentName })],
+  startPersonaSession: ['GET', (personaId, mode = 'bey', language = 'en') => {
+    const params = new URLSearchParams({ persona_id: personaId, mode, language })
+    return `/api/persona/start?${params.toString()}`
+  }],
+  getPersonaVoiceMode: ['GET', '/api/persona/voice-mode'],
+  setPersonaVoiceMode: ['POST', '/api/persona/voice-mode', (mode) => ({ mode })],
+  // Shared Live Class
+  startLiveClass: ['POST', '/api/live-class/start', (body) => body],
+  getActiveLiveClasses: ['GET', '/api/live-class/active'],
+  joinLiveClass: ['POST', (sessionId) => `/api/live-class/${sessionId}/join`, (sessionId, body) => body],
+  setLiveClassLanguage: ['POST', (sessionId) => `/api/live-class/${sessionId}/language`, (sessionId, body) => body],
+  leaveLiveClass: ['POST', (sessionId) => `/api/live-class/${sessionId}/leave`,
+    (sessionId, studentId) => ({ student_id: studentId })],
+  pauseLiveClass: ['POST', (sessionId) => `/api/live-class/${sessionId}/pause`],
+  resumeLiveClass: ['POST', (sessionId) => `/api/live-class/${sessionId}/resume`],
+  endLiveClass: ['POST', (sessionId) => `/api/live-class/${sessionId}/end`],
+  getLiveClassStreamToken: ['POST', (sessionId) => `/api/live-class/${sessionId}/stream-token`],
+  getLiveClassNotes: ['GET', (sessionId, targetLanguage) =>
+    `/api/live-class/${sessionId}/notes?target_language=${enc(targetLanguage)}`],
+  getLiveTranslationStatus: ['GET', '/api/translate/status'],
+  warmupLiveTranslation: ['POST', '/api/translate/warmup'],
+  // Daily Practice, Fluency Coach & Hint Ladder (P1, W2, W5)
+  getDailyPractice: ['GET', (studentId) => `/api/practice/daily/${enc(studentId)}`],
+  submitDailyPractice: ['POST', '/api/practice/daily/submit', (body) => body],
+  getHintLadder: ['POST', '/api/practice/hint-ladder', (body) => body],
+  // Teacher Multi-Grade Planner & Photo Grading (M1, W1)
+  generateMultigradePlan: ['POST', (subject) => {
+    const qs = subject ? `?subject=${enc(subject)}` : ''
+    return `/api/teacher/multigrade-plan${qs}`
+  }],
+  // Sync Hub, AWS S3, Content Packs & Multi-Classroom Roster Sync (S2, S3)
+  getSyncStatus: ['GET', '/api/sync/status'],
+  pushSyncHub: ['POST', (subject) => {
+    const qs = subject ? `?subject=${enc(subject)}` : ''
+    return `/api/sync/push${qs}`
+  }],
+  pullSyncHub: ['POST', '/api/sync/pull'],
+  exportRosterSync: ['GET', '/api/sync/roster/export'],
+  importRosterSync: ['POST', '/api/sync/roster/import', (payload) => payload],
+  // Live Confusion Meter (W3)
+  reportLiveConfusion: ['POST', (sessionId) => `/api/live-class/${sessionId}/confused`,
+    (sessionId, studentId) => ({ student_id: studentId })],
+  getLiveConfusionStats: ['GET', (sessionId) => `/api/live-class/${sessionId}/confusion-stats`],
+  reExplainLiveClass: ['POST', (sessionId) => `/api/live-class/${sessionId}/re-explain`],
+  // TTS & ElevenLabs Cache Status (W4)
+  getTtsStatus: ['GET', '/api/tts/status'],
+  warmTtsCache: ['POST', '/api/tts/warm-cache', (text, language = 'en') => ({ text, language })],
+  // Settings / Sponsor Keys
+  getApiKeysStatus: ['GET', '/api/settings/api-keys'],
+  saveApiKeys: ['POST', '/api/settings/api-keys', (body) => body],
 }
 
-export function changeTeacherPassword(body) {
-  return request('/api/auth/teacher/change-password', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
+const jsonApi = defineApi(JSON_TABLE)
+
+export const {
+  createStudent,
+  getSetupRequired,
+  setupAdmin,
+  loginTeacher,
+  logoutTeacher,
+  getTeacherMe,
+  changeTeacherPassword,
+  signupStudent,
+  loginStudent,
+  checkStudentUsername,
+  listAdminTeachers,
+  createAdminTeacher,
+  updateAdminTeacher,
+  resetAdminTeacherPassword,
+  deactivateAdminTeacher,
+  listAdminStudents,
+  resetAdminStudentPin,
+  createAdminStudent,
+  changeStudentPin,
+  deleteStudent,
+  listStudents,
+  getStudent,
+  startSession,
+  getChatSessions,
+  getSessionMessages,
+  submitQuiz,
+  getDashboard,
+  getTeacherStudents,
+  getTeacherHeatmap,
+  getTeacherAlerts,
+  getReteachPlan,
+  setPracticeFocus,
+  getStudentProgress,
+  getReportCardSms,
+  getHealth,
+  warmupTutor,
+  getPerformanceDiagnostics,
+  getJob,
+  getNetworkStatus,
+  refreshNetworkStatus,
+  getNetworkQrData,
+  getNetworkMode,
+  setNetworkMode,
+  listMaterials,
+  createTeacherQuiz,
+  listTeacherQuizzes,
+  generateTeacherQuiz,
+  listStudentQuizzes,
+  getSubjects,
+  getMaterialsBySubject,
+  getQuizzesBySubject,
+  getTeacherSchedule,
+  createScheduledClass,
+  updateScheduledClass,
+  deleteScheduledClass,
+  getStudentSchedule,
+  getTeacherSettings,
+  updateTeacherSettings,
+  createLiveGame,
+  getLiveGameState,
+  joinLiveGame,
+  linkLiveParticipantStudent,
+  completeLiveParticipantGame,
+  submitLiveAnswer,
+  nextLiveQuestion,
+  revealLiveAnswer,
+  endLiveGame,
+  kickLiveParticipant,
+  getLiveGameResults,
+  findGameByCode,
+  getPersonas,
+  startPersonaCall,
+  startPersonaSession,
+  getPersonaVoiceMode,
+  setPersonaVoiceMode,
+  startLiveClass,
+  getActiveLiveClasses,
+  joinLiveClass,
+  setLiveClassLanguage,
+  leaveLiveClass,
+  pauseLiveClass,
+  resumeLiveClass,
+  endLiveClass,
+  getLiveClassStreamToken,
+  getLiveClassNotes,
+  getLiveTranslationStatus,
+  warmupLiveTranslation,
+  getDailyPractice,
+  submitDailyPractice,
+  getHintLadder,
+  generateMultigradePlan,
+  getSyncStatus,
+  pushSyncHub,
+  pullSyncHub,
+  exportRosterSync,
+  importRosterSync,
+  reportLiveConfusion,
+  getLiveConfusionStats,
+  reExplainLiveClass,
+  getTtsStatus,
+  warmTtsCache,
+  getApiKeysStatus,
+  saveApiKeys,
+} = jsonApi
+
+// ── FormData endpoints (raw body, no JSON headers) ────────────
+const FORM_TABLE = {
+  uploadImage: ['/api/upload-image', (file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return form
+  }],
+  uploadMaterial: ['/api/materials/upload', ({ file, title, subject }) => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('title', title)
+    if (subject) form.append('subject', subject)
+    return form
+  }],
+  submitFluencyCheck: ['/api/practice/fluency', (formData) => formData],
+  gradeWorksheetPhoto: ['/api/teacher/grade-photo', (formData) => formData],
+  importContentPackFile: ['/api/sync/packs/import', (file) => {
+    const fd = new FormData()
+    fd.append('file', file)
+    return fd
+  }],
+  importStudentArchive: ['/api/students/import', ({ file, pin, targetStudentId = null }) => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('pin', pin)
+    if (targetStudentId) form.append('target_student_id', targetStudentId)
+    return form
+  }],
 }
 
-export function signupStudent(body) {
-  return request('/api/auth/student/signup', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
+const formApi = defineFormApi(FORM_TABLE)
+
+export const {
+  uploadImage,
+  uploadMaterial,
+  submitFluencyCheck,
+  gradeWorksheetPhoto,
+  importContentPackFile,
+  importStudentArchive,
+} = formApi
+
+// ── Blob download endpoints ───────────────────────────────────
+const BLOB_TABLE = {
+  downloadReportCard: [(studentId, language) => {
+    const params = language ? `?language=${enc(language)}` : ''
+    return `/api/students/${studentId}/report-card${params}`
+  }, (studentId) => `LearnLocal_ReportCard_${studentId}.pdf`],
+  downloadWeeklyReport: [(week) => `/api/teacher/report${week ? `?week=${week}` : ''}`,
+    (week) => `LearnLocal_Report_${week || 'current'}.pdf`],
+  exportStudentArchive: [(studentId) => `/api/students/${enc(studentId)}/export`,
+    (studentId) => `learnlocal_student_${studentId}.zip`],
+  exportStudentWithPin: [(studentId, pin) => `/api/students/${enc(studentId)}/export?pin=${enc(pin)}`,
+    (studentId) => `learnlocal_student_${studentId}.zip`],
+  downloadMultigradePlanPdf: [(subject) => {
+    const qs = subject ? `?subject=${enc(subject)}` : ''
+    return `/api/teacher/multigrade-plan/pdf${qs}`
+  }, null],
+  exportContentPackBlob: [(subject) => {
+    const qs = subject ? `?subject=${enc(subject)}` : ''
+    return `/api/sync/packs/export${qs}`
+  }, null],
 }
 
-export function loginStudent(body) {
-  return request('/api/auth/student/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
+const blobApi = defineBlobApi(BLOB_TABLE)
+
+export const {
+  downloadReportCard,
+  downloadWeeklyReport,
+  exportStudentArchive,
+  exportStudentWithPin,
+  downloadMultigradePlanPdf,
+  exportContentPackBlob,
+} = blobApi
+
+// ── Synchronous URL builders (no fetch) ───────────────────────
+const URL_TABLE = {
+  getNetworkQrUrl: (cacheKey = '') => {
+    const suffix = cacheKey ? `?t=${enc(cacheKey)}` : ''
+    return `${BASE}/api/network/qr.png${suffix}`
+  },
+  getMaterialFileUrl: (materialId) => `${BASE}/api/materials/${materialId}/file`,
 }
 
-export function checkStudentUsername(username) {
-  return request(`/api/auth/student/username-available?username=${encodeURIComponent(username)}`)
-}
-
-export function listAdminTeachers() {
-  return request('/api/auth/admin/teachers')
-}
-
-export function createAdminTeacher(body) {
-  return request('/api/auth/admin/teachers', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-}
-
-export function updateAdminTeacher(teacherId, body) {
-  return request(`/api/auth/admin/teachers/${encodeURIComponent(teacherId)}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-}
-
-export function resetAdminTeacherPassword(teacherId, newPassword) {
-  return request(`/api/auth/admin/teachers/${encodeURIComponent(teacherId)}/reset-password`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ new_password: newPassword }),
-  })
-}
-
-export function deactivateAdminTeacher(teacherId) {
-  return request(`/api/auth/admin/teachers/${encodeURIComponent(teacherId)}`, { method: 'DELETE' })
-}
-
-export function listAdminStudents() {
-  return request('/api/auth/admin/students')
-}
-
-export function resetAdminStudentPin(studentId, newPin) {
-  return request(`/api/auth/admin/students/${encodeURIComponent(studentId)}/reset-pin`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ new_pin: newPin }),
-  })
-}
-
-export function createAdminStudent(body) {
-  return request('/api/auth/admin/students', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-}
-
-export function changeStudentPin(body) {
-  return request('/api/auth/student/change-pin', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-}
-
-export function listStudents() {
-  return request('/api/students')
-}
-
-export function getStudent(studentId) {
-  return request(`/api/students/${studentId}`)
-}
-
-export function startSession(studentId) {
-  return request('/api/sessions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ student_id: studentId }),
-  })
-}
-
-export function getChatSessions(studentId) {
-  return request(`/api/sessions/student/${encodeURIComponent(studentId)}/chats`)
-}
-
-export function getSessionMessages(sessionId, studentId) {
-  return request(`/api/sessions/${encodeURIComponent(sessionId)}/messages?student_id=${encodeURIComponent(studentId)}`)
-}
-
-export function uploadImage(file) {
-  const form = new FormData()
-  form.append('file', file)
-  return request('/api/upload-image', { method: 'POST', body: form })
-}
-
-export function submitQuiz({ student_id, session_id, topic, answers }) {
-  return request('/api/quiz/submit', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ student_id, session_id, topic, answers }),
-  })
-}
-
-export function getDashboard() {
-  return request('/api/dashboard')
-}
-
-export function getTeacherStudents() {
-  return request('/api/teacher/students')
-}
-
-export function getTeacherHeatmap() {
-  return request('/api/teacher/heatmap')
-}
-
-export function getTeacherAlerts() {
-  return request('/api/teacher/alerts')
-}
-
-export function getReteachPlan() {
-  return request('/api/teacher/reteach-plan')
-}
-
-export function setPracticeFocus(topic) {
-  return request('/api/teacher/practice-focus', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ topic: topic || '' }),
-  })
-}
-
-export function getStudentProgress(studentId) {
-  return request(`/api/students/${studentId}/progress`)
-}
-
-export async function downloadReportCard(studentId, language) {
-  const params = language ? `?language=${encodeURIComponent(language)}` : ''
-  const blob = await requestBlob(`/api/students/${studentId}/report-card${params}`)
-  await saveBlobAsPdf(blob, `LearnLocal_ReportCard_${studentId}.pdf`)
-}
-
-export function getReportCardSms(studentId, language) {
-  const params = language ? `?format=sms&language=${encodeURIComponent(language)}` : '?format=sms'
-  return request(`/api/students/${studentId}/report-card${params}`)
-}
-
-export function getHealth() {
-  return request('/api/health')
-}
-
-export function warmupTutor() {
-  return request('/api/tutor/warmup', { method: 'POST' })
-}
-
-export function getPerformanceDiagnostics(limit = 100) {
-  return request(`/api/diagnostics/performance?limit=${encodeURIComponent(limit)}`)
-}
-
-export function getJob(jobId) {
-  return request(`/api/jobs/${encodeURIComponent(jobId)}`)
-}
-
-export function getNetworkStatus() {
-  return request('/api/network/status')
-}
-
-export function refreshNetworkStatus() {
-  return request('/api/network/refresh')
-}
-
-export function getNetworkQrUrl(cacheKey = '') {
-  const suffix = cacheKey ? `?t=${encodeURIComponent(cacheKey)}` : ''
-  return `${BASE}/api/network/qr.png${suffix}`
-}
-
-export function getNetworkQrData(cacheKey = '') {
-  const suffix = cacheKey ? `?t=${encodeURIComponent(cacheKey)}` : ''
-  return request(`/api/network/qr-data${suffix}`)
-}
-
-export function getNetworkMode() {
-  return request('/api/settings/network-mode')
-}
-
-export function setNetworkMode(mode) {
-  return request('/api/settings/network-mode', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mode }),
-  })
-}
-
-export function uploadMaterial({ file, title, subject }) {
-  const form = new FormData()
-  form.append('file', file)
-  form.append('title', title)
-  if (subject) form.append('subject', subject)
-  return request('/api/materials/upload', { method: 'POST', body: form })
-}
-
-export function listMaterials() {
-  return request('/api/materials?teacher_only=true')
-}
-
-export function createTeacherQuiz(body) {
-  return request('/api/teacher/quiz', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-}
-
-export function listTeacherQuizzes() {
-  return request('/api/teacher/quiz')
-}
-
-export function generateTeacherQuiz(body) { return request('/api/teacher/quiz/generate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }) }
-
-export function listStudentQuizzes(studentId) {
-  return request(`/api/student/quiz?student_id=${encodeURIComponent(studentId)}`)
-}
+export const {
+  getNetworkQrUrl,
+  getMaterialFileUrl,
+} = URL_TABLE
 
 export async function saveBlobAsPdf(blob, filename) {
   if (window.pywebview?.api?.save_file) {
@@ -356,12 +497,6 @@ export async function saveBlobAsPdf(blob, filename) {
   return { ok: true }
 }
 
-export async function downloadWeeklyReport(week) {
-  const path = `/api/teacher/report${week ? `?week=${week}` : ''}`
-  const blob = await requestBlob(path)
-  await saveBlobAsPdf(blob, `LearnLocal_Report_${week || 'current'}.pdf`)
-}
-
 export async function requestFormData(path, form, options = {}) {
   const res = await fetch(`${BASE}${path}`, {
     method: options.method || 'POST',
@@ -379,69 +514,6 @@ export async function requestFormData(path, form, options = {}) {
     throw err
   }
   return res.json()
-}
-
-export async function exportStudentArchive(studentId) {
-  const blob = await requestBlob(`/api/students/${encodeURIComponent(studentId)}/export`)
-  await saveBlobAsPdf(blob, `learnlocal_student_${studentId}.zip`)
-}
-
-export async function exportStudentWithPin(studentId, pin) {
-  const blob = await requestBlob(`/api/students/${encodeURIComponent(studentId)}/export?pin=${encodeURIComponent(pin)}`)
-  await saveBlobAsPdf(blob, `learnlocal_student_${studentId}.zip`)
-}
-
-export function deleteStudent(studentId) {
-  return request(`/api/students/${encodeURIComponent(studentId)}`, { method: 'DELETE' })
-}
-
-export function importStudentArchive({ file, pin, targetStudentId = null }) {
-  const form = new FormData()
-  form.append('file', file)
-  form.append('pin', pin)
-  if (targetStudentId) form.append('target_student_id', targetStudentId)
-  return requestFormData('/api/students/import', form)
-}
-
-export function getSubjects() {
-  return request('/api/materials/subjects')
-}
-
-export function getMaterialsBySubject(subject) {
-  return request(`/api/materials?subject=${encodeURIComponent(subject)}&teacher_only=true`)
-}
-
-export function getMaterialFileUrl(materialId) {
-  return `${BASE}/api/materials/${materialId}/file`
-}
-
-export function getQuizzesBySubject(subject, studentId) {
-  return request(`/api/student/quiz?subject=${encodeURIComponent(subject)}&student_id=${encodeURIComponent(studentId)}`)
-}
-
-// ── Schedule ────────────────────────────────────────────────────
-export function getTeacherSchedule() {
-  return request('/api/teacher/schedule')
-}
-export function createScheduledClass(body) {
-  return request('/api/teacher/schedule', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-}
-export function updateScheduledClass(id, body) {
-  return request(`/api/teacher/schedule/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-}
-export function deleteScheduledClass(id) {
-  return request(`/api/teacher/schedule/${id}`, { method: 'DELETE' })
-}
-export function getStudentSchedule() {
-  return request('/api/student/schedule')
-}
-
-// ── Teacher settings ─────────────────────────────────────────────
-export function getTeacherSettings() {
-  return request('/api/teacher/settings')
-}
-export function updateTeacherSettings(body) {
-  return request('/api/teacher/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 }
 
 // ── SSE streaming helper ────────────────────────────────────────
@@ -533,15 +605,27 @@ export async function streamSSE(url, body, onEvent, onDone) {
   }
 }
 
-export function teacherChat(body, onEvent, onDone) {
-  return streamSSE(`${BASE}/api/teacher/chat`, body, onEvent, onDone)
-}
+const sseApi = defineSseApi({ teacherChat: '/api/teacher/chat' })
+
+export const { teacherChat } = sseApi
 
 // ── Feature 1 — Language-Adaptive AI Tutor ─────────────────────
+const feature1Json = defineApi({
+  getLanguages: ['GET', '/api/feature1/languages'],
+  getSessions: ['GET', (studentId) => `/api/feature1/sessions/${enc(studentId)}`],
+  getSession: ['GET', (studentId, materialId) =>
+    `/api/feature1/sessions/${enc(studentId)}/${enc(materialId)}`],
+  ask: ['POST', '/api/feature1/ask', (body) => ({ ...body, format: 'json' })],
+})
+
+const feature1Streams = defineSseApi({
+  translateStream: '/api/feature1/translate',
+  explainStream: '/api/feature1/explain',
+  askStream: '/api/feature1/ask',
+})
+
 export const feature1 = {
-  getLanguages() {
-    return request('/api/feature1/languages')
-  },
+  ...feature1Json,
   upload(formData) {
     return fetch(`${BASE}/api/feature1/upload`, { method: 'POST', headers: authHeaders(), body: formData })
       .then(async res => {
@@ -553,305 +637,11 @@ export const feature1 = {
         return res.json()
       })
   },
-  getSessions(studentId) {
-    return request(`/api/feature1/sessions/${encodeURIComponent(studentId)}`)
-  },
-  getSession(studentId, materialId) {
-    return request(`/api/feature1/sessions/${encodeURIComponent(studentId)}/${encodeURIComponent(materialId)}`)
-  },
-  translateStream(body, onEvent, onDone) {
-    return streamSSE(`${BASE}/api/feature1/translate`, body, onEvent, onDone)
-  },
-  explainStream(body, onEvent, onDone) {
-    return streamSSE(`${BASE}/api/feature1/explain`, body, onEvent, onDone)
-  },
-  askStream(body, onEvent, onDone) {
-    return streamSSE(`${BASE}/api/feature1/ask`, body, onEvent, onDone)
-  },
-  ask(body) {
-    return request('/api/feature1/ask', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...body, format: 'json' }),
-    })
-  },
-}
-
-// ── Live Quiz (Kahoot-style) ─────────────────────────────────
-export function createLiveGame(quizId) {
-  return request('/api/live-quiz/games', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ quiz_id: quizId }),
-  })
-}
-
-export function getLiveGameState(gameId) {
-  return request(`/api/live-quiz/games/${encodeURIComponent(gameId)}`)
-}
-
-export function joinLiveGame(gameId, nickname, studentId = null) {
-  return request(`/api/live-quiz/games/${encodeURIComponent(gameId)}/join`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nickname, student_id: studentId }),
-  })
-}
-
-export function linkLiveParticipantStudent(gameId, participantId, studentId) {
-  return request(`/api/live-quiz/games/${encodeURIComponent(gameId)}/participants/${encodeURIComponent(participantId)}/link`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ student_id: studentId }),
-  })
-}
-
-export function completeLiveParticipantGame(gameId, participantId) {
-  return request(`/api/live-quiz/games/${encodeURIComponent(gameId)}/participants/${encodeURIComponent(participantId)}/complete`, {
-    method: 'POST',
-  })
-}
-
-export function submitLiveAnswer(gameId, participantId, choiceIndex) {
-  return request(`/api/live-quiz/games/${encodeURIComponent(gameId)}/answer`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ participant_id: participantId, choice_index: choiceIndex }),
-  })
-}
-
-export function nextLiveQuestion(gameId) {
-  return request(`/api/live-quiz/games/${encodeURIComponent(gameId)}/next`, { method: 'POST' })
-}
-
-export function revealLiveAnswer(gameId) {
-  return request(`/api/live-quiz/games/${encodeURIComponent(gameId)}/reveal`, { method: 'POST' })
-}
-
-export function endLiveGame(gameId) {
-  return request(`/api/live-quiz/games/${encodeURIComponent(gameId)}/end`, { method: 'POST' })
-}
-
-export function kickLiveParticipant(gameId, participantId) {
-  return request(`/api/live-quiz/games/${encodeURIComponent(gameId)}/kick/${encodeURIComponent(participantId)}`, {
-    method: 'POST',
-  })
-}
-
-export function getLiveGameResults(gameId) {
-  return request(`/api/live-quiz/games/${encodeURIComponent(gameId)}/results`)
-}
-
-export function findGameByCode(joinCode) {
-  return request(`/api/live-quiz/find/${encodeURIComponent(joinCode.replace(/\s/g, ''))}`)
+  ...feature1Streams,
 }
 
 // Persona voice chat (Beyond Presence, online only)
-export function getPersonas() {
-  return request('/api/persona/list')
-}
-
-export function startPersonaCall(personaId, studentName) {
-  return request('/api/persona/call', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ persona_id: personaId, student_name: studentName }),
-  })
-}
-
 export function endPersonaCall() {
   // No server-side cleanup needed for hosted BEY calls (free tier)
   return Promise.resolve()
-}
-
-export function startPersonaSession(personaId, mode = 'bey', language = 'en') {
-  const params = new URLSearchParams({ persona_id: personaId, mode, language })
-  return request(`/api/persona/start?${params.toString()}`)
-}
-
-export function getPersonaVoiceMode() {
-  return request('/api/persona/voice-mode')
-}
-
-export function setPersonaVoiceMode(mode) {
-  return request('/api/persona/voice-mode', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mode }),
-  })
-}
-
-// Shared Live Class
-export function startLiveClass(body) {
-  return request('/api/live-class/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-}
-
-export function getActiveLiveClasses() {
-  return request('/api/live-class/active')
-}
-
-export function joinLiveClass(sessionId, body) {
-  return request(`/api/live-class/${sessionId}/join`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-}
-
-export function setLiveClassLanguage(sessionId, body) {
-  return request(`/api/live-class/${sessionId}/language`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-}
-
-export function leaveLiveClass(sessionId, studentId) {
-  return request(`/api/live-class/${sessionId}/leave`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ student_id: studentId }) })
-}
-
-export function pauseLiveClass(sessionId) {
-  return request(`/api/live-class/${sessionId}/pause`, { method: 'POST' })
-}
-
-export function resumeLiveClass(sessionId) {
-  return request(`/api/live-class/${sessionId}/resume`, { method: 'POST' })
-}
-
-export function endLiveClass(sessionId) {
-  return request(`/api/live-class/${sessionId}/end`, { method: 'POST' })
-}
-
-export function getLiveClassStreamToken(sessionId) {
-  return request(`/api/live-class/${sessionId}/stream-token`, { method: 'POST' })
-}
-
-export function getLiveClassNotes(sessionId, targetLanguage) {
-  return request(`/api/live-class/${sessionId}/notes?target_language=${encodeURIComponent(targetLanguage)}`)
-}
-
-export function getLiveTranslationStatus() {
-  return request('/api/translate/status')
-}
-
-export function warmupLiveTranslation() {
-  return request('/api/translate/warmup', { method: 'POST' })
-}
-
-// Daily Practice, Fluency Coach & Hint Ladder (P1, W2, W5)
-export function getDailyPractice(studentId) {
-  return request(`/api/practice/daily/${encodeURIComponent(studentId)}`)
-}
-
-export function submitDailyPractice(body) {
-  return request('/api/practice/daily/submit', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-}
-
-export function getHintLadder(body) {
-  return request('/api/practice/hint-ladder', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-}
-
-export function submitFluencyCheck(formData) {
-  return request('/api/practice/fluency', {
-    method: 'POST',
-    body: formData,
-  })
-}
-
-// Teacher Multi-Grade Planner & Photo Grading (M1, W1)
-export function generateMultigradePlan(subject) {
-  const qs = subject ? `?subject=${encodeURIComponent(subject)}` : ''
-  return request(`/api/teacher/multigrade-plan${qs}`, { method: 'POST' })
-}
-
-export function downloadMultigradePlanPdf(subject) {
-  const qs = subject ? `?subject=${encodeURIComponent(subject)}` : ''
-  return requestBlob(`/api/teacher/multigrade-plan/pdf${qs}`)
-}
-
-export function gradeWorksheetPhoto(formData) {
-  return request('/api/teacher/grade-photo', {
-    method: 'POST',
-    body: formData,
-  })
-}
-
-// Sync Hub, AWS S3, Content Packs & Multi-Classroom Roster Sync (S2, S3)
-export function getSyncStatus() {
-  return request('/api/sync/status')
-}
-
-export function pushSyncHub(subject) {
-  const qs = subject ? `?subject=${encodeURIComponent(subject)}` : ''
-  return request(`/api/sync/push${qs}`, { method: 'POST' })
-}
-
-export function pullSyncHub() {
-  return request('/api/sync/pull', { method: 'POST' })
-}
-
-export function exportContentPackBlob(subject) {
-  const qs = subject ? `?subject=${encodeURIComponent(subject)}` : ''
-  return requestBlob(`/api/sync/packs/export${qs}`)
-}
-
-export function importContentPackFile(file) {
-  const fd = new FormData()
-  fd.append('file', file)
-  return request('/api/sync/packs/import', { method: 'POST', body: fd })
-}
-
-export function exportRosterSync() {
-  return request('/api/sync/roster/export')
-}
-
-export function importRosterSync(payload) {
-  return request('/api/sync/roster/import', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
-}
-
-// Live Confusion Meter (W3)
-export function reportLiveConfusion(sessionId, studentId) {
-  return request(`/api/live-class/${sessionId}/confused`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ student_id: studentId }),
-  })
-}
-
-export function getLiveConfusionStats(sessionId) {
-  return request(`/api/live-class/${sessionId}/confusion-stats`)
-}
-
-export function reExplainLiveClass(sessionId) {
-  return request(`/api/live-class/${sessionId}/re-explain`, { method: 'POST' })
-}
-
-// TTS & ElevenLabs Cache Status (W4)
-export function getTtsStatus() {
-  return request('/api/tts/status')
-}
-
-export function warmTtsCache(text, language = 'en') {
-  return request('/api/tts/warm-cache', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, language }),
-  })
-}
-
-// Settings / Sponsor Keys
-export function getApiKeysStatus() {
-  return request('/api/settings/api-keys')
-}
-
-export function saveApiKeys(body) {
-  return request('/api/settings/api-keys', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
 }
