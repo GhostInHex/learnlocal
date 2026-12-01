@@ -4,13 +4,15 @@ app/services/db.py — SQLite schema initialisation and async helper functions.
 All database operations use aiosqlite. The schema uses WAL mode and foreign keys.
 Call init_db() from FastAPI's lifespan startup hook.
 """
+
 import json
 import re
 import uuid
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, AsyncGenerator
+from typing import Any
 
 import aiosqlite
 import bcrypt
@@ -19,7 +21,6 @@ from loguru import logger
 from app.core.config import settings
 from app.core.grades import age_for_grade, normalize_grade_level
 from app.core.text_formatting import sanitize_display_name
-
 
 # ──────────────────────────────────────────────────────────────
 # Schema DDL
@@ -367,11 +368,11 @@ def _parse_db_datetime_utc(value: str | None) -> datetime | None:
     if not value:
         return None
     try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(str(value))
     except (TypeError, ValueError):
         return None
     if parsed.tzinfo is not None:
-        return parsed.astimezone(timezone.utc).replace(tzinfo=None)
+        return parsed.astimezone(UTC).replace(tzinfo=None)
     return parsed
 
 
@@ -381,7 +382,9 @@ def _username_from_name(name: str, student_id: str) -> str:
     return f"{stem}_{student_id[:4].lower()}"
 
 
-async def _student_username_exists(conn: aiosqlite.Connection, username: str, exclude_id: str | None = None) -> bool:
+async def _student_username_exists(
+    conn: aiosqlite.Connection, username: str, exclude_id: str | None = None
+) -> bool:
     if exclude_id:
         cursor = await conn.execute(
             "SELECT 1 FROM students WHERE lower(username) = lower(?) AND id != ? LIMIT 1",
@@ -395,7 +398,9 @@ async def _student_username_exists(conn: aiosqlite.Connection, username: str, ex
     return await cursor.fetchone() is not None
 
 
-async def _unique_student_username(conn: aiosqlite.Connection, name: str, student_id: str) -> str:
+async def _unique_student_username(
+    conn: aiosqlite.Connection, name: str, student_id: str
+) -> str:
     base = _username_from_name(name, student_id)
     candidate = base
     suffix = 2
@@ -409,7 +414,10 @@ def _backup_path() -> Path:
     db_path = Path(settings.DB_PATH)
     backup_dir = db_path.parent if db_path.parent != Path("") else Path("data")
     backup_dir.mkdir(parents=True, exist_ok=True)
-    return backup_dir / f"student_backup_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.json"
+    return (
+        backup_dir
+        / f"student_backup_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.json"
+    )
 
 
 async def _migrate_students_for_auth(conn: aiosqlite.Connection) -> dict[str, Any]:
@@ -422,7 +430,9 @@ async def _migrate_students_for_auth(conn: aiosqlite.Connection) -> dict[str, An
     backup = None
     if migrated:
         backup = _backup_path()
-        backup.write_text(json.dumps(students, ensure_ascii=False, indent=2), encoding="utf-8")
+        backup.write_text(
+            json.dumps(students, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
         msg = f"Student auth migration backup: {backup}"
         print(msg)
         logger.info(msg)
@@ -440,7 +450,9 @@ async def _migrate_students_for_auth(conn: aiosqlite.Connection) -> dict[str, An
         if (student.get("username") or "").strip():
             continue
 
-        username = await _unique_student_username(conn, student.get("name") or "student", sid)
+        username = await _unique_student_username(
+            conn, student.get("name") or "student", sid
+        )
         pin = "1234"
         await conn.execute(
             """
@@ -545,10 +557,18 @@ async def init_db() -> None:
                 await db.commit()
             except Exception:
                 pass
-        await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_students_username ON students(username)")
-        await db.execute("CREATE INDEX IF NOT EXISTS idx_teacher_sessions_teacher ON teacher_sessions(teacher_id)")
-        await db.execute("CREATE INDEX IF NOT EXISTS idx_teacher_sessions_expiry ON teacher_sessions(expires_at)")
-        await db.execute("CREATE INDEX IF NOT EXISTS idx_sessions_student ON sessions(student_id)")
+        await db.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_students_username ON students(username)"
+        )
+        await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_teacher_sessions_teacher ON teacher_sessions(teacher_id)"
+        )
+        await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_teacher_sessions_expiry ON teacher_sessions(expires_at)"
+        )
+        await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_sessions_student ON sessions(student_id)"
+        )
         await db.commit()
         await _migrate_students_for_auth(db)
         await _sync_mastery_from_quiz_summaries(db)
@@ -626,9 +646,7 @@ async def create_student(
             (student_id, name, inferred_age, language, grade, now),
         )
         await db.commit()
-        cursor = await db.execute(
-            "SELECT * FROM students WHERE id = ?", (student_id,)
-        )
+        cursor = await db.execute("SELECT * FROM students WHERE id = ?", (student_id,))
         row = await cursor.fetchone()
     logger.info("Created student id={} name={}", student_id, name)
     return _row_to_dict(row)
@@ -637,9 +655,7 @@ async def create_student(
 async def get_student(student_id: str) -> dict[str, Any] | None:
     """Retrieve a single student by ID. Returns None if not found."""
     async with _get_db() as db:
-        cursor = await db.execute(
-            "SELECT * FROM students WHERE id = ?", (student_id,)
-        )
+        cursor = await db.execute("SELECT * FROM students WHERE id = ?", (student_id,))
         row = await cursor.fetchone()
     return _row_to_dict(row) if row else None
 
@@ -657,7 +673,9 @@ async def update_last_active(student_id: str) -> None:
 
 async def count_teachers() -> int:
     async with _get_db() as db:
-        cursor = await db.execute("SELECT COUNT(*) AS n FROM teachers WHERE is_active = 1")
+        cursor = await db.execute(
+            "SELECT COUNT(*) AS n FROM teachers WHERE is_active = 1"
+        )
         row = await cursor.fetchone()
     return int(row["n"] if row else 0)
 
@@ -724,9 +742,13 @@ async def get_teacher_by_id(teacher_id: str) -> dict[str, Any] | None:
 async def list_teachers(include_inactive: bool = True) -> list[dict[str, Any]]:
     async with _get_db() as db:
         if include_inactive:
-            cursor = await db.execute("SELECT * FROM teachers ORDER BY is_active DESC, created_at ASC")
+            cursor = await db.execute(
+                "SELECT * FROM teachers ORDER BY is_active DESC, created_at ASC"
+            )
         else:
-            cursor = await db.execute("SELECT * FROM teachers WHERE is_active = 1 ORDER BY created_at ASC")
+            cursor = await db.execute(
+                "SELECT * FROM teachers WHERE is_active = 1 ORDER BY created_at ASC"
+            )
         rows = await cursor.fetchall()
     return [_row_to_dict(r) for r in rows]
 
@@ -793,8 +815,12 @@ async def count_active_admins() -> int:
 
 async def soft_delete_teacher(teacher_id: str) -> None:
     async with _get_db() as db:
-        await db.execute("UPDATE teachers SET is_active = 0 WHERE id = ?", (teacher_id,))
-        await db.execute("DELETE FROM teacher_sessions WHERE teacher_id = ?", (teacher_id,))
+        await db.execute(
+            "UPDATE teachers SET is_active = 0 WHERE id = ?", (teacher_id,)
+        )
+        await db.execute(
+            "DELETE FROM teacher_sessions WHERE teacher_id = ?", (teacher_id,)
+        )
         await db.commit()
 
 
@@ -827,14 +853,21 @@ async def purge_expired_sessions() -> int:
         return cursor.rowcount
 
 
-async def create_teacher_session(token: str, teacher_id: str, expires_at: datetime) -> None:
+async def create_teacher_session(
+    token: str, teacher_id: str, expires_at: datetime
+) -> None:
     async with _get_db() as db:
         await db.execute(
             """
             INSERT INTO teacher_sessions (token, teacher_id, created_at, expires_at)
             VALUES (?, ?, ?, ?)
             """,
-            (token, teacher_id, datetime.utcnow().isoformat() + "Z", expires_at.isoformat() + "Z"),
+            (
+                token,
+                teacher_id,
+                datetime.utcnow().isoformat() + "Z",
+                expires_at.isoformat() + "Z",
+            ),
         )
         await db.commit()
 
@@ -845,7 +878,9 @@ async def delete_teacher_session(token: str) -> None:
         await db.commit()
 
 
-async def invalidate_teacher_sessions(teacher_id: str, keep_token: str | None = None) -> None:
+async def invalidate_teacher_sessions(
+    teacher_id: str, keep_token: str | None = None
+) -> None:
     async with _get_db() as db:
         if keep_token:
             await db.execute(
@@ -853,7 +888,9 @@ async def invalidate_teacher_sessions(teacher_id: str, keep_token: str | None = 
                 (teacher_id, keep_token),
             )
         else:
-            await db.execute("DELETE FROM teacher_sessions WHERE teacher_id = ?", (teacher_id,))
+            await db.execute(
+                "DELETE FROM teacher_sessions WHERE teacher_id = ?", (teacher_id,)
+            )
         await db.commit()
 
 
@@ -942,7 +979,9 @@ async def list_students_for_admin(include_pin: bool = True) -> list[dict[str, An
     return [_row_to_dict(r) for r in rows]
 
 
-async def reset_student_pin(student_id: str, pin_hash: str, pin_visible: str) -> dict[str, Any] | None:
+async def reset_student_pin(
+    student_id: str, pin_hash: str, pin_visible: str
+) -> dict[str, Any] | None:
     async with _get_db() as db:
         await db.execute(
             "UPDATE students SET password_hash = ?, pin_visible = ?, is_registered = 1 WHERE id = ?",
@@ -970,9 +1009,7 @@ async def create_session(student_id: str) -> dict[str, Any]:
             (session_id, student_id, now),
         )
         await db.commit()
-        cursor = await db.execute(
-            "SELECT * FROM sessions WHERE id = ?", (session_id,)
-        )
+        cursor = await db.execute("SELECT * FROM sessions WHERE id = ?", (session_id,))
         row = await cursor.fetchone()
     logger.info("Created session id={} student_id={}", session_id, student_id)
     return _row_to_dict(row)
@@ -1087,7 +1124,9 @@ async def get_student_chat_sessions(student_id: str) -> list[dict[str, Any]]:
     return [_row_to_dict(r) for r in rows]
 
 
-async def get_session_for_student(session_id: str, student_id: str) -> dict[str, Any] | None:
+async def get_session_for_student(
+    session_id: str, student_id: str
+) -> dict[str, Any] | None:
     """Return a session only when it belongs to the given student."""
     async with _get_db() as db:
         cursor = await db.execute(
@@ -1265,6 +1304,7 @@ async def get_seen_question_ids(
 async def get_all_students() -> list[dict[str, Any]]:
     """Return all students with their latest mastery summary."""
     from collections import defaultdict
+
     async with _get_db() as db:
         cursor = await db.execute("SELECT * FROM students ORDER BY created_at DESC")
         rows = await cursor.fetchall()
@@ -1311,6 +1351,7 @@ async def get_dashboard_data() -> dict[str, Any]:
         }
     """
     from collections import defaultdict
+
     async with _get_db() as db:
         cursor = await db.execute("SELECT * FROM students ORDER BY created_at DESC")
         student_rows = await cursor.fetchall()
@@ -1354,6 +1395,7 @@ async def get_dashboard_data() -> dict[str, Any]:
 async def get_teacher_students() -> list[dict[str, Any]]:
     """Return all students with mastery avg, last_active, and alert flags."""
     from collections import defaultdict
+
     async with _get_db() as db:
         cursor = await db.execute("SELECT * FROM students ORDER BY name ASC")
         rows = await cursor.fetchall()
@@ -1421,7 +1463,8 @@ async def get_teacher_students() -> list[dict[str, Any]]:
             student["mastery_summary"] = mastery_list
             student["mastery_avg"] = (
                 round(sum(m["mastery"] for m in mastery_list) / len(mastery_list), 4)
-                if mastery_list else 0.0
+                if mastery_list
+                else 0.0
             )
 
             alerts: list[str] = []
@@ -1445,6 +1488,7 @@ async def get_teacher_students() -> list[dict[str, Any]]:
 
 async def get_heatmap_data() -> dict[str, Any]:
     """Return heatmap grid: students × topics with mastery float and color."""
+
     def _color(val: float | None) -> str:
         if val is None:
             return "grey"
@@ -1465,7 +1509,9 @@ async def get_heatmap_data() -> dict[str, Any]:
         topics = [r["topic"] for r in topic_rows]
 
         # Batch-fetch all mastery in one query instead of N×M queries
-        all_mastery_cursor = await db.execute("SELECT student_id, topic, mastery FROM topic_mastery")
+        all_mastery_cursor = await db.execute(
+            "SELECT student_id, topic, mastery FROM topic_mastery"
+        )
         mastery_lookup: dict[tuple[str, str], float] = {}
         for r in await all_mastery_cursor.fetchall():
             mastery_lookup[(r["student_id"], r["topic"])] = r["mastery"]
@@ -1517,7 +1563,8 @@ async def get_student_progress(student_id: str) -> dict[str, Any] | None:
 
     overall_mastery = (
         sum(m["mastery"] for m in mastery_by_topic) / len(mastery_by_topic)
-        if mastery_by_topic else 0.0
+        if mastery_by_topic
+        else 0.0
     )
     level = _mastery_level(overall_mastery)
 
@@ -1618,7 +1665,13 @@ async def update_material_translation(
                 updated_at = ?
             WHERE id = ?
             """,
-            (translated_text, 1 if faiss_indexed else 0, target_language, now, material_id),
+            (
+                translated_text,
+                1 if faiss_indexed else 0,
+                target_language,
+                now,
+                material_id,
+            ),
         )
         await db.commit()
 
@@ -1710,6 +1763,7 @@ async def create_teacher_quiz(
 ) -> dict[str, Any]:
     """Insert a teacher_quizzes row and return it."""
     import json as _json
+
     quiz_id = str(uuid.uuid4())[:16].replace("-", "")
     async with _get_db() as db:
         await db.execute(
@@ -1738,6 +1792,7 @@ async def create_teacher_quiz(
 async def get_all_teacher_quizzes() -> list[dict[str, Any]]:
     """Return all teacher quizzes, questions parsed from JSON."""
     import json as _json
+
     async with _get_db() as db:
         cursor = await db.execute(
             """
@@ -1761,6 +1816,7 @@ async def get_all_teacher_quizzes() -> list[dict[str, Any]]:
 async def get_teacher_quiz(quiz_id: str) -> dict[str, Any] | None:
     """Return a single teacher quiz by id, questions parsed."""
     import json as _json
+
     async with _get_db() as db:
         cursor = await db.execute(
             """
@@ -1784,6 +1840,7 @@ async def get_teacher_quiz(quiz_id: str) -> dict[str, Any] | None:
 async def get_teacher_quizzes_for_student(student_id: str) -> list[dict[str, Any]]:
     """Return teacher quizzes assigned to this student or 'all'."""
     import json as _json
+
     async with _get_db() as db:
         cursor = await db.execute(
             """SELECT q.*,
@@ -1829,7 +1886,9 @@ async def get_subjects() -> list[str]:
 async def get_material_by_id(material_id: str) -> dict[str, Any] | None:
     """Return a single material record by id."""
     async with _get_db() as db:
-        cursor = await db.execute("SELECT * FROM materials WHERE id = ?", (material_id,))
+        cursor = await db.execute(
+            "SELECT * FROM materials WHERE id = ?", (material_id,)
+        )
         row = await cursor.fetchone()
     return _row_to_dict(row) if row else None
 
@@ -1867,7 +1926,9 @@ async def get_feature1_sessions(student_id: str) -> list[dict[str, Any]]:
     return [_row_to_dict(r) for r in rows]
 
 
-async def get_feature1_session(student_id: str, material_id: str) -> dict[str, Any] | None:
+async def get_feature1_session(
+    student_id: str, material_id: str
+) -> dict[str, Any] | None:
     """Return one saved Translate & Learn session for one student."""
     async with _get_db() as db:
         cursor = await db.execute(
@@ -1902,9 +1963,12 @@ async def get_materials_by_subject(subject: str) -> list[dict[str, Any]]:
     return [_row_to_dict(r) for r in rows]
 
 
-async def get_teacher_quizzes_by_subject(subject: str, student_id: str) -> list[dict[str, Any]]:
+async def get_teacher_quizzes_by_subject(
+    subject: str, student_id: str
+) -> list[dict[str, Any]]:
     """Return teacher quizzes for a subject that are assigned to this student or 'all'."""
     import json as _json
+
     async with _get_db() as db:
         cursor = await db.execute(
             """SELECT q.*,
@@ -1945,10 +2009,21 @@ async def create_scheduled_class(
             """INSERT INTO scheduled_classes
                (id, title, subject, description, start_datetime, end_datetime, created_by, created_at)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-            (class_id, title, subject, description, start_datetime, end_datetime, created_by, now),
+            (
+                class_id,
+                title,
+                subject,
+                description,
+                start_datetime,
+                end_datetime,
+                created_by,
+                now,
+            ),
         )
         await db.commit()
-        cursor = await db.execute("SELECT * FROM scheduled_classes WHERE id = ?", (class_id,))
+        cursor = await db.execute(
+            "SELECT * FROM scheduled_classes WHERE id = ?", (class_id,)
+        )
         row = await cursor.fetchone()
     return _row_to_dict(row)
 
@@ -2098,7 +2173,9 @@ async def count_recent_active_students(minutes: int = 10) -> int:
     return int(row["cnt"] if row else 0)
 
 
-async def list_student_class_notes(student_id: str, limit: int = 20) -> list[dict[str, Any]]:
+async def list_student_class_notes(
+    student_id: str, limit: int = 20
+) -> list[dict[str, Any]]:
     async with _get_db() as db:
         cursor = await db.execute(
             """
@@ -2148,7 +2225,9 @@ async def has_offline_sync_event(event_id: str) -> bool:
     return row is not None
 
 
-async def record_offline_sync_event(event_id: str, student_id: str, event_type: str) -> bool:
+async def record_offline_sync_event(
+    event_id: str, student_id: str, event_type: str
+) -> bool:
     """Atomically record an offline sync event. Returns True if newly inserted, False if already synced."""
     async with _get_db() as db:
         cur = await db.execute(
@@ -2211,10 +2290,18 @@ async def record_confusion_pulse(
             (pulse_id, session_id, student_id, now),
         )
         await db.commit()
-    return {"id": pulse_id, "session_id": session_id, "student_id": student_id, "created_at": now, "rate_limited": False}
+    return {
+        "id": pulse_id,
+        "session_id": session_id,
+        "student_id": student_id,
+        "created_at": now,
+        "rate_limited": False,
+    }
 
 
-async def get_recent_live_class_chunks(session_id: str, limit: int = 3) -> list[dict[str, Any]]:
+async def get_recent_live_class_chunks(
+    session_id: str, limit: int = 3
+) -> list[dict[str, Any]]:
     async with _get_db() as db:
         cursor = await db.execute(
             "SELECT chunk_index, source_text FROM live_class_chunks WHERE session_id = ? ORDER BY chunk_index DESC LIMIT ?",
@@ -2246,7 +2333,9 @@ async def upsert_live_class_chunk(
     return langs
 
 
-async def get_confusion_stats(session_id: str, window_seconds: int = 120) -> dict[str, Any]:
+async def get_confusion_stats(
+    session_id: str, window_seconds: int = 120
+) -> dict[str, Any]:
     cutoff = (datetime.utcnow() - timedelta(seconds=window_seconds)).isoformat()
     async with _get_db() as db:
         cursor = await db.execute(
@@ -2278,7 +2367,9 @@ async def get_confusion_stats(session_id: str, window_seconds: int = 120) -> dic
     }
 
 
-async def record_sync_log(provider: str, direction: str, summary: dict[str, Any], status: str = "ok") -> dict[str, Any]:
+async def record_sync_log(
+    provider: str, direction: str, summary: dict[str, Any], status: str = "ok"
+) -> dict[str, Any]:
     log_id = str(uuid.uuid4())
     now = datetime.utcnow().isoformat()
     async with _get_db() as db:
@@ -2287,7 +2378,14 @@ async def record_sync_log(provider: str, direction: str, summary: dict[str, Any]
             (log_id, provider, direction, json.dumps(summary), status, now),
         )
         await db.commit()
-    return {"id": log_id, "provider": provider, "direction": direction, "summary": summary, "status": status, "created_at": now}
+    return {
+        "id": log_id,
+        "provider": provider,
+        "direction": direction,
+        "summary": summary,
+        "status": status,
+        "created_at": now,
+    }
 
 
 async def list_sync_logs(limit: int = 15) -> list[dict[str, Any]]:

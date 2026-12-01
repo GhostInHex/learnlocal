@@ -219,22 +219,22 @@ learnlocal/frontend/src/
 
 These are the constraints you must not break. They are not documented in code because code does not enforce absence.
 
-**1. Routes do not touch the database directly.**  
+**1. Routes do not touch the database directly.**
 All SQLite access goes through `services/db.py`. Routes call service functions. If you find a route importing `aiosqlite` directly, that is a bug.
 
-**2. `tutor_fast` profile never routes to cloud.**  
+**2. `tutor_fast` profile never routes to cloud.**
 `MODEL_PROFILES["tutor_fast"]` has `use_cloud_when_auto = False`. Student chat always stays local regardless of internet availability. Cloud costs and latency are unacceptable for the core tutoring loop.
 
-**3. `ensure_ascii=False` in every SSE payload.**  
+**3. `ensure_ascii=False` in every SSE payload.**
 The shared `sse()` function in `app/api/sse.py` uses `json.dumps(event, ensure_ascii=False)`. Arabic, Amharic, Tamil tokens would otherwise inflate 3–6× per character. Do not inline `json.dumps` in a route without this flag.
 
-**4. Services never import routes.**  
+**4. Services never import routes.**
 The dependency arrow is one-way: `routes → services → db`. Circular imports here will cause FastAPI startup failures that are painful to debug.
 
-**5. `db.py` is the only file that holds a database connection.**  
+**5. `db.py` is the only file that holds a database connection.**
 All other files call async functions in `db.py`. This makes the WAL pragma and foreign key enforcement happen in exactly one place.
 
-**6. The frontend never reads auth state from anywhere except `AuthContext`.**  
+**6. The frontend never reads auth state from anywhere except `AuthContext`.**
 `teacherToken` and `studentId` are stored in localStorage and read exclusively through `AuthContext.jsx`. Do not read `localStorage` directly in screens or components.
 
 ---
@@ -566,22 +566,22 @@ graph TD
 
 ## Cross-Cutting Concerns
 
-**Error handling in SSE streams**  
+**Error handling in SSE streams**
 Once a `StreamingResponse` has started, HTTP status codes are no longer available. Errors are sent as `data: {"type": "error", "message": "..."}` events. The browser-side `useSSE` hook listens for this event type. Never throw an unhandled exception inside an `event_stream()` generator — the stream closes silently.
 
-**Multilinguality throughout**  
+**Multilinguality throughout**
 `ensure_ascii=False` is used in every `json.dumps` call that produces SSE output. Arabic, Amharic, Tamil, and Devanagari script would otherwise produce `\uXXXX` escapes that inflate payload size 3–6×. This matters on 2G / shared hotspot bandwidth. The check is centralised in `app/api/sse.py`.
 
-**Network mode is runtime-configurable**  
+**Network mode is runtime-configurable**
 `USE_LOCAL_OLLAMA=true` in `.env` sets the default. The teacher can toggle between `offline / auto / online` at runtime via `POST /api/settings/network-mode` without restarting the server. The setting persists to `data/user_settings.json`. Read `model_client.load_user_network_settings()` to understand the precedence logic.
 
-**API keys can be updated live**  
+**API keys can be updated live**
 `POST /api/settings/api-keys` writes new values to the active `.env` file and applies them immediately to the `settings` singleton — no server restart needed. In desktop mode the active `.env` is in the OS user data directory (pointed to by `ENV_FILE`); in web mode it is `learnlocal/.env`.
 
-**HTTPS is required for microphone access**  
+**HTTPS is required for microphone access**
 Browser `MediaRecorder` API requires a secure context. The server auto-generates a self-signed certificate on first startup (`_ensure_ssl_cert()`) covering all detected LAN IPs. Students must accept the certificate warning once. Voice features do not work over plain HTTP even on the local network.
 
-**Captive portal requires elevated privileges**  
+**Captive portal requires elevated privileges**
 `start_captive_portal()` binds to UDP port 53. On Linux/macOS this requires root. On Windows it requires Administrator. If the server starts without elevated privileges the captive portal is silently skipped and students must navigate to the server URL manually (or scan the QR code from the teacher dashboard).
 
 ---

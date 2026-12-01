@@ -1,6 +1,7 @@
 """
 app/api/routes/quiz.py — quiz submission and scoring endpoint.
 """
+
 from fastapi import APIRouter
 
 from app.models.schemas import SubmitQuizRequest
@@ -23,7 +24,9 @@ async def submit_quiz(body: SubmitQuizRequest) -> dict:
     graded_answers: list[dict] = []
 
     for answer in body.answers:
-        is_correct = answer.answer.strip().lower() == answer.correct_answer.strip().lower()
+        is_correct = (
+            answer.answer.strip().lower() == answer.correct_answer.strip().lower()
+        )
         if is_correct:
             correct_count += 1
 

@@ -9,6 +9,7 @@ Setup flow: /api/auth/setup-required → /api/auth/setup (first admin creation)
 Teacher flow: POST /api/auth/teacher/login → Bearer token
 Student flow: POST /api/auth/student/login → {student_id, token}
 """
+
 from __future__ import annotations
 
 import re
@@ -111,7 +112,9 @@ def _validate_username(username: str) -> str:
 
 def _validate_password(password: str) -> None:
     if len(password) < 6:
-        raise HTTPException(status_code=422, detail="Password must be at least 6 characters.")
+        raise HTTPException(
+            status_code=422, detail="Password must be at least 6 characters."
+        )
 
 
 def _validate_pin(pin: str) -> None:
@@ -134,36 +137,46 @@ def _verify_secret(secret: str, hashed: str | None) -> bool:
 
 def _bearer_token(authorization: str | None) -> str:
     if not authorization:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing auth token.")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing auth token."
+        )
     scheme, _, token = authorization.partition(" ")
     if scheme.lower() != "bearer" or not token.strip():
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid auth token.")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid auth token."
+        )
     return token.strip()
 
 
 async def _teacher_from_token(token: str) -> dict:
     teacher = await db.get_teacher_by_session(token)
     if teacher is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session expired. Please sign in again.")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session expired. Please sign in again.",
+        )
     return teacher
 
 
-async def get_current_teacher(authorization: str | None = Header(default=None, alias="Authorization")) -> dict:
+async def get_current_teacher(
+    authorization: str | None = Header(default=None, alias="Authorization"),
+) -> dict:
     """FastAPI dependency that validates a teacher Bearer token."""
     return await _teacher_from_token(_bearer_token(authorization))
 
 
 async def get_current_admin(teacher: dict = Depends(get_current_teacher)) -> dict:
     if int(teacher.get("is_admin") or 0) != 1:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required.")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required."
+        )
     return teacher
 
 
 async def _username_available_for_student(username: str) -> bool:
     teachers = await db.list_teachers(include_inactive=True)
-    return (
-        await db.student_username_available(username)
-        and not any((t.get("username") or "").lower() == username.lower() for t in teachers)
+    return await db.student_username_available(username) and not any(
+        (t.get("username") or "").lower() == username.lower() for t in teachers
     )
 
 
@@ -230,13 +243,17 @@ async def setup_first_admin(body: SetupRequest) -> dict:
 @router.post("/teacher/login")
 async def teacher_login(body: TeacherLoginRequest) -> dict:
     teacher = await db.get_teacher_by_username(body.username)
-    if teacher is None or not _verify_secret(body.password, teacher.get("password_hash")):
+    if teacher is None or not _verify_secret(
+        body.password, teacher.get("password_hash")
+    ):
         raise HTTPException(status_code=401, detail="Those details did not match.")
     return await _create_login_session(teacher)
 
 
 @router.post("/teacher/logout")
-async def teacher_logout(authorization: str | None = Header(default=None, alias="Authorization")) -> dict:
+async def teacher_logout(
+    authorization: str | None = Header(default=None, alias="Authorization"),
+) -> dict:
     await db.delete_teacher_session(_bearer_token(authorization))
     return {"success": True}
 
@@ -274,7 +291,9 @@ async def admin_list_teachers(_: dict = Depends(get_current_admin)) -> list[dict
 
 
 @router.post("/admin/teachers")
-async def admin_create_teacher(body: TeacherCreateRequest, admin: dict = Depends(get_current_admin)) -> dict:
+async def admin_create_teacher(
+    body: TeacherCreateRequest, admin: dict = Depends(get_current_admin)
+) -> dict:
     username = _validate_username(body.username)
     _validate_password(body.password)
     if not await _username_available_for_teacher(username):
@@ -301,9 +320,14 @@ async def admin_update_teacher(
         raise HTTPException(status_code=404, detail="Teacher not found.")
     if body.is_admin is False and int(existing.get("is_admin") or 0) == 1:
         if teacher_id == admin["id"]:
-            raise HTTPException(status_code=403, detail="You cannot remove admin access from your own account.")
+            raise HTTPException(
+                status_code=403,
+                detail="You cannot remove admin access from your own account.",
+            )
         if await db.count_active_admins() <= 1:
-            raise HTTPException(status_code=403, detail="Keep at least one admin teacher active.")
+            raise HTTPException(
+                status_code=403, detail="Keep at least one admin teacher active."
+            )
     updated = await db.update_teacher_profile(
         teacher_id,
         display_name=body.display_name,
@@ -332,14 +356,20 @@ async def admin_reset_teacher_password(
 
 
 @router.delete("/admin/teachers/{teacher_id}")
-async def admin_delete_teacher(teacher_id: str, admin: dict = Depends(get_current_admin)) -> dict:
+async def admin_delete_teacher(
+    teacher_id: str, admin: dict = Depends(get_current_admin)
+) -> dict:
     teacher = await db.get_teacher_by_id(teacher_id)
     if teacher is None:
         raise HTTPException(status_code=404, detail="Teacher not found.")
     if teacher_id == admin["id"]:
-        raise HTTPException(status_code=403, detail="You cannot deactivate your own account.")
+        raise HTTPException(
+            status_code=403, detail="You cannot deactivate your own account."
+        )
     if int(teacher.get("is_admin") or 0) == 1 and await db.count_active_admins() <= 1:
-        raise HTTPException(status_code=403, detail="Keep at least one admin teacher active.")
+        raise HTTPException(
+            status_code=403, detail="Keep at least one admin teacher active."
+        )
     await db.soft_delete_teacher(teacher_id)
     return {"success": True}
 
@@ -347,7 +377,10 @@ async def admin_delete_teacher(teacher_id: str, admin: dict = Depends(get_curren
 @router.get("/student/username-available")
 async def student_username_available(username: str = Query(...)) -> dict:
     clean = _validate_username(username)
-    return {"username": clean, "available": await _username_available_for_student(clean)}
+    return {
+        "username": clean,
+        "available": await _username_available_for_student(clean),
+    }
 
 
 @router.post("/student/signup")
@@ -367,7 +400,11 @@ async def student_signup(body: StudentSignupRequest) -> dict:
         grade_level=body.grade_level,
     )
     await db.update_last_active(student["id"])
-    return {"student_id": student["id"], "name": student["name"], "username": student["username"]}
+    return {
+        "student_id": student["id"],
+        "name": student["name"],
+        "username": student["username"],
+    }
 
 
 @router.post("/student/login")
@@ -391,9 +428,13 @@ async def student_change_pin(body: StudentChangePinRequest) -> dict:
     if body.new_pin != body.confirm_pin:
         raise HTTPException(status_code=422, detail="PINs do not match.")
     student = await db.get_student(body.student_id)
-    if student is None or not _verify_secret(body.current_pin, student.get("password_hash")):
+    if student is None or not _verify_secret(
+        body.current_pin, student.get("password_hash")
+    ):
         raise HTTPException(status_code=401, detail="That PIN did not match.")
-    await db.reset_student_pin(body.student_id, _hash_secret(body.new_pin), body.new_pin)
+    await db.reset_student_pin(
+        body.student_id, _hash_secret(body.new_pin), body.new_pin
+    )
     return {"success": True}
 
 
@@ -409,7 +450,9 @@ async def admin_reset_student_pin(
     _: dict = Depends(get_current_admin),
 ) -> dict:
     _validate_pin(body.new_pin)
-    student = await db.reset_student_pin(student_id, _hash_secret(body.new_pin), body.new_pin)
+    student = await db.reset_student_pin(
+        student_id, _hash_secret(body.new_pin), body.new_pin
+    )
     if student is None:
         raise HTTPException(status_code=404, detail="Student not found.")
     return {"success": True, "new_pin": body.new_pin, "student": student}

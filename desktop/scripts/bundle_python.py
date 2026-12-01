@@ -17,11 +17,10 @@ On Mac/Linux the packaged path is:
 On Windows:
     resources/python-runtime/python.exe
 """
-import os
-import sys
+
 import shutil
 import stat
-import subprocess
+import sys
 from pathlib import Path
 
 
@@ -43,7 +42,7 @@ def copy_venv(learnlocal_dir: Path, output_dir: Path) -> None:
     src_lib = venv_dir / "Lib" if is_win else venv_dir / "lib"
 
     print(f"  Copying {venv_dir} → {output_dir}")
-    print(f"  (This may take 1-2 minutes — Torch/FAISS are large)")
+    print("  (This may take 1-2 minutes — Torch/FAISS are large)")
 
     # Copy bin/Scripts
     dst_bin = output_dir / ("Scripts" if is_win else "bin")
@@ -51,8 +50,12 @@ def copy_venv(learnlocal_dir: Path, output_dir: Path) -> None:
 
     # Copy lib
     dst_lib = output_dir / ("Lib" if is_win else "lib")
-    shutil.copytree(src_lib, dst_lib, symlinks=True,
-                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo"))
+    shutil.copytree(
+        src_lib,
+        dst_lib,
+        symlinks=True,
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo"),
+    )
 
     # Copy pyvenv.cfg
     cfg_src = venv_dir / "pyvenv.cfg"
@@ -61,11 +64,20 @@ def copy_venv(learnlocal_dir: Path, output_dir: Path) -> None:
 
     # On Mac/Linux: ensure python3 is executable
     if not is_win:
-        for name in ("python3", "python", "python3.11", "python3.12", "python3.13", "python3.14"):
+        for name in (
+            "python3",
+            "python",
+            "python3.11",
+            "python3.12",
+            "python3.13",
+            "python3.14",
+        ):
             exe = dst_bin / name
             if exe.exists() or exe.is_symlink():
                 try:
-                    exe.chmod(exe.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+                    exe.chmod(
+                        exe.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH
+                    )
                 except Exception:
                     pass
 

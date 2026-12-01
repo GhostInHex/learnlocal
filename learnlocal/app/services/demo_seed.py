@@ -11,6 +11,7 @@ db helpers the auth, materials, quiz-builder and quiz-submit routes use),
 and every item is checked by username or title first, so running this on
 every boot never creates duplicates.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -154,7 +155,12 @@ WATER_CYCLE_QUESTIONS: list[dict] = [
     },
     {
         "question": "Where does water collect after it falls?",
-        "options": ["Only in the sky", "In rivers, lakes and oceans", "Inside clouds", "On mountain tops only"],
+        "options": [
+            "Only in the sky",
+            "In rivers, lakes and oceans",
+            "Inside clouds",
+            "On mountain tops only",
+        ],
         "correct_answer": "In rivers, lakes and oceans",
     },
 ]
@@ -162,18 +168,18 @@ WATER_CYCLE_QUESTIONS: list[dict] = [
 # Which question indexes each student answers as the quiz expects.
 # Everyone else gets a plausible different option, mirroring a real attempt.
 _FRACTIONS_PLAN: dict[str, set[int]] = {
-    "asha": {0, 1, 2, 3, 4, 5},   # 6 of 6, strong
-    "ravi": {0, 1, 2, 3, 5},      # 5 of 6, strong
-    "arjun": {0, 2, 3, 4},        # 4 of 6, steady
-    "kiran": {0, 1, 3, 5},        # 4 of 6, steady
-    "meena": {0, 3},              # 2 of 6, could use a check-in
-    "priya": {0},                 # 1 of 6, could use a check-in
+    "asha": {0, 1, 2, 3, 4, 5},  # 6 of 6, strong
+    "ravi": {0, 1, 2, 3, 5},  # 5 of 6, strong
+    "arjun": {0, 2, 3, 4},  # 4 of 6, steady
+    "kiran": {0, 1, 3, 5},  # 4 of 6, steady
+    "meena": {0, 3},  # 2 of 6, could use a check-in
+    "priya": {0},  # 1 of 6, could use a check-in
 }
 _WATER_CYCLE_PLAN: dict[str, set[int]] = {
-    "asha": {0, 1, 2},            # 3 of 4
-    "ravi": {0, 1, 2, 3},         # 4 of 4
-    "meena": {0, 2},              # 2 of 4
-    "priya": {1},                 # 1 of 4
+    "asha": {0, 1, 2},  # 3 of 4
+    "ravi": {0, 1, 2, 3},  # 4 of 4
+    "meena": {0, 2},  # 2 of 4
+    "priya": {1},  # 1 of 4
 }
 
 
@@ -210,7 +216,8 @@ async def _seed_attempt(
         for i, q in enumerate(questions)
     ]
     correct_count = sum(
-        1 for _, given, expected in answers
+        1
+        for _, given, expected in answers
         if given.strip().lower() == expected.strip().lower()
     )
     overall = correct_count / len(answers) if answers else 0.0

@@ -1,6 +1,7 @@
 """
 app/api/routes/sessions.py — learning session endpoints.
 """
+
 from fastapi import APIRouter, HTTPException, Query
 
 from app.models.schemas import CreateSessionRequest
@@ -14,7 +15,9 @@ async def create_session(body: CreateSessionRequest) -> dict:
     """Start a new learning session for a student."""
     student = await db.get_student(body.student_id)
     if student is None:
-        raise HTTPException(status_code=404, detail=f"Student '{body.student_id}' not found.")
+        raise HTTPException(
+            status_code=404, detail=f"Student '{body.student_id}' not found."
+        )
     await db.update_last_active(body.student_id)
     return await db.create_session(body.student_id)
 
@@ -24,7 +27,9 @@ async def list_student_chat_sessions(student_id: str) -> dict:
     """Return saved AI Tutor sessions for one student."""
     student = await db.get_student(student_id)
     if student is None:
-        raise HTTPException(status_code=404, detail=f"Student '{student_id}' not found.")
+        raise HTTPException(
+            status_code=404, detail=f"Student '{student_id}' not found."
+        )
     return {"sessions": await db.get_student_chat_sessions(student_id)}
 
 

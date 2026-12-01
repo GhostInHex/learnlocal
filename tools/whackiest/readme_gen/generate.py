@@ -5,19 +5,28 @@ Reads: PROBLEM_STATEMENT.md (or HACKATHON_BRIEF env), repo file tree, package
 manifests. Writes README.md, preserving manual sections outside the
 <!-- whackiest:start --> ... <!-- whackiest:end --> block.
 """
+
 from __future__ import annotations
 
 import json
 import os
 import re
-import subprocess
 import sys
 from pathlib import Path
 
 START = "<!-- whackiest:start -->"
 END = "<!-- whackiest:end -->"
 
-IGNORE_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", ".next", ".husky"}
+IGNORE_DIRS = {
+    ".git",
+    "node_modules",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "dist",
+    ".next",
+    ".husky",
+}
 
 TEMPLATES: dict[str, list[str]] = {
     "ai-ml": ["Overview", "Model", "Dataset", "Metrics", "Run Inference"],
@@ -27,15 +36,26 @@ TEMPLATES: dict[str, list[str]] = {
 }
 
 CATEGORY_SIGNALS: list[tuple[str, str, float]] = [
-    (r"(model|training|dataset|embedding|inference|pipeline|\.ipynb|requirements.*torch|transformers)", "ai-ml", 2.0),
+    (
+        r"(model|training|dataset|embedding|inference|pipeline|\.ipynb|requirements.*torch|transformers)",
+        "ai-ml",
+        2.0,
+    ),
     (r"(payment|ledger|stripe|upi|transaction|kyc|bank|fintech)", "fintech", 2.0),
-    (r"(package\.json|vite|next\.config|app/|routes/|pages/|components/|electron|pwa|frontend)", "web-app", 1.5),
+    (
+        r"(package\.json|vite|next\.config|app/|routes/|pages/|components/|electron|pwa|frontend)",
+        "web-app",
+        1.5,
+    ),
     (r"(cli\.py|bin/|commands|argparse|click|commander)", "dev-tool", 1.5),
 ]
 
 # explicit track/problem declarations in the brief override tree heuristics
 BRIEF_CATEGORY_HINTS: list[tuple[str, str]] = [
-    (r"offline-first|adaptive learning|rural schools|low-bandwidth|classroom", "web-app"),
+    (
+        r"offline-first|adaptive learning|rural schools|low-bandwidth|classroom",
+        "web-app",
+    ),
     (r"micro-credential|skill verification|vocational", "web-app"),
     (r"job matching|job board|informal.*workers", "web-app"),
     (r"fintech|transaction|payment ledger", "fintech"),
@@ -46,7 +66,9 @@ BRIEF_CATEGORY_HINTS: list[tuple[str, str]] = [
 def repo_tree(root: Path, limit: int = 200) -> list[str]:
     out: list[str] = []
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in IGNORE_DIRS and not d.startswith(".")]
+        dirnames[:] = [
+            d for d in dirnames if d not in IGNORE_DIRS and not d.startswith(".")
+        ]
         rel = os.path.relpath(dirpath, root)
         depth = 0 if rel == "." else rel.count(os.sep) + 1
         if depth > 3:
@@ -78,21 +100,32 @@ def detect_tech(root: Path, tree: list[str]) -> list[str]:
     tech: list[str] = []
     blob = "\n".join(tree)
     for name, label in [
-        ("package.json", None), ("requirements.txt", "Python"), ("pyproject.toml", "Python"),
-        ("Dockerfile", "Docker"), ("electron", "Electron"), ("next.config", "Next.js"),
-        ("vite.config", "Vite"), ("tailwind", "Tailwind"), ("prisma", "Prisma"),
-        (".tsx", "React"), (".ipynb", "Jupyter"),
+        ("package.json", None),
+        ("requirements.txt", "Python"),
+        ("pyproject.toml", "Python"),
+        ("Dockerfile", "Docker"),
+        ("electron", "Electron"),
+        ("next.config", "Next.js"),
+        ("vite.config", "Vite"),
+        ("tailwind", "Tailwind"),
+        ("prisma", "Prisma"),
+        (".tsx", "React"),
+        (".ipynb", "Jupyter"),
     ]:
-        if name.lower() in blob.lower():
-            if label and label not in tech:
-                tech.append(label)
+        if name.lower() in blob.lower() and label and label not in tech:
+            tech.append(label)
     pkg = root / "package.json"
     alt = root / "learnlocal" / "frontend" / "package.json"
     for p in (pkg, alt):
         if p.exists():
             try:
                 deps = {**json.loads(p.read_text()).get("dependencies", {})}
-                for dep, label in [("next", "Next.js"), ("react", "React"), ("electron", "Electron"), ("vite", "Vite")]:
+                for dep, label in [
+                    ("next", "Next.js"),
+                    ("react", "React"),
+                    ("electron", "Electron"),
+                    ("vite", "Vite"),
+                ]:
                     if dep in deps and label not in tech:
                         tech.append(label)
             except Exception:
@@ -108,12 +141,22 @@ def read_brief(root: Path) -> str:
     return os.environ.get("HACKATHON_BRIEF", "")
 
 
-def build_offline_readme(title: str, category: str, tech: list[str], brief: str, tree: list[str]) -> str:
+def build_offline_readme(
+    title: str, category: str, tech: list[str], brief: str, tree: list[str]
+) -> str:
     sections = TEMPLATES[category]
-    title = (title or "project").strip().replace("_", " ").replace("-", " ").title() or "Project"
-    brief_lines = [l.strip("# ").strip() for l in brief.strip().splitlines() if l.strip()] if brief.strip() else []
+    title = (title or "project").strip().replace("_", " ").replace(
+        "-", " "
+    ).title() or "Project"
+    brief_lines = (
+        [l.strip("# ").strip() for l in brief.strip().splitlines() if l.strip()]
+        if brief.strip()
+        else []
+    )
     # skip markdown headings, use first real sentence
-    quote = next((l for l in brief_lines if len(l) > 20), "Auto-generated project README.")[:160]
+    quote = next(
+        (l for l in brief_lines if len(l) > 20), "Auto-generated project README."
+    )[:160]
     lines = [f"# {title}", "", f"> {quote}", ""]
     lines += [f"- **Category:** {category}", f"- **Tech:** {', '.join(tech)}", ""]
     interesting = [t for t in tree if not t.startswith(("package-lock", ".git"))][:25]
@@ -122,17 +165,39 @@ def build_offline_readme(title: str, category: str, tech: list[str], brief: str,
         if s == "Features":
             lines += ["- " + t for t in interesting[:8]] + [""]
         elif s == "Install":
-            lines += ["```bash", "git clone <repo-url>", "cd <repo-dir>", "# follow per-package install steps", "```", ""]
+            lines += [
+                "```bash",
+                "git clone <repo-url>",
+                "cd <repo-dir>",
+                "# follow per-package install steps",
+                "```",
+                "",
+            ]
         elif s == "Model":
-            lines += ["Document model architecture, checkpoints, and training command here.", ""]
+            lines += [
+                "Document model architecture, checkpoints, and training command here.",
+                "",
+            ]
         elif s == "Dataset":
             lines += ["Document data sources, license, and preprocessing here.", ""]
         elif s == "Metrics":
-            lines += ["| Metric | Score |", "| --- | --- |", "| _fill in_ | _fill in_ |", ""]
+            lines += [
+                "| Metric | Score |",
+                "| --- | --- |",
+                "| _fill in_ | _fill in_ |",
+                "",
+            ]
         elif s == "Transaction Flow":
-            lines += ["1. Initiate → 2. Validate → 3. Settle (fill in project specifics).", ""]
+            lines += [
+                "1. Initiate → 2. Validate → 3. Settle (fill in project specifics).",
+                "",
+            ]
         elif s == "Security":
-            lines += ["- Secrets via env vars; never commit keys.", "- Validate all money inputs server-side.", ""]
+            lines += [
+                "- Secrets via env vars; never commit keys.",
+                "- Validate all money inputs server-side.",
+                "",
+            ]
         elif s == "Commands":
             lines += ["```bash", "<binary> --help", "```", ""]
         else:
@@ -140,7 +205,9 @@ def build_offline_readme(title: str, category: str, tech: list[str], brief: str,
     return "\n".join(lines).rstrip() + "\n"
 
 
-def try_llm(title: str, category: str, tech: list[str], brief: str, tree: list[str]) -> str | None:
+def try_llm(
+    title: str, category: str, tech: list[str], brief: str, tree: list[str]
+) -> str | None:
     key = os.environ.get("OPENAI_API_KEY", "")
     if not key:
         return None
@@ -155,11 +222,21 @@ def try_llm(title: str, category: str, tech: list[str], brief: str, tree: list[s
         + f"\n\nUse exactly these sections: {', '.join(TEMPLATES[category])}. "
         "Be concrete, no lorem ipsum, no generic filler. Max 120 lines."
     )
-    body = _json.dumps({"model": os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
-                        "messages": [{"role": "user", "content": prompt}]}).encode()
+    body = _json.dumps(
+        {
+            "model": os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
+            "messages": [{"role": "user", "content": prompt}],
+        }
+    ).encode()
     try:
-        req = urllib.request.Request("https://api.openai.com/v1/chat/completions", data=body,
-                                     headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+        req = urllib.request.Request(
+            "https://api.openai.com/v1/chat/completions",
+            data=body,
+            headers={
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+            },
+        )
         with urllib.request.urlopen(req, timeout=60) as resp:
             data = _json.loads(resp.read().decode())
         return data["choices"][0]["message"]["content"].strip()
@@ -171,7 +248,12 @@ def try_llm(title: str, category: str, tech: list[str], brief: str, tree: list[s
 def merge_readme(existing: str, auto: str) -> str:
     block = f"{START}\n{auto.rstrip()}\n{END}\n"
     if START in existing and END in existing:
-        return re.sub(f"{re.escape(START)}.*?{re.escape(END)}", block.strip(), existing, flags=re.S)
+        return re.sub(
+            f"{re.escape(START)}.*?{re.escape(END)}",
+            block.strip(),
+            existing,
+            flags=re.DOTALL,
+        )
     preserved = existing.strip()
     if preserved and preserved != "#":
         return preserved + "\n\n" + block
@@ -186,9 +268,13 @@ def main() -> int:
     category = detect_category(tree, brief)
     tech = detect_tech(root, tree)
     print(f"whackiest: category={category} tech={tech}", file=sys.stderr)
-    auto = try_llm(title, category, tech, brief, tree) or build_offline_readme(title, category, tech, brief, tree)
+    auto = try_llm(title, category, tech, brief, tree) or build_offline_readme(
+        title, category, tech, brief, tree
+    )
     readme = root / "README.md"
-    existing = readme.read_text(encoding="utf-8", errors="replace") if readme.exists() else ""
+    existing = (
+        readme.read_text(encoding="utf-8", errors="replace") if readme.exists() else ""
+    )
     readme.write_text(merge_readme(existing, auto), encoding="utf-8")
     print(f"whackiest: README.md updated (category {category}).")
     return 0

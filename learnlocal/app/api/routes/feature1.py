@@ -8,6 +8,7 @@ Routes:
     POST /api/feature1/explain    — SSE streaming explanation
     POST /api/feature1/ask        — SSE streaming Q&A or JSON suggestions
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -17,8 +18,8 @@ import json
 import re
 import traceback
 import uuid
+from collections.abc import AsyncGenerator
 from pathlib import Path
-from typing import AsyncGenerator
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
@@ -33,7 +34,12 @@ from app.core.languages import language_prompt_label
 from app.core.prompts import LEARNLOCAL_26B_SYSTEM_PROMPT
 from app.core.text_formatting import normalize_ai_output, sanitize_display_name
 from app.services import db, faiss_store, generated_cache, job_manager
-from app.services.model_client import MODEL_SWITCH_TOKEN, model_client, route_generate, route_generate_with_fallback
+from app.services.model_client import (
+    MODEL_SWITCH_TOKEN,
+    model_client,
+    route_generate,
+    route_generate_with_fallback,
+)
 
 router = APIRouter(prefix="/api/feature1", tags=["feature1"])
 
@@ -148,7 +154,7 @@ def _render_translation_pdf(
         "th": ("NotoThai", "NotoSansThai-Regular.ttf"),
         "kn": ("NotoKannada", "NotoSansKannada-Regular.ttf"),
     }
-    script_font_family, script_font_file = script_fonts.get(
+    _script_font_family, _script_font_file = script_fonts.get(
         target_language, ("NotoSans", "NotoSans-Regular.ttf")
     )
 
@@ -165,6 +171,7 @@ def _render_translation_pdf(
         logger.info("Generating PDF with ReportLab: {}", reason)
         try:
             import io
+
             from reportlab.lib.colors import HexColor, white
             from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
             from reportlab.lib.pagesizes import A4
@@ -202,7 +209,10 @@ def _render_translation_pdf(
 
         def try_register(font_name: str, font_path: Path) -> bool:
             try:
-                if font_path.exists() and font_name not in pdfmetrics.getRegisteredFontNames():
+                if (
+                    font_path.exists()
+                    and font_name not in pdfmetrics.getRegisteredFontNames()
+                ):
                     pdfmetrics.registerFont(TTFont(font_name, str(font_path)))
                 return font_path.exists()
             except Exception:
@@ -241,29 +251,41 @@ def _render_translation_pdf(
             author="LearnLocal",
         )
 
-        header_data = [[
-            Paragraph("LearnLocal", ParagraphStyle(
-                "header_left",
-                fontName=bold_font,
-                fontSize=10,
-                textColor=white,
-            )),
-            Paragraph("Translated Material", ParagraphStyle(
-                "header_right",
-                fontName=base_font,
-                fontSize=10,
-                textColor=white,
-                alignment=TA_RIGHT,
-            )),
-        ]]
+        header_data = [
+            [
+                Paragraph(
+                    "LearnLocal",
+                    ParagraphStyle(
+                        "header_left",
+                        fontName=bold_font,
+                        fontSize=10,
+                        textColor=white,
+                    ),
+                ),
+                Paragraph(
+                    "Translated Material",
+                    ParagraphStyle(
+                        "header_right",
+                        fontName=base_font,
+                        fontSize=10,
+                        textColor=white,
+                        alignment=TA_RIGHT,
+                    ),
+                ),
+            ]
+        ]
         header_table = Table(header_data, colWidths=[83 * mm, 83 * mm])
-        header_table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), HexColor("#2a8dbf")),
-            ("TOPPADDING", (0, 0), (-1, -1), 6),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-            ("LEFTPADDING", (0, 0), (0, -1), 8),
-            ("RIGHTPADDING", (-1, 0), (-1, -1), 8),
-        ]))
+        header_table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, -1), HexColor("#2a8dbf")),
+                    ("TOPPADDING", (0, 0), (-1, -1), 6),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                    ("LEFTPADDING", (0, 0), (0, -1), 8),
+                    ("RIGHTPADDING", (-1, 0), (-1, -1), 8),
+                ]
+            )
+        )
 
         title_style = ParagraphStyle(
             "title",
@@ -315,7 +337,9 @@ def _render_translation_pdf(
             Spacer(1, 6 * mm),
             Paragraph(safe_title, title_style),
             Paragraph(safe_subtitle, subtitle_style),
-            HRFlowable(width="100%", thickness=1, color=HexColor("#dadce0"), spaceAfter=6 * mm),
+            HRFlowable(
+                width="100%", thickness=1, color=HexColor("#dadce0"), spaceAfter=6 * mm
+            ),
         ]
 
         paragraphs = [p.strip() for p in translated_text.splitlines() if p.strip()]
@@ -324,15 +348,25 @@ def _render_translation_pdf(
         for paragraph in paragraphs:
             safe = html.escape(paragraph)
             if paragraph.startswith("##"):
-                story.append(Paragraph(html.escape(paragraph.lstrip("#").strip()), heading_style))
+                story.append(
+                    Paragraph(html.escape(paragraph.lstrip("#").strip()), heading_style)
+                )
             else:
                 story.append(Paragraph(safe, body_style))
 
-        story.extend([
-            Spacer(1, 8 * mm),
-            HRFlowable(width="100%", thickness=1, color=HexColor("#dadce0"), spaceBefore=4 * mm, spaceAfter=3 * mm),
-            Paragraph("Generated by LearnLocal", footer_style),
-        ])
+        story.extend(
+            [
+                Spacer(1, 8 * mm),
+                HRFlowable(
+                    width="100%",
+                    thickness=1,
+                    color=HexColor("#dadce0"),
+                    spaceBefore=4 * mm,
+                    spaceAfter=3 * mm,
+                ),
+                Paragraph("Generated by LearnLocal", footer_style),
+            ]
+        )
         doc.build(story)
         pdf_data = buffer.getvalue()
         if not pdf_data:
@@ -358,17 +392,21 @@ def _render_translation_pdf(
         ]
     )
     filename = f"{filename_base}.pdf"
-    ascii_filename = re.sub(r"[^A-Za-z0-9_.-]+", "_", filename).strip("._") or "LearnLocal_translation.pdf"
+    ascii_filename = (
+        re.sub(r"[^A-Za-z0-9_.-]+", "_", filename).strip("._")
+        or "LearnLocal_translation.pdf"
+    )
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={
             "Content-Disposition": (
-                f"attachment; filename=\"{ascii_filename}\"; "
+                f'attachment; filename="{ascii_filename}"; '
                 f"filename*=UTF-8''{quote(filename)}"
             )
         },
     )
+
 
 # In-memory translation cache: material_id → translated text
 # Also stores: f"pages_{id}" → pages list, f"type_{id}" → material type
@@ -382,118 +420,118 @@ _translation_locks: dict[str, asyncio.Lock] = {}
 #    — Sinhala and Tamil are here, sorted alphabetically
 LANGUAGES = [
     # -- Product default --
-    {"code": "en",    "name": "English",               "flag": "GB",  "group": "top"},
+    {"code": "en", "name": "English", "flag": "GB", "group": "top"},
     # -- Top refugee camp languages (UNHCR) --
-    {"code": "ar",    "name": "Arabic",                "flag": "SA",  "group": "refugee"},
-    {"code": "fa",    "name": "Dari / Farsi",          "flag": "AF",  "group": "refugee"},
-    {"code": "ps",    "name": "Pashto",                "flag": "AF",  "group": "refugee"},
-    {"code": "sw",    "name": "Swahili",               "flag": "KE",  "group": "refugee"},
-    {"code": "so",    "name": "Somali",                "flag": "SO",  "group": "refugee"},
-    {"code": "rh",    "name": "Rohingya",              "flag": "MM",  "group": "refugee"},
-    {"code": "fr",    "name": "French",                "flag": "FR",  "group": "refugee"},
-    {"code": "tr",    "name": "Turkish",               "flag": "TR",  "group": "refugee"},
-    {"code": "am",    "name": "Amharic",               "flag": "ET",  "group": "refugee"},
-    {"code": "ti",    "name": "Tigrinya",              "flag": "ER",  "group": "refugee"},
-    {"code": "ha",    "name": "Hausa",                 "flag": "NG",  "group": "refugee"},
-    {"code": "yo",    "name": "Yoruba",                "flag": "NG",  "group": "refugee"},
-    {"code": "ig",    "name": "Igbo",                  "flag": "NG",  "group": "refugee"},
-    {"code": "ln",    "name": "Lingala",               "flag": "CD",  "group": "refugee"},
-    {"code": "rn",    "name": "Kirundi",               "flag": "BI",  "group": "refugee"},
-    {"code": "rw",    "name": "Kinyarwanda",           "flag": "RW",  "group": "refugee"},
-    {"code": "ny",    "name": "Chichewa",              "flag": "MW",  "group": "refugee"},
-    {"code": "zu",    "name": "Zulu",                  "flag": "ZA",  "group": "refugee"},
-    {"code": "sn",    "name": "Shona",                 "flag": "ZW",  "group": "refugee"},
-    {"code": "el",    "name": "Greek",                 "flag": "GR",  "group": "refugee"},
-    {"code": "ur",    "name": "Urdu",                  "flag": "PK",  "group": "refugee"},
-    {"code": "bn",    "name": "Bengali",               "flag": "BD",  "group": "refugee"},
-    {"code": "hi",    "name": "Hindi",                 "flag": "IN",  "group": "refugee"},
-    {"code": "kn",    "name": "Kannada",               "flag": "IN",  "group": "refugee"},
-    {"code": "ku",    "name": "Kurdish (Kurmanji)",    "flag": "IQ",  "group": "refugee"},
-    {"code": "sd",    "name": "Sindhi",                "flag": "PK",  "group": "refugee"},
-    {"code": "ne",    "name": "Nepali",                "flag": "NP",  "group": "refugee"},
-    {"code": "my",    "name": "Burmese",               "flag": "MM",  "group": "refugee"},
+    {"code": "ar", "name": "Arabic", "flag": "SA", "group": "refugee"},
+    {"code": "fa", "name": "Dari / Farsi", "flag": "AF", "group": "refugee"},
+    {"code": "ps", "name": "Pashto", "flag": "AF", "group": "refugee"},
+    {"code": "sw", "name": "Swahili", "flag": "KE", "group": "refugee"},
+    {"code": "so", "name": "Somali", "flag": "SO", "group": "refugee"},
+    {"code": "rh", "name": "Rohingya", "flag": "MM", "group": "refugee"},
+    {"code": "fr", "name": "French", "flag": "FR", "group": "refugee"},
+    {"code": "tr", "name": "Turkish", "flag": "TR", "group": "refugee"},
+    {"code": "am", "name": "Amharic", "flag": "ET", "group": "refugee"},
+    {"code": "ti", "name": "Tigrinya", "flag": "ER", "group": "refugee"},
+    {"code": "ha", "name": "Hausa", "flag": "NG", "group": "refugee"},
+    {"code": "yo", "name": "Yoruba", "flag": "NG", "group": "refugee"},
+    {"code": "ig", "name": "Igbo", "flag": "NG", "group": "refugee"},
+    {"code": "ln", "name": "Lingala", "flag": "CD", "group": "refugee"},
+    {"code": "rn", "name": "Kirundi", "flag": "BI", "group": "refugee"},
+    {"code": "rw", "name": "Kinyarwanda", "flag": "RW", "group": "refugee"},
+    {"code": "ny", "name": "Chichewa", "flag": "MW", "group": "refugee"},
+    {"code": "zu", "name": "Zulu", "flag": "ZA", "group": "refugee"},
+    {"code": "sn", "name": "Shona", "flag": "ZW", "group": "refugee"},
+    {"code": "el", "name": "Greek", "flag": "GR", "group": "refugee"},
+    {"code": "ur", "name": "Urdu", "flag": "PK", "group": "refugee"},
+    {"code": "bn", "name": "Bengali", "flag": "BD", "group": "refugee"},
+    {"code": "hi", "name": "Hindi", "flag": "IN", "group": "refugee"},
+    {"code": "kn", "name": "Kannada", "flag": "IN", "group": "refugee"},
+    {"code": "ku", "name": "Kurdish (Kurmanji)", "flag": "IQ", "group": "refugee"},
+    {"code": "sd", "name": "Sindhi", "flag": "PK", "group": "refugee"},
+    {"code": "ne", "name": "Nepali", "flag": "NP", "group": "refugee"},
+    {"code": "my", "name": "Burmese", "flag": "MM", "group": "refugee"},
     # -- All other Gemma 4 supported languages (alphabetical) --
-    {"code": "af",    "name": "Afrikaans",             "flag": "ZA",  "group": "other"},
-    {"code": "sq",    "name": "Albanian",              "flag": "AL",  "group": "other"},
-    {"code": "hy",    "name": "Armenian",              "flag": "AM",  "group": "other"},
-    {"code": "az",    "name": "Azerbaijani",           "flag": "AZ",  "group": "other"},
-    {"code": "eu",    "name": "Basque",                "flag": "ES",  "group": "other"},
-    {"code": "be",    "name": "Belarusian",            "flag": "BY",  "group": "other"},
-    {"code": "bs",    "name": "Bosnian",               "flag": "BA",  "group": "other"},
-    {"code": "bg",    "name": "Bulgarian",             "flag": "BG",  "group": "other"},
-    {"code": "ca",    "name": "Catalan",               "flag": "ES",  "group": "other"},
-    {"code": "ceb",   "name": "Cebuano",               "flag": "PH",  "group": "other"},
-    {"code": "zh",    "name": "Chinese (Simplified)",  "flag": "CN",  "group": "other"},
-    {"code": "zh-TW", "name": "Chinese (Traditional)", "flag": "TW",  "group": "other"},
-    {"code": "co",    "name": "Corsican",              "flag": "FR",  "group": "other"},
-    {"code": "hr",    "name": "Croatian",              "flag": "HR",  "group": "other"},
-    {"code": "cs",    "name": "Czech",                 "flag": "CZ",  "group": "other"},
-    {"code": "da",    "name": "Danish",                "flag": "DK",  "group": "other"},
-    {"code": "nl",    "name": "Dutch",                 "flag": "NL",  "group": "other"},
-    {"code": "eo",    "name": "Esperanto",             "flag": "",    "group": "other"},
-    {"code": "et",    "name": "Estonian",              "flag": "EE",  "group": "other"},
-    {"code": "fi",    "name": "Finnish",               "flag": "FI",  "group": "other"},
-    {"code": "fy",    "name": "Frisian",               "flag": "NL",  "group": "other"},
-    {"code": "gl",    "name": "Galician",              "flag": "ES",  "group": "other"},
-    {"code": "ka",    "name": "Georgian",              "flag": "GE",  "group": "other"},
-    {"code": "de",    "name": "German",                "flag": "DE",  "group": "other"},
-    {"code": "gu",    "name": "Gujarati",              "flag": "IN",  "group": "other"},
-    {"code": "ht",    "name": "Haitian Creole",        "flag": "HT",  "group": "other"},
-    {"code": "haw",   "name": "Hawaiian",              "flag": "US",  "group": "other"},
-    {"code": "he",    "name": "Hebrew",                "flag": "IL",  "group": "other"},
-    {"code": "hmn",   "name": "Hmong",                 "flag": "",    "group": "other"},
-    {"code": "hu",    "name": "Hungarian",             "flag": "HU",  "group": "other"},
-    {"code": "is",    "name": "Icelandic",             "flag": "IS",  "group": "other"},
-    {"code": "id",    "name": "Indonesian",            "flag": "ID",  "group": "other"},
-    {"code": "ga",    "name": "Irish",                 "flag": "IE",  "group": "other"},
-    {"code": "it",    "name": "Italian",               "flag": "IT",  "group": "other"},
-    {"code": "ja",    "name": "Japanese",              "flag": "JP",  "group": "other"},
-    {"code": "jv",    "name": "Javanese",              "flag": "ID",  "group": "other"},
-    {"code": "kk",    "name": "Kazakh",                "flag": "KZ",  "group": "other"},
-    {"code": "km",    "name": "Khmer",                 "flag": "KH",  "group": "other"},
-    {"code": "ko",    "name": "Korean",                "flag": "KR",  "group": "other"},
-    {"code": "ky",    "name": "Kyrgyz",                "flag": "KG",  "group": "other"},
-    {"code": "lo",    "name": "Lao",                   "flag": "LA",  "group": "other"},
-    {"code": "la",    "name": "Latin",                 "flag": "",    "group": "other"},
-    {"code": "lv",    "name": "Latvian",               "flag": "LV",  "group": "other"},
-    {"code": "lt",    "name": "Lithuanian",            "flag": "LT",  "group": "other"},
-    {"code": "lb",    "name": "Luxembourgish",         "flag": "LU",  "group": "other"},
-    {"code": "mk",    "name": "Macedonian",            "flag": "MK",  "group": "other"},
-    {"code": "mg",    "name": "Malagasy",              "flag": "MG",  "group": "other"},
-    {"code": "ms",    "name": "Malay",                 "flag": "MY",  "group": "other"},
-    {"code": "ml",    "name": "Malayalam",             "flag": "IN",  "group": "other"},
-    {"code": "mt",    "name": "Maltese",               "flag": "MT",  "group": "other"},
-    {"code": "mi",    "name": "Maori",                 "flag": "NZ",  "group": "other"},
-    {"code": "mr",    "name": "Marathi",               "flag": "IN",  "group": "other"},
-    {"code": "mn",    "name": "Mongolian",             "flag": "MN",  "group": "other"},
-    {"code": "no",    "name": "Norwegian",             "flag": "NO",  "group": "other"},
-    {"code": "or",    "name": "Odia (Oriya)",          "flag": "IN",  "group": "other"},
-    {"code": "pl",    "name": "Polish",                "flag": "PL",  "group": "other"},
-    {"code": "pt",    "name": "Portuguese",            "flag": "PT",  "group": "other"},
-    {"code": "pa",    "name": "Punjabi",               "flag": "IN",  "group": "other"},
-    {"code": "ro",    "name": "Romanian",              "flag": "RO",  "group": "other"},
-    {"code": "ru",    "name": "Russian",               "flag": "RU",  "group": "other"},
-    {"code": "sm",    "name": "Samoan",                "flag": "WS",  "group": "other"},
-    {"code": "gd",    "name": "Scots Gaelic",          "flag": "GB",  "group": "other"},
-    {"code": "sr",    "name": "Serbian",               "flag": "RS",  "group": "other"},
-    {"code": "st",    "name": "Sesotho",               "flag": "LS",  "group": "other"},
-    {"code": "si",    "name": "Sinhala",               "flag": "LK",  "group": "other"},
-    {"code": "sk",    "name": "Slovak",                "flag": "SK",  "group": "other"},
-    {"code": "sl",    "name": "Slovenian",             "flag": "SI",  "group": "other"},
-    {"code": "es",    "name": "Spanish",               "flag": "ES",  "group": "other"},
-    {"code": "su",    "name": "Sundanese",             "flag": "ID",  "group": "other"},
-    {"code": "tl",    "name": "Tagalog (Filipino)",    "flag": "PH",  "group": "other"},
-    {"code": "tg",    "name": "Tajik",                 "flag": "TJ",  "group": "other"},
-    {"code": "ta",    "name": "Tamil",                 "flag": "LK",  "group": "other"},
-    {"code": "te",    "name": "Telugu",                "flag": "IN",  "group": "other"},
-    {"code": "th",    "name": "Thai",                  "flag": "TH",  "group": "other"},
-    {"code": "tk",    "name": "Turkmen",               "flag": "TM",  "group": "other"},
-    {"code": "uk",    "name": "Ukrainian",             "flag": "UA",  "group": "other"},
-    {"code": "uz",    "name": "Uzbek",                 "flag": "UZ",  "group": "other"},
-    {"code": "vi",    "name": "Vietnamese",            "flag": "VN",  "group": "other"},
-    {"code": "cy",    "name": "Welsh",                 "flag": "GB",  "group": "other"},
-    {"code": "xh",    "name": "Xhosa",                 "flag": "ZA",  "group": "other"},
-    {"code": "yi",    "name": "Yiddish",               "flag": "",    "group": "other"},
+    {"code": "af", "name": "Afrikaans", "flag": "ZA", "group": "other"},
+    {"code": "sq", "name": "Albanian", "flag": "AL", "group": "other"},
+    {"code": "hy", "name": "Armenian", "flag": "AM", "group": "other"},
+    {"code": "az", "name": "Azerbaijani", "flag": "AZ", "group": "other"},
+    {"code": "eu", "name": "Basque", "flag": "ES", "group": "other"},
+    {"code": "be", "name": "Belarusian", "flag": "BY", "group": "other"},
+    {"code": "bs", "name": "Bosnian", "flag": "BA", "group": "other"},
+    {"code": "bg", "name": "Bulgarian", "flag": "BG", "group": "other"},
+    {"code": "ca", "name": "Catalan", "flag": "ES", "group": "other"},
+    {"code": "ceb", "name": "Cebuano", "flag": "PH", "group": "other"},
+    {"code": "zh", "name": "Chinese (Simplified)", "flag": "CN", "group": "other"},
+    {"code": "zh-TW", "name": "Chinese (Traditional)", "flag": "TW", "group": "other"},
+    {"code": "co", "name": "Corsican", "flag": "FR", "group": "other"},
+    {"code": "hr", "name": "Croatian", "flag": "HR", "group": "other"},
+    {"code": "cs", "name": "Czech", "flag": "CZ", "group": "other"},
+    {"code": "da", "name": "Danish", "flag": "DK", "group": "other"},
+    {"code": "nl", "name": "Dutch", "flag": "NL", "group": "other"},
+    {"code": "eo", "name": "Esperanto", "flag": "", "group": "other"},
+    {"code": "et", "name": "Estonian", "flag": "EE", "group": "other"},
+    {"code": "fi", "name": "Finnish", "flag": "FI", "group": "other"},
+    {"code": "fy", "name": "Frisian", "flag": "NL", "group": "other"},
+    {"code": "gl", "name": "Galician", "flag": "ES", "group": "other"},
+    {"code": "ka", "name": "Georgian", "flag": "GE", "group": "other"},
+    {"code": "de", "name": "German", "flag": "DE", "group": "other"},
+    {"code": "gu", "name": "Gujarati", "flag": "IN", "group": "other"},
+    {"code": "ht", "name": "Haitian Creole", "flag": "HT", "group": "other"},
+    {"code": "haw", "name": "Hawaiian", "flag": "US", "group": "other"},
+    {"code": "he", "name": "Hebrew", "flag": "IL", "group": "other"},
+    {"code": "hmn", "name": "Hmong", "flag": "", "group": "other"},
+    {"code": "hu", "name": "Hungarian", "flag": "HU", "group": "other"},
+    {"code": "is", "name": "Icelandic", "flag": "IS", "group": "other"},
+    {"code": "id", "name": "Indonesian", "flag": "ID", "group": "other"},
+    {"code": "ga", "name": "Irish", "flag": "IE", "group": "other"},
+    {"code": "it", "name": "Italian", "flag": "IT", "group": "other"},
+    {"code": "ja", "name": "Japanese", "flag": "JP", "group": "other"},
+    {"code": "jv", "name": "Javanese", "flag": "ID", "group": "other"},
+    {"code": "kk", "name": "Kazakh", "flag": "KZ", "group": "other"},
+    {"code": "km", "name": "Khmer", "flag": "KH", "group": "other"},
+    {"code": "ko", "name": "Korean", "flag": "KR", "group": "other"},
+    {"code": "ky", "name": "Kyrgyz", "flag": "KG", "group": "other"},
+    {"code": "lo", "name": "Lao", "flag": "LA", "group": "other"},
+    {"code": "la", "name": "Latin", "flag": "", "group": "other"},
+    {"code": "lv", "name": "Latvian", "flag": "LV", "group": "other"},
+    {"code": "lt", "name": "Lithuanian", "flag": "LT", "group": "other"},
+    {"code": "lb", "name": "Luxembourgish", "flag": "LU", "group": "other"},
+    {"code": "mk", "name": "Macedonian", "flag": "MK", "group": "other"},
+    {"code": "mg", "name": "Malagasy", "flag": "MG", "group": "other"},
+    {"code": "ms", "name": "Malay", "flag": "MY", "group": "other"},
+    {"code": "ml", "name": "Malayalam", "flag": "IN", "group": "other"},
+    {"code": "mt", "name": "Maltese", "flag": "MT", "group": "other"},
+    {"code": "mi", "name": "Maori", "flag": "NZ", "group": "other"},
+    {"code": "mr", "name": "Marathi", "flag": "IN", "group": "other"},
+    {"code": "mn", "name": "Mongolian", "flag": "MN", "group": "other"},
+    {"code": "no", "name": "Norwegian", "flag": "NO", "group": "other"},
+    {"code": "or", "name": "Odia (Oriya)", "flag": "IN", "group": "other"},
+    {"code": "pl", "name": "Polish", "flag": "PL", "group": "other"},
+    {"code": "pt", "name": "Portuguese", "flag": "PT", "group": "other"},
+    {"code": "pa", "name": "Punjabi", "flag": "IN", "group": "other"},
+    {"code": "ro", "name": "Romanian", "flag": "RO", "group": "other"},
+    {"code": "ru", "name": "Russian", "flag": "RU", "group": "other"},
+    {"code": "sm", "name": "Samoan", "flag": "WS", "group": "other"},
+    {"code": "gd", "name": "Scots Gaelic", "flag": "GB", "group": "other"},
+    {"code": "sr", "name": "Serbian", "flag": "RS", "group": "other"},
+    {"code": "st", "name": "Sesotho", "flag": "LS", "group": "other"},
+    {"code": "si", "name": "Sinhala", "flag": "LK", "group": "other"},
+    {"code": "sk", "name": "Slovak", "flag": "SK", "group": "other"},
+    {"code": "sl", "name": "Slovenian", "flag": "SI", "group": "other"},
+    {"code": "es", "name": "Spanish", "flag": "ES", "group": "other"},
+    {"code": "su", "name": "Sundanese", "flag": "ID", "group": "other"},
+    {"code": "tl", "name": "Tagalog (Filipino)", "flag": "PH", "group": "other"},
+    {"code": "tg", "name": "Tajik", "flag": "TJ", "group": "other"},
+    {"code": "ta", "name": "Tamil", "flag": "LK", "group": "other"},
+    {"code": "te", "name": "Telugu", "flag": "IN", "group": "other"},
+    {"code": "th", "name": "Thai", "flag": "TH", "group": "other"},
+    {"code": "tk", "name": "Turkmen", "flag": "TM", "group": "other"},
+    {"code": "uk", "name": "Ukrainian", "flag": "UA", "group": "other"},
+    {"code": "uz", "name": "Uzbek", "flag": "UZ", "group": "other"},
+    {"code": "vi", "name": "Vietnamese", "flag": "VN", "group": "other"},
+    {"code": "cy", "name": "Welsh", "flag": "GB", "group": "other"},
+    {"code": "xh", "name": "Xhosa", "flag": "ZA", "group": "other"},
+    {"code": "yi", "name": "Yiddish", "flag": "", "group": "other"},
 ]
 
 _LANG_NAME = {lang["code"]: lang["name"] for lang in LANGUAGES}
@@ -567,9 +605,10 @@ def _normalize_extracted_text(text: str) -> str:
 
 def _ocr_image_text(raw_bytes: bytes) -> str:
     try:
+        import io as _io
+
         import fitz
         from PIL import Image
-        import io as _io
 
         image = Image.open(_io.BytesIO(raw_bytes)).convert("RGB")
         png_buffer = _io.BytesIO()
@@ -606,7 +645,12 @@ Rules:
             system_prompt=LEARNLOCAL_26B_SYSTEM_PROMPT,
             enable_thinking=False,
             image_b64=image_b64,
-            ollama_options={"num_ctx": 4096, "num_predict": 1024, "repeat_penalty": 1.0, "temperature": 0.0},
+            ollama_options={
+                "num_ctx": 4096,
+                "num_predict": 1024,
+                "repeat_penalty": 1.0,
+                "temperature": 0.0,
+            },
             lane="background",
             feature="feature1.image_ocr",
             profile="notes_balanced",
@@ -649,6 +693,7 @@ def _extract_pdf_page_text(page: object, page_num: int) -> str:
         logger.warning("PDF PaddleOCR fallback failed on page {}: {}", page_num, exc)
 
     return raw_text
+
 
 _TRANSLATE_PROMPT = """\
 Translate the following educational content into {target_language}.
@@ -753,12 +798,14 @@ def _feature1_session_payload(material: dict, include_full: bool = False) -> dic
     return payload
 
 
-def _chunk_text(text: str, chunk_words: int = 200, overlap_words: int = 50) -> list[str]:
+def _chunk_text(
+    text: str, chunk_words: int = 200, overlap_words: int = 50
+) -> list[str]:
     words = text.split()
     chunks: list[str] = []
     i = 0
     while i < len(words):
-        chunks.append(" ".join(words[i: i + chunk_words]))
+        chunks.append(" ".join(words[i : i + chunk_words]))
         i += chunk_words - overlap_words
         if i >= len(words):
             break
@@ -792,18 +839,20 @@ async def _sse_stream_with_keepalive(
         while True:
             try:
                 item = await asyncio.wait_for(queue.get(), timeout=8.0)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 yield ": keepalive\n\n"
                 continue
             if item is _DONE:
                 break
             if item == MODEL_SWITCH_TOKEN:
-                yield _sse({
-                    "type": "model_switch",
-                    "page": page_num,
-                    "message": "Connection interrupted. Switching to local model.",
-                    "color": "#EF9F27",
-                })
+                yield _sse(
+                    {
+                        "type": "model_switch",
+                        "page": page_num,
+                        "message": "Connection interrupted. Switching to local model.",
+                        "color": "#EF9F27",
+                    }
+                )
                 continue
             yield _sse({"type": "token", "page": page_num, "content": item})
     finally:
@@ -845,7 +894,9 @@ async def _persist_translated_material(
         )
         _translation_cache[f"db_lang_{material_id}"] = target_language
     except Exception as exc:
-        logger.error("Persist translated material error: {}\n{}", exc, traceback.format_exc())
+        logger.error(
+            "Persist translated material error: {}\n{}", exc, traceback.format_exc()
+        )
 
 
 # ──────────────────────────────────────────────────────────────
@@ -889,7 +940,9 @@ async def upload_material(
     text_input: str | None = Form(None),
 ) -> dict:
     if not file and not text_input:
-        raise HTTPException(status_code=400, detail="Provide either a file or text_input.")
+        raise HTTPException(
+            status_code=400, detail="Provide either a file or text_input."
+        )
 
     material_id = str(uuid.uuid4())
     mat_type: str
@@ -909,15 +962,19 @@ async def upload_material(
         dest.write_bytes(raw)
         file_path_str = str(dest)
 
-        is_image = (
-            content_type in ("image/jpeg", "image/jpg", "image/png", "image/webp")
-            or filename.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
-        )
+        is_image = content_type in (
+            "image/jpeg",
+            "image/jpg",
+            "image/png",
+            "image/webp",
+        ) or filename.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
         is_pdf = content_type == "application/pdf" or filename.lower().endswith(".pdf")
 
         if is_image:
-            from PIL import Image
             import io
+
+            from PIL import Image
+
             from app.services import ocr_client
 
             # Run OCR in a thread — PaddleOCR inference blocks for 1-5s
@@ -945,10 +1002,13 @@ async def upload_material(
             mat_type = "image"
             page_count = 1
             pages = [{"page": 1, "text": ocr_text}]
-            _translation_cache[f"image_b64_{material_id[:16].replace('-','')}"] = image_b64
+            _translation_cache[f"image_b64_{material_id[:16].replace('-', '')}"] = (
+                image_b64
+            )
 
         elif is_pdf:
             import fitz
+
             doc = fitz.open(stream=raw, filetype="pdf")
             page_count = len(doc)
             pages = [
@@ -977,7 +1037,12 @@ async def upload_material(
 
     source_text = "\n".join(page.get("text", "") or "" for page in pages)
     detected_language, detected_confidence = _detect_material_language(source_text)
-    if source_language_hint and source_language_hint not in ("auto", "detect", "unknown", ""):
+    if source_language_hint and source_language_hint not in (
+        "auto",
+        "detect",
+        "unknown",
+        "",
+    ):
         detected_language = source_language_hint
         detected_confidence = 1.0
 
@@ -999,9 +1064,11 @@ async def upload_material(
     _translation_cache[f"type_{mat_db_id}"] = mat_type
     if mat_type == "image":
         # Re-key image_b64 under the DB id
-        tmp_key = f"image_b64_{material_id[:16].replace('-','')}"
+        tmp_key = f"image_b64_{material_id[:16].replace('-', '')}"
         if tmp_key in _translation_cache:
-            _translation_cache[f"image_b64_{mat_db_id}"] = _translation_cache.pop(tmp_key)
+            _translation_cache[f"image_b64_{mat_db_id}"] = _translation_cache.pop(
+                tmp_key
+            )
 
     return {
         "material_id": mat_db_id,
@@ -1045,6 +1112,7 @@ async def translate_material(body: TranslateRequest) -> StreamingResponse:
             ocr_text = ""
             if fp.exists():
                 from app.services import ocr_client as _ocr_mod
+
                 try:
                     _src_hint = material.get("source_language") or None
                     _raw_bytes = await asyncio.to_thread(fp.read_bytes)
@@ -1054,21 +1122,38 @@ async def translate_material(body: TranslateRequest) -> StreamingResponse:
                 except Exception:
                     pass
             pages = [{"page": 1, "text": ocr_text}]
-            if not _translation_cache.get(f"image_b64_{body.material_id}") and fp.exists():
-                from PIL import Image
+            if (
+                not _translation_cache.get(f"image_b64_{body.material_id}")
+                and fp.exists()
+            ):
                 import io as _io
+
+                from PIL import Image
+
                 img = Image.open(str(fp)).convert("RGB")
                 buf = _io.BytesIO()
                 img.save(buf, format="JPEG", quality=85)
-                _translation_cache[f"image_b64_{body.material_id}"] = base64.b64encode(buf.getvalue()).decode()
+                _translation_cache[f"image_b64_{body.material_id}"] = base64.b64encode(
+                    buf.getvalue()
+                ).decode()
         elif fp.suffix.lower() == ".pdf" and fp.exists():
             import fitz
+
             doc = fitz.open(str(fp))
-            pages = [{"page": i + 1, "text": doc[i].get_text()} for i in range(len(doc))]
-        elif fp.exists() and fp.suffix.lower() not in (".jpg", ".jpeg", ".png", ".webp"):
+            pages = [
+                {"page": i + 1, "text": doc[i].get_text()} for i in range(len(doc))
+            ]
+        elif fp.exists() and fp.suffix.lower() not in (
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".webp",
+        ):
             pages = [{"page": 1, "text": fp.read_text(encoding="utf-8")}]
 
-    target_pages = [p for p in pages if body.page is None or p["page"] == body.page] or pages
+    target_pages = [
+        p for p in pages if body.page is None or p["page"] == body.page
+    ] or pages
     lang_name = language_prompt_label(body.target_language)
     grade = student.get("grade_level", 1)
     age = student.get("age", 10)
@@ -1090,8 +1175,14 @@ async def translate_material(body: TranslateRequest) -> StreamingResponse:
                 if isinstance(cached_text, str) and cached_text.strip():
                     cached_text = normalize_ai_output(cached_text)
                     _translation_cache[_translation_cache_key] = cached_text
-                    logger.info("Feature1 translation cache hit material={} lang={}", body.material_id, body.target_language)
-                    yield _sse({"type": "page_complete", "page": 1, "full_text": cached_text})
+                    logger.info(
+                        "Feature1 translation cache hit material={} lang={}",
+                        body.material_id,
+                        body.target_language,
+                    )
+                    yield _sse(
+                        {"type": "page_complete", "page": 1, "full_text": cached_text}
+                    )
                     yield _sse({"type": "done", "total_pages": 1})
                     return
 
@@ -1109,11 +1200,19 @@ async def translate_material(body: TranslateRequest) -> StreamingResponse:
                     },
                     prompt_version="feature1-translation-v2",
                 )
-                persisted_cached = await generated_cache.get_text(cache_key, "material.translation")
+                persisted_cached = await generated_cache.get_text(
+                    cache_key, "material.translation"
+                )
                 if persisted_cached:
                     persisted_cached = normalize_ai_output(persisted_cached)
                     _translation_cache[_translation_cache_key] = persisted_cached
-                    yield _sse({"type": "page_complete", "page": 1, "full_text": persisted_cached})
+                    yield _sse(
+                        {
+                            "type": "page_complete",
+                            "page": 1,
+                            "full_text": persisted_cached,
+                        }
+                    )
                     yield _sse({"type": "done", "total_pages": 1, "cache_hit": True})
                     return
 
@@ -1127,19 +1226,32 @@ async def translate_material(body: TranslateRequest) -> StreamingResponse:
                             f"image_b64_{body.material_id}"
                         )
                         if not image_b64 and Path(material["file_path"]).exists():
-                            from PIL import Image
                             import io as _io
+
+                            from PIL import Image
+
                             img = Image.open(material["file_path"]).convert("RGB")
                             buf = _io.BytesIO()
                             img.save(buf, format="JPEG", quality=85)
                             image_b64 = base64.b64encode(buf.getvalue()).decode()
-                            _translation_cache[f"image_b64_{body.material_id}"] = image_b64
+                            _translation_cache[f"image_b64_{body.material_id}"] = (
+                                image_b64
+                            )
                         if not image_b64:
-                            yield _sse({"type": "error", "message": "Image file not found. Please re-upload."})
+                            yield _sse(
+                                {
+                                    "type": "error",
+                                    "message": "Image file not found. Please re-upload.",
+                                }
+                            )
                             return
-                        logger.info("Image OCR returned empty — using vision model fallback")
+                        logger.info(
+                            "Image OCR returned empty — using vision model fallback"
+                        )
                         prompt = _TRANSLATE_IMAGE_PROMPT.format(
-                            target_language=lang_name, grade_level=grade, age=age,
+                            target_language=lang_name,
+                            grade_level=grade,
+                            age=age,
                             source_language_hint=source_language_hint,
                         )
                         page_buf = ""
@@ -1149,12 +1261,19 @@ async def translate_material(body: TranslateRequest) -> StreamingResponse:
                             system_prompt=LEARNLOCAL_26B_SYSTEM_PROMPT,
                             enable_thinking=False,
                             image_b64=image_b64,
-                            ollama_options={"num_ctx": 4096, "num_predict": 1024, "repeat_penalty": 1.0, "temperature": 0.1},
+                            ollama_options={
+                                "num_ctx": 4096,
+                                "num_predict": 1024,
+                                "repeat_penalty": 1.0,
+                                "temperature": 0.1,
+                            },
                             lane="background",
                             feature="feature1.material_translation",
                             profile="notes_balanced",
                         )
-                        async for sse_event in _sse_stream_with_keepalive(gen, page_num):
+                        async for sse_event in _sse_stream_with_keepalive(
+                            gen, page_num
+                        ):
                             if sse_event.startswith(": keepalive"):
                                 yield sse_event
                             else:
@@ -1164,11 +1283,20 @@ async def translate_material(body: TranslateRequest) -> StreamingResponse:
                     else:
                         # Normal text path: used for PDF, plain text, AND images with OCR text
                         if not content.strip():
-                            yield _sse({"type": "page_complete", "page": page_num, "full_text": ""})
+                            yield _sse(
+                                {
+                                    "type": "page_complete",
+                                    "page": page_num,
+                                    "full_text": "",
+                                }
+                            )
                             continue
                         prompt = _TRANSLATE_PROMPT.format(
-                            target_language=lang_name, grade_level=grade, age=age,
-                            source_language_hint=source_language_hint, content=content
+                            target_language=lang_name,
+                            grade_level=grade,
+                            age=age,
+                            source_language_hint=source_language_hint,
+                            content=content,
                         )
                         page_buf = ""
                         gen = route_generate_with_fallback(
@@ -1176,12 +1304,19 @@ async def translate_material(body: TranslateRequest) -> StreamingResponse:
                             "TRANSLATION",
                             system_prompt=LEARNLOCAL_26B_SYSTEM_PROMPT,
                             enable_thinking=False,
-                            ollama_options={"num_ctx": 4096, "num_predict": 1500, "repeat_penalty": 1.0, "temperature": 0.1},
+                            ollama_options={
+                                "num_ctx": 4096,
+                                "num_predict": 1500,
+                                "repeat_penalty": 1.0,
+                                "temperature": 0.1,
+                            },
                             lane="background",
                             feature="feature1.material_translation",
                             profile="notes_balanced",
                         )
-                        async for sse_event in _sse_stream_with_keepalive(gen, page_num):
+                        async for sse_event in _sse_stream_with_keepalive(
+                            gen, page_num
+                        ):
                             if sse_event.startswith(": keepalive"):
                                 yield sse_event
                             else:
@@ -1191,20 +1326,30 @@ async def translate_material(body: TranslateRequest) -> StreamingResponse:
 
                     page_buf = normalize_ai_output(page_buf)
                     if mat_type == "image" and not page_buf.strip():
-                        yield _sse({
-                            "type": "error",
-                            "message": "The AI could not read text from this image. Try a clearer photo, or paste the text directly.",
-                        })
+                        yield _sse(
+                            {
+                                "type": "error",
+                                "message": "The AI could not read text from this image. Try a clearer photo, or paste the text directly.",
+                            }
+                        )
                         return
                     full_parts.append(page_buf)
-                    yield _sse({"type": "page_complete", "page": page_num, "full_text": page_buf})
+                    yield _sse(
+                        {
+                            "type": "page_complete",
+                            "page": page_num,
+                            "full_text": page_buf,
+                        }
+                    )
 
                 full_text = normalize_ai_output("\n\n".join(full_parts))
                 if not full_text.strip():
-                    yield _sse({
-                        "type": "error",
-                        "message": "No readable text could be translated from this file. Try pasting the text directly.",
-                    })
+                    yield _sse(
+                        {
+                            "type": "error",
+                            "message": "No readable text could be translated from this file. Try pasting the text directly.",
+                        }
+                    )
                     return
                 _translation_cache[_translation_cache_key] = full_text
                 await generated_cache.set_text(
@@ -1232,7 +1377,13 @@ async def translate_material(body: TranslateRequest) -> StreamingResponse:
                         "student_id": body.student_id,
                     },
                 )
-                yield _sse({"type": "done", "total_pages": len(target_pages), "job_id": persist_job_id})
+                yield _sse(
+                    {
+                        "type": "done",
+                        "total_pages": len(target_pages),
+                        "job_id": persist_job_id,
+                    }
+                )
                 return
 
         except Exception as exc:
@@ -1271,7 +1422,8 @@ async def explain_material(body: ExplainRequest) -> StreamingResponse:
             _translation_cache[cache_key] = translated_text
     if not translated_text:
         raise HTTPException(
-            status_code=404, detail="Translation not found — translate the material first."
+            status_code=404,
+            detail="Translation not found — translate the material first.",
         )
 
     lang_name = language_prompt_label(body.language)
@@ -1314,7 +1466,9 @@ async def explain_material(body: ExplainRequest) -> StreamingResponse:
                 feature="feature1.explain",
                 profile="tutor_fast",
             )
-            async for sse_event in _sse_stream_with_keepalive(gen, 1, summary_chunks.append):
+            async for sse_event in _sse_stream_with_keepalive(
+                gen, 1, summary_chunks.append
+            ):
                 yield sse_event
             summary_text = normalize_ai_output("".join(summary_chunks))
             if summary_text:
@@ -1361,7 +1515,9 @@ async def ask_question(body: AskRequest):
     if student is None:
         raise HTTPException(status_code=404, detail="Student not found.")
 
-    translated_text: str = _translation_cache.get(f"{body.material_id}:{body.language}", "")  # type: ignore[assignment]
+    translated_text: str = _translation_cache.get(
+        f"{body.material_id}:{body.language}", ""
+    )  # type: ignore[assignment]
     if not translated_text:
         material = await db.get_material(body.material_id)
         if material and material.get("translated_text"):
@@ -1371,7 +1527,9 @@ async def ask_question(body: AskRequest):
     lang_name = language_prompt_label(body.language)
 
     if body.format == "json":
-        context = translated_text[:500] if translated_text else "general learning material"
+        context = (
+            translated_text[:500] if translated_text else "general learning material"
+        )
         prompt = _SUGGEST_PROMPT.format(
             language=lang_name,
             grade_level=student.get("grade_level", 1),
@@ -1388,14 +1546,18 @@ async def ask_question(body: AskRequest):
             },
             prompt_version="feature1-suggestions-v2",
         )
-        cached_questions = await generated_cache.get_json(cache_key, "suggested.questions")
+        cached_questions = await generated_cache.get_json(
+            cache_key, "suggested.questions"
+        )
         if isinstance(cached_questions, list):
             return {"questions": cached_questions, "cache_hit": True}
         messages = [{"role": "user", "content": prompt}]
         try:
             result = await asyncio.wait_for(
                 model_client.complete_with_tools(
-                    messages=messages, tools=[], image_b64=None,
+                    messages=messages,
+                    tools=[],
+                    image_b64=None,
                     model_preference=body.model_preference,
                     ollama_options={"num_ctx": 4096, "num_predict": 512},
                     force_local=True,
@@ -1405,7 +1567,7 @@ async def ask_question(body: AskRequest):
                 ),
                 timeout=45,
             )
-        except (asyncio.TimeoutError, RuntimeError) as exc:
+        except (TimeoutError, RuntimeError) as exc:
             logger.warning("Question suggestions fallback used: {}", exc)
             return {
                 "questions": [
@@ -1416,7 +1578,13 @@ async def ask_question(body: AskRequest):
             }
         text = result if isinstance(result, str) else ""
         try:
-            clean = text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+            clean = (
+                text.strip()
+                .removeprefix("```json")
+                .removeprefix("```")
+                .removesuffix("```")
+                .strip()
+            )
             questions = json.loads(clean)
             if not isinstance(questions, list):
                 questions = []
@@ -1472,7 +1640,9 @@ async def ask_question(body: AskRequest):
                 feature="feature1.ask",
                 profile="tutor_fast",
             )
-            async for sse_event in _sse_stream_with_keepalive(gen, 1, answer_chunks.append):
+            async for sse_event in _sse_stream_with_keepalive(
+                gen, 1, answer_chunks.append
+            ):
                 yield sse_event
             answer_text = normalize_ai_output("".join(answer_chunks))
             if answer_text:
@@ -1520,8 +1690,8 @@ async def export_translation_pdf(
     if student is None:
         raise HTTPException(status_code=404, detail="Student not found.")
 
-    translated_text: str = (
-        material.get("translated_text") or _translation_cache.get(material_id, "")
+    translated_text: str = material.get("translated_text") or _translation_cache.get(
+        material_id, ""
     )
     if not translated_text:
         raise HTTPException(
@@ -1542,11 +1712,54 @@ async def export_translation_pdf(
 # ──────────────────────────────────────────────────────────────
 tts_router = APIRouter(prefix="/api/tts", tags=["tts"])
 
-_SILENCE_WAV = bytes([
-    82, 73, 70, 70, 36, 0, 0, 0, 87, 65, 86, 69, 102, 109, 116, 32,
-    16, 0, 0, 0, 1, 0, 1, 0, 68, 172, 0, 0, 136, 88, 1, 0, 2, 0, 16,
-    0, 100, 97, 116, 97, 0, 0, 0, 0,
-])
+_SILENCE_WAV = bytes(
+    [
+        82,
+        73,
+        70,
+        70,
+        36,
+        0,
+        0,
+        0,
+        87,
+        65,
+        86,
+        69,
+        102,
+        109,
+        116,
+        32,
+        16,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        68,
+        172,
+        0,
+        0,
+        136,
+        88,
+        1,
+        0,
+        2,
+        0,
+        16,
+        0,
+        100,
+        97,
+        116,
+        97,
+        0,
+        0,
+        0,
+        0,
+    ]
+)
 
 
 class TTSSpeakRequest(BaseModel):
@@ -1563,6 +1776,7 @@ async def tts_speak(body: TTSSpeakRequest) -> Response:
 
     try:
         from app.services import tts_client
+
         wav_bytes = await tts_client.speak(text, body.language)
         if not wav_bytes:
             return Response(content=_SILENCE_WAV, media_type="audio/wav")
@@ -1571,7 +1785,9 @@ async def tts_speak(body: TTSSpeakRequest) -> Response:
         logger.warning("tts_client not available — returning silence stub")
         return Response(content=_SILENCE_WAV, media_type="audio/wav")
     except Exception as exc:
-        logger.warning("TTS error ({}): {} — returning silence stub", body.language, exc)
+        logger.warning(
+            "TTS error ({}): {} — returning silence stub", body.language, exc
+        )
         return Response(content=_SILENCE_WAV, media_type="audio/wav")
 
 
@@ -1581,6 +1797,7 @@ async def tts_speak_stream(body: TTSSpeakRequest) -> StreamingResponse:
         raise HTTPException(status_code=400, detail="text must not be empty.")
 
     import struct
+
     text = body.text.strip()[:3000]
     language = body.language
 
@@ -1606,6 +1823,7 @@ async def tts_speak_stream(body: TTSSpeakRequest) -> StreamingResponse:
 @tts_router.get("/status")
 async def tts_status() -> dict:
     from app.services import tts_client
+
     return tts_client.get_tts_status()
 
 
@@ -1618,6 +1836,7 @@ async def tts_warm_cache(
     if not body.text or not body.text.strip():
         raise HTTPException(status_code=400, detail="text must not be empty.")
     from app.services import tts_client
+
     wav = await tts_client.speak(body.text.strip()[:2000], body.language)
     return {
         "ok": bool(wav),

@@ -7,6 +7,7 @@ embeds them with sentence-transformers, and saves the FAISS index + metadata JSO
 Usage:
     python data/scripts/build_index.py
 """
+
 import json
 import os
 import sys
@@ -17,11 +18,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../.."))
 
 import faiss
 import numpy as np
+from app.core.config import settings
 from loguru import logger
 from sentence_transformers import SentenceTransformer
-from tqdm import tqdm
-
-from app.core.config import settings
 
 # ──────────────────────────────────────────────────────────────
 # Passage splitting
@@ -89,9 +88,7 @@ def build_index() -> None:
     meta_path = settings.FAISS_META_PATH
     embed_model_name = settings.EMBED_MODEL
 
-    txt_files = sorted(
-        f for f in os.listdir(curriculum_dir) if f.endswith(".txt")
-    )
+    txt_files = sorted(f for f in os.listdir(curriculum_dir) if f.endswith(".txt"))
     if not txt_files:
         logger.error("No .txt files found in {}", curriculum_dir)
         sys.exit(1)

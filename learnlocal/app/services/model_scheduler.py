@@ -4,6 +4,7 @@ The scheduler separates classroom-interactive requests from background work
 without changing model tags, prompts, sampling, context, output budgets, or
 thinking policy.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -21,7 +22,7 @@ LANE_STUDENT_CHAT = "student_chat"
 LANE_ADMIN = "admin"
 LANE_BACKGROUND = "background"
 LANE_LIVE_CLASS_TRANSCRIPTION = "live_class_transcription"
-LANE_LIVE_CLASS_TRANSLATION   = "live_class_translation"
+LANE_LIVE_CLASS_TRANSLATION = "live_class_translation"
 
 _LANE_LIMITS = {
     LANE_LIVE_TRANSLATION: 1,
@@ -29,7 +30,7 @@ _LANE_LIMITS = {
     LANE_ADMIN: 1,
     LANE_BACKGROUND: 1,
     LANE_LIVE_CLASS_TRANSCRIPTION: 1,
-    LANE_LIVE_CLASS_TRANSLATION:   3,
+    LANE_LIVE_CLASS_TRANSLATION: 3,
 }
 
 _LANE_TIMEOUT_SECONDS = {
@@ -38,13 +39,10 @@ _LANE_TIMEOUT_SECONDS = {
     LANE_ADMIN: 300.0,
     LANE_BACKGROUND: 600.0,
     LANE_LIVE_CLASS_TRANSCRIPTION: 60.0,
-    LANE_LIVE_CLASS_TRANSLATION:   120.0,
+    LANE_LIVE_CLASS_TRANSLATION: 120.0,
 }
 
-_semaphores = {
-    lane: asyncio.Semaphore(limit)
-    for lane, limit in _LANE_LIMITS.items()
-}
+_semaphores = {lane: asyncio.Semaphore(limit) for lane, limit in _LANE_LIMITS.items()}
 _active: Counter[str] = Counter()
 _completed: Counter[str] = Counter()
 _timed_out: Counter[str] = Counter()
@@ -111,7 +109,12 @@ async def stream_with_lane(
     except asyncio.CancelledError:
         status = "cancelled"
         error = "request cancelled"
-        logger.info("AI request cancelled feature={} route={} lane={}", feature, route_type, lane_name)
+        logger.info(
+            "AI request cancelled feature={} route={} lane={}",
+            feature,
+            route_type,
+            lane_name,
+        )
         raise
     except Exception as exc:
         status = "error"
@@ -165,7 +168,12 @@ async def run_with_lane(
     except asyncio.CancelledError:
         status = "cancelled"
         error = "request cancelled"
-        logger.info("AI request cancelled feature={} route={} lane={}", feature, route_type, lane_name)
+        logger.info(
+            "AI request cancelled feature={} route={} lane={}",
+            feature,
+            route_type,
+            lane_name,
+        )
         raise
     except Exception as exc:
         status = "error"

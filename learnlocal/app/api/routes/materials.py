@@ -4,6 +4,7 @@ app/api/routes/materials.py — teacher material upload and listing.
 POST /api/materials/upload  — multipart: file + title + subject
 GET  /api/materials          — list all uploaded materials
 """
+
 from __future__ import annotations
 
 import os
@@ -32,7 +33,9 @@ def _chunk_text(text: str, source: str) -> list[dict]:
     start = 0
     while start < len(words):
         end = min(start + _CHUNK_WORDS, len(words))
-        chunks.append({"text": " ".join(words[start:end]), "source": source, "student_id": None})
+        chunks.append(
+            {"text": " ".join(words[start:end]), "source": source, "student_id": None}
+        )
         if end == len(words):
             break
         start = end
@@ -64,7 +67,9 @@ def _extract_pdf(file_path: str, source: str) -> list[dict]:
             all_chunks.extend(_chunk_text(text, page_source))
     doc.close()
     if not all_chunks:
-        logger.warning("PDF {} yielded no extractable text (scanned/image-only?)", file_path)
+        logger.warning(
+            "PDF {} yielded no extractable text (scanned/image-only?)", file_path
+        )
     return all_chunks
 
 
@@ -199,12 +204,16 @@ async def reindex_materials(
             total_passages += count
             processed += 1
 
-    logger.info("Reindex complete: {} materials, {} passages", processed, total_passages)
+    logger.info(
+        "Reindex complete: {} materials, {} passages", processed, total_passages
+    )
     return {"materials_processed": processed, "passages_indexed": total_passages}
 
 
 @router.get("")
-async def list_materials(subject: str | None = None, teacher_only: bool = False) -> list[dict]:
+async def list_materials(
+    subject: str | None = None, teacher_only: bool = False
+) -> list[dict]:
     """Return materials. ?subject=X to filter by subject, ?teacher_only=true for student_id IS NULL."""
     if subject:
         mats = await db.get_materials_by_subject(subject)
