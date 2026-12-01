@@ -227,7 +227,7 @@ export function ProductTour({ steps, open, index, onClose, onNext, onBack }) {
     <div className="product-tour">
       <div
         className="product-tour-backdrop"
-        style={rect ? undefined : { background: 'rgba(24, 15, 8, 0.58)' }}
+        style={rect ? undefined : { background: 'var(--surface-overlay)' }}
       />
       {rect && (
         <div

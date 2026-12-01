@@ -2,9 +2,9 @@ import { useState } from 'react'
 
 function masteryColor(value) {
   if (value === null || value === undefined) return 'var(--color-border)'
-  if (value < 0.45) return '#7f1d1d'
-  if (value < 0.75) return '#78350f'
-  return '#14532d'
+  if (value < 0.45) return 'var(--fail-mark)'
+  if (value < 0.75) return 'var(--warn-mark)'
+  return 'var(--hue-5-mark)'
 }
 
 function masteryLevel(value) {
@@ -147,7 +147,7 @@ export default function TopicHeatmap({ students }) {
           pointerEvents: 'none',
           zIndex: 100,
           maxWidth: 240,
-          boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
+          boxShadow: 'var(--elev-overlay)',
         }}>
           {tooltip.text}
         </div>
