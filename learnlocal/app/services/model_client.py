@@ -50,7 +50,7 @@ MODEL_SWITCH_TOKEN = "__MODEL_SWITCH__"
 
 @dataclass(frozen=True)
 class ModelProfile:
-    """Reusable capability profile for current and future fine-tuned models."""
+    """Reusable capability profile for the local and cloud models."""
 
     name: str
     route_type: str
@@ -746,7 +746,6 @@ async def route_generate(
     model_profile = resolve_model_profile(profile, route_type)
     lane_name = lane or model_profile.lane
     if route_type == ROUTE_TUTOR:
-        # FUTURE: replace settings.OLLAMA_TUTOR_MODEL with fine-tuned model
         local_model = _profile_local_model(model_profile)
         logger.info("MODEL ROUTE: {} -> local profile={} ({})", route_type, model_profile.name, local_model)
         async for token in _ollama_stream(

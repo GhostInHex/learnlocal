@@ -17,7 +17,6 @@ When internet happens to be available, LearnLocal can optionally route heavier w
 - [Project structure](#project-structure)
 - [API overview](#api-overview)
 - [Adding curriculum](#adding-curriculum)
-- [Model fine-tuning](#model-fine-tuning)
 - [Design principles](#design-principles)
 - [Attribution and licence](#attribution-and-licence)
 
@@ -170,7 +169,6 @@ LearnLocal/
 │   ├── scripts/                Setup, start, stop, and admin reset scripts
 │   └── SETUP.md                Step-by-step setup guide
 ├── desktop/                    Electron wrapper with a first-launch setup wizard
-├── finetuning/                 Optional pipeline to specialise the local model
 └── DOCS.md                     Architecture notes for contributors
 ```
 
@@ -196,10 +194,6 @@ python data/scripts/build_index.py
 ```
 
 Materials uploaded through the teacher dashboard are indexed immediately, with no restart.
-
-## Model fine-tuning
-
-The `finetuning` folder holds an optional Unsloth QLoRA pipeline that specialises the local Gemma model on multilingual, trauma-aware tutoring data, plus the dataset used and export steps back to Ollama. It runs on a free Kaggle A100 in a few hours. See `finetuning/README.md` for the full walkthrough and the measured results in `finetuning/FINDINGS.md`.
 
 ## Design principles
 
