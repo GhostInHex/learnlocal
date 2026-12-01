@@ -477,12 +477,12 @@ export default function HomeScreen() {
         <GetAppBanner />
 
         {importModal && (
-          <div style={{
+          <div className="modal-backdrop" style={{
             position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
             background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 9999,
             padding: 16,
           }}>
-            <div style={{
+            <div className="modal-panel" style={{
               background: 'var(--surface)', padding: 24, borderRadius: 'var(--radius-frame)',
               maxWidth: 420, width: '100%', display: 'grid', gap: 16,
               boxShadow: 'var(--elev-overlay)',

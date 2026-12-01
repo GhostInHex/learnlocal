@@ -401,6 +401,31 @@ table td {
   }
 }
 
+.modal-backdrop {
+  opacity: 1;
+  transition: opacity var(--dur-base) var(--ease-step);
+}
+
+@starting-style {
+  .modal-backdrop {
+    opacity: 0;
+  }
+}
+
+.modal-panel {
+  opacity: 1;
+  transform: scale(1);
+  transform-origin: center;
+  transition: transform var(--dur-base) var(--ease-step), opacity var(--dur-base) var(--ease-step);
+}
+
+@starting-style {
+  .modal-panel {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
 .product-tour {
   position: fixed;
   inset: 0;

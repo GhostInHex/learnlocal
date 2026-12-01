@@ -100,8 +100,8 @@ export default function TeacherCalendarModal({ onClose }) {
   const modalStyle = { background: 'var(--color-surface)', borderRadius: 16, width: '100%', maxWidth: 900, maxHeight: '90vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', border: '1px solid var(--color-border)', boxShadow: 'var(--elev-overlay)' }
 
   return (
-    <div style={overlayStyle} onMouseDown={e => e.target === e.currentTarget && onClose()}>
-      <div style={modalStyle} onMouseDown={e => e.stopPropagation()}>
+    <div className="modal-backdrop" style={overlayStyle} onMouseDown={e => e.target === e.currentTarget && onClose()}>
+      <div className="modal-panel" style={modalStyle} onMouseDown={e => e.stopPropagation()}>
         {/* Header */}
         <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, background: 'var(--color-surface)' }}>
           <CalendarDots size={20} weight="duotone" color="var(--accent)" />

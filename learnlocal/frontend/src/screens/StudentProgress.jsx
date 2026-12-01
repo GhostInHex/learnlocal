@@ -421,8 +421,8 @@ export default function StudentProgress() {
 
       {/* Export Modal */}
       {exportOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16 }}>
-          <div style={{ background: 'var(--surface-page)', borderRadius: 'var(--radius-frame)', padding: 24, width: '100%', maxWidth: 420, boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 'var(--space-4)' }}>
+        <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16 }}>
+          <div className="modal-panel" style={{ background: 'var(--surface-page)', borderRadius: 'var(--radius-frame)', padding: 24, width: '100%', maxWidth: 420, boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 'var(--space-4)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
               <div style={{ background: 'var(--accent-wash)', color: 'var(--button-primary)', padding: 10, borderRadius: 'var(--radius-frame)', display: 'inline-flex' }}>
                 <DownloadSimple size={20} weight="duotone" />
@@ -454,8 +454,8 @@ export default function StudentProgress() {
 
       {/* Delete Confirmation Modal */}
       {deletePromptOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 10000, padding: 16 }}>
-          <div style={{ background: 'var(--surface-page)', borderRadius: 'var(--radius-frame)', padding: 24, width: '100%', maxWidth: 420, boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 'var(--space-4)' }}>
+        <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 10000, padding: 16 }}>
+          <div className="modal-panel" style={{ background: 'var(--surface-page)', borderRadius: 'var(--radius-frame)', padding: 24, width: '100%', maxWidth: 420, boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 'var(--space-4)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
               <div style={{ background: 'var(--fail-wash)', color: 'var(--fail-text)', padding: 10, borderRadius: 'var(--radius-frame)', display: 'inline-flex' }}>
                 <WarningCircle size={20} weight="duotone" />
