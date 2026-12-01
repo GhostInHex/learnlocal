@@ -81,7 +81,7 @@ export default function SubjectComboInput({ value, onChange, required, error }) 
 
   const inputStyle = {
     width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-md)',
-    border: `1px solid ${error ? '#FF9800' : 'var(--color-border)'}`,
+    border: `1px solid ${error ? 'var(--warn-mark)' : 'var(--color-border)'}`,
     background: 'var(--color-surface)', color: 'var(--color-text)',
     fontSize: '0.9rem', boxSizing: 'border-box', outline: 'none',
   }
@@ -111,12 +111,12 @@ export default function SubjectComboInput({ value, onChange, required, error }) 
         autoComplete="off"
       />
 
-  {error && <div style={{ color: '#FF9800', fontSize: '0.8rem', marginTop: 4 }}>{error}</div>}
+  {error && <div style={{ color: 'var(--warn-mark)', fontSize: '0.8rem', marginTop: 4 }}>{error}</div>}
 
       {open && filtered.length > 0 && (
         <div style={{
           background: 'var(--color-surface)', border: '1px solid var(--color-border)',
-          borderRadius: 'var(--radius-md)', boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+          borderRadius: 'var(--radius-md)', boxShadow: 'var(--elev-overlay)',
           marginTop: 4, maxHeight: 200, overflowY: 'auto',
         }}>
           {filtered.map(s => (
@@ -172,7 +172,7 @@ export default function SubjectComboInput({ value, onChange, required, error }) 
               onMouseDown={awaitingConfirm ? confirmNew : requestAdd}
               onClick={awaitingConfirm ? confirmNew : requestAdd}
               style={{
-                background: 'var(--color-primary)', color: '#fff', border: 'none',
+                background: 'var(--color-primary)', color: 'var(--text-inverse)', border: 'none',
                 borderRadius: 8, padding: '4px 10px', fontSize: '0.8rem',
                 fontWeight: 600, cursor: 'pointer', flexShrink: 0,
               }}

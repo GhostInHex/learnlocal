@@ -23,9 +23,9 @@ function fileExt(path) {
 
 function fileLabel(path) {
   const ext = fileExt(path)
-  if (ext === 'pdf') return { label: 'PDF', bg: '#f6e2d3', color: '#9a4523', border: '#dfae8f' }
-  if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) return { label: 'Image', bg: '#e6ecd9', color: '#4f7d4a', border: '#b3c69c' }
-  return { label: 'Text', bg: '#e6ecd9', color: '#4f7d4a', border: '#b3c69c' }
+  if (ext === 'pdf') return { label: 'PDF', bg: 'var(--hue-4-wash)', color: 'var(--hue-4-label)', border: 'var(--hue-4-line)' }
+  if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) return { label: 'Image', bg: 'var(--hue-5-wash)', color: 'var(--hue-5-label)', border: 'var(--hue-5-line)' }
+  return { label: 'Text', bg: 'var(--hue-5-wash)', color: 'var(--hue-5-label)', border: 'var(--hue-5-line)' }
 }
 
 function TypeBadge({ path }) {
@@ -88,7 +88,7 @@ export function QuizFlow({ quiz, studentId, onDone }) {
         <div style={{ fontSize: '3rem', fontWeight: 800, color, marginBottom: 6 }}>{pct}%</div>
         <div style={{ color: 'var(--color-text-muted)', marginBottom: 20 }}>{Math.round(result.score * questions.length)} of {questions.length} answered well</div>
         <div style={{ fontSize: '1rem', color: 'var(--color-text)', marginBottom: 24 }}>{message}</div>
-        <button onClick={onDone} style={{ padding: '12px 28px', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: 'pointer', fontSize: '0.95rem' }}>
+        <button onClick={onDone} style={{ padding: '12px 28px', background: 'var(--color-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: 'pointer', fontSize: '0.95rem' }}>
           Back to My Learning
         </button>
       </div>
@@ -118,13 +118,13 @@ export function QuizFlow({ quiz, studentId, onDone }) {
 
           if (confirmed) {
             if (opt === question.correct_answer) {
-              bg = '#0f2c23'
-              border = '#2c9b7d'
-              color = '#7ddfbf'
+              bg = 'var(--hue-5-wash)'
+              border = 'var(--hue-5-line)'
+              color = 'var(--hue-5-label)'
               endIcon = <CheckCircle size={20} weight="bold" />
               endLabel = 'You got it'
             } else if (opt === sel) {
-              bg = 'rgba(115, 201, 247, 0.12)'
+              bg = 'var(--hue-3-wash)'
               border = 'var(--color-primary)'
               color = 'var(--color-text)'
               endIcon = <XCircle size={20} weight="bold" />
@@ -161,11 +161,11 @@ export function QuizFlow({ quiz, studentId, onDone }) {
       )}
 
       {!confirmed ? (
-        <button onClick={confirm} disabled={!sel} style={{ width: '100%', padding: '12px', background: sel ? 'var(--color-primary)' : 'var(--color-primary-dim)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: sel ? 'pointer' : 'default', fontSize: '0.95rem' }}>
+        <button onClick={confirm} disabled={!sel} style={{ width: '100%', padding: '12px', background: sel ? 'var(--color-primary)' : 'var(--color-primary-dim)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: sel ? 'pointer' : 'default', fontSize: '0.95rem' }}>
           Check My Answer
         </button>
       ) : (
-        <button onClick={next} style={{ width: '100%', padding: '12px', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: 'pointer', fontSize: '0.95rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <button onClick={next} style={{ width: '100%', padding: '12px', background: 'var(--color-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: 'pointer', fontSize: '0.95rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <span>{idx + 1 < questions.length ? 'Next Question' : 'See How I Did'}</span>
           {idx + 1 < questions.length && <ArrowRight size={14} />}
         </button>
@@ -214,7 +214,7 @@ export default function CoursePage() {
           <div style={{ display: 'grid', gap: 8 }}>
             {subjectMastery.map(m => {
               const pct = Math.round(m.mastery * 100)
-              const bar = m.mastery < 0.40 ? '#FF9800' : m.mastery < 0.75 ? '#EF9F27' : '#639922'
+              const bar = m.mastery < 0.40 ? 'var(--warn-mark)' : m.mastery < 0.75 ? 'var(--warn-mark)' : 'var(--hue-5-mark)'
               return (
                 <div key={m.topic}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: 3 }}>
@@ -234,11 +234,11 @@ export default function CoursePage() {
       </div>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 18, flexWrap: 'wrap' }}>
-        <button onClick={() => { setTab('materials'); setTakingQuiz(null) }} style={{ padding: '9px 14px', borderRadius: 'var(--radius-md)', fontWeight: tab === 'materials' ? 700 : 500, background: tab === 'materials' ? 'var(--color-primary)' : 'transparent', color: tab === 'materials' ? '#fff' : 'var(--color-text-muted)', border: tab === 'materials' ? 'none' : '1px solid var(--color-border)', cursor: 'pointer', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+        <button onClick={() => { setTab('materials'); setTakingQuiz(null) }} style={{ padding: '9px 14px', borderRadius: 'var(--radius-md)', fontWeight: tab === 'materials' ? 700 : 500, background: tab === 'materials' ? 'var(--color-primary)' : 'transparent', color: tab === 'materials' ? 'var(--text-inverse)' : 'var(--color-text-muted)', border: tab === 'materials' ? 'none' : '1px solid var(--color-border)', cursor: 'pointer', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           <FileText size={16} />
           <span>Read & Learn {!matLoad && `(${materials.length})`}</span>
         </button>
-        <button onClick={() => { setTab('quizzes'); setTakingQuiz(null) }} style={{ padding: '9px 14px', borderRadius: 'var(--radius-md)', fontWeight: tab === 'quizzes' ? 700 : 500, background: tab === 'quizzes' ? 'var(--color-primary)' : 'transparent', color: tab === 'quizzes' ? '#fff' : 'var(--color-text-muted)', border: tab === 'quizzes' ? 'none' : '1px solid var(--color-border)', cursor: 'pointer', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+        <button onClick={() => { setTab('quizzes'); setTakingQuiz(null) }} style={{ padding: '9px 14px', borderRadius: 'var(--radius-md)', fontWeight: tab === 'quizzes' ? 700 : 500, background: tab === 'quizzes' ? 'var(--color-primary)' : 'transparent', color: tab === 'quizzes' ? 'var(--text-inverse)' : 'var(--color-text-muted)', border: tab === 'quizzes' ? 'none' : '1px solid var(--color-border)', cursor: 'pointer', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           <PencilSimpleLine size={16} />
           <span>Practice Quizzes {!quizLoad && `(${quizzes.length})`}</span>
         </button>
@@ -262,7 +262,7 @@ export default function CoursePage() {
                 </div>
                 {m.faiss_indexed ? <span style={{ fontSize: '0.72rem', color: 'var(--color-success)', display: 'inline-flex', alignItems: 'center', gap: 6 }}><CheckCircle size={13} />Ready to explore with help</span> : null}
                 <span style={{ fontSize: '0.74rem', color: 'var(--color-text-hint)' }}>{relTime(m.created_at)}</span>
-                <button onClick={() => setViewing(m)} style={{ padding: '9px', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: 'pointer', fontSize: '0.88rem', marginTop: 'auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                <button onClick={() => setViewing(m)} style={{ padding: '9px', background: 'var(--color-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: 'pointer', fontSize: '0.88rem', marginTop: 'auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                   <ArrowSquareOut size={14} />
                   <span>Open</span>
                 </button>
@@ -302,7 +302,7 @@ export default function CoursePage() {
                     {q.question_count} question{q.question_count !== 1 ? 's' : ''} · {q.assigned_to === 'all' ? 'For everyone' : 'Just for you'}
                   </div>
                 </div>
-                <button onClick={() => setTakingQuiz(q)} style={{ padding: '9px 18px', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: 'pointer', fontSize: '0.88rem', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <button onClick={() => setTakingQuiz(q)} style={{ padding: '9px 18px', background: 'var(--color-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: 'pointer', fontSize: '0.88rem', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                   <Play size={14} />
                   <span>Start Practice</span>
                 </button>
