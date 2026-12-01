@@ -1,7 +1,7 @@
 """wHACKiest commit classifier — offline heuristics, optional LLM upgrade.
 
 Usage:
-    python classifier.py --stat --diff < diff.txt
+    python classifier.py --files app/foo.py --diff-file diff.txt
     from classifier import classify, suggest_message
 """
 
@@ -24,7 +24,7 @@ PREFIXES = [
 ]
 
 COMMIT_RE = re.compile(
-    r"^(whack|unbreak|polish|brainwave|experiment|blueprint|scribble|tune|checkpoint): .{5,72}$"
+    r"^(whack|unbreak|polish|brainwave|experiment|blueprint|scribble|tune|checkpoint): [a-z].{4,71}$"
 )
 
 # --- file-path signals: (regex, prefix, weight, reason) ---

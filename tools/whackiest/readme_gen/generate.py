@@ -130,7 +130,20 @@ def detect_tech(root: Path, tree: list[str]) -> list[str]:
                         tech.append(label)
             except Exception:
                 pass
-    return tech or ["See repo tree"]
+    if not tech:
+        for _ext, _label in [
+            (".py", "Python"),
+            (".ts", "TypeScript"),
+            (".tsx", "React"),
+            (".jsx", "React"),
+            (".js", "JavaScript"),
+            (".ipynb", "Jupyter"),
+            (".go", "Go"),
+            (".rs", "Rust"),
+        ]:
+            if _ext in blob.lower() and _label not in tech:
+                tech.append(_label)
+    return tech or ["Undeclared (see repo tree)"]
 
 
 def read_brief(root: Path) -> str:
@@ -141,65 +154,268 @@ def read_brief(root: Path) -> str:
     return os.environ.get("HACKATHON_BRIEF", "")
 
 
+def _sentences(brief: str) -> list[str]:
+    # Split a brief into cleaned sentences for reuse in sections.
+    text = re.sub(r"\s+", " ", brief.replace("#", " ")).strip()
+    parts = re.split(r"(?<=[.!?])\s+", text)
+    return [p.strip() for p in parts if len(p.strip()) > 25][:12]
+
+
+def _pick(sentences: list[str], *patterns: str, fallback: str = "") -> str:
+    for s in sentences:
+        if any(re.search(p, s, re.IGNORECASE) for p in patterns):
+            return s[:220]
+    return fallback
+
+
+def _nice_name(path: str) -> str:
+    base = path.split("/")[-1]
+    base = re.sub(r"\.(py|ts|tsx|js|jsx|go|rs|java|md|json|yaml|yml|toml)$", "", base)
+    return base.replace("_", " ").replace("-", " ").strip() or path
+
+
+def _top_dirs(tree: list[str]) -> list[str]:
+    dirs: list[str] = []
+    for item in tree:
+        if "/" in item:
+            d = item.split("/")[0]
+            if d not in dirs:
+                dirs.append(d)
+    return dirs[:8]
+
+
 def build_offline_readme(
     title: str, category: str, tech: list[str], brief: str, tree: list[str]
 ) -> str:
     sections = TEMPLATES[category]
-    title = (title or "project").strip().replace("_", " ").replace(
-        "-", " "
-    ).title() or "Project"
-    brief_lines = (
-        [l.strip("# ").strip() for l in brief.strip().splitlines() if l.strip()]
-        if brief.strip()
-        else []
-    )
-    # skip markdown headings, use first real sentence
-    quote = next(
-        (l for l in brief_lines if len(l) > 20), "Auto-generated project README."
-    )[:160]
-    lines = [f"# {title}", "", f"> {quote}", ""]
+    slug = (title or "project").strip().replace("_", " ").replace("-", " ")
+    heading = slug.title() or "Project"
+    codedir = slug.lower().replace(" ", "-")
+    sentences = _sentences(brief)
+    quote = next(iter(sentences), "Auto-generated project README.")[:160]
+    lines = [f"# {heading}", "", f"> {quote}", ""]
     lines += [f"- **Category:** {category}", f"- **Tech:** {', '.join(tech)}", ""]
-    interesting = [t for t in tree if not t.startswith(("package-lock", ".git"))][:25]
+    interesting = [x for x in tree if not x.startswith(("package-lock", ".git"))][:25]
+    has_py = any(x.endswith(".py") for x in tree)
+    has_node = any(x.endswith("package.json") for x in tree)
+    has_docker = any(x.lower().endswith("dockerfile") for x in tree)
+    test_files = [x for x in tree if re.search(r"(test|spec)", x, re.IGNORECASE)][:5]
+    model_files = [
+        x
+        for x in tree
+        if re.search(r"(model|train|inference|pipeline|\.ipynb)", x, re.IGNORECASE)
+    ][:5]
+    money_files = [
+        x
+        for x in tree
+        if re.search(
+            r"(payment|transaction|ledger|stripe|checkout|order|cart|upi|kyc)",
+            x,
+            re.IGNORECASE,
+        )
+    ][:6]
+    data_files = [
+        x
+        for x in tree
+        if re.search(r"(data|dataset|\.csv|\.jsonl|\.parquet)", x, re.IGNORECASE)
+    ][:5]
+    config_files = [
+        x
+        for x in tree
+        if re.search(r"(\.env|config|settings|pyproject\.toml|package\.json)", x)
+    ][:6]
+    integ_files = [
+        x
+        for x in tree
+        if re.search(
+            r"(client|service|integration|provider|sdk|stripe|openai|elevenlabs|prisma|supabase|postgres)",
+            x,
+            re.IGNORECASE,
+        )
+    ][:6]
+    entry = next(
+        (
+            x
+            for x in tree
+            if x.split("/")[-1].lower()
+            in ("app.py", "main.py", "server.py", "index.js", "index.ts")
+        ),
+        "app.py",
+    )
     for s in sections:
         lines += [f"## {s}", ""]
-        if s == "Features":
-            lines += ["- " + t for t in interesting[:8]] + [""]
-        elif s == "Install":
-            lines += [
-                "```bash",
-                "git clone <repo-url>",
-                "cd <repo-dir>",
-                "# follow per-package install steps",
-                "```",
-                "",
+        if s == "Overview":
+            lines += [quote, ""]
+            dirs = _top_dirs(tree)
+            if dirs:
+                lines += [
+                    "Top-level layout: " + ", ".join(f"`{d}/`" for d in dirs) + ".",
+                    "",
+                ]
+        elif s == "Features":
+            lines += ["- " + _nice_name(x) + f" (`{x}`)" for x in interesting[:8]] + [
+                ""
             ]
+        elif s == "Architecture":
+            dirs = _top_dirs(tree)
+            if dirs:
+                for d in dirs:
+                    kids = [x for x in interesting if x.startswith(d + "/")][:2]
+                    lines += [
+                        f"- `{d}/`"
+                        + (": " + ", ".join(f"`{k}`" for k in kids) if kids else "")
+                    ]
+                lines += [""]
+            else:
+                lines += [
+                    "Single-directory project: "
+                    + ", ".join(f"`{x}`" for x in interesting[:6])
+                    + ".",
+                    "",
+                ]
+        elif s == "Install":
+            lines += ["```bash", "git clone <repo-url>", f"cd {codedir}", ""]
+            if has_node:
+                lines += ["npm install", "npm start"]
+            elif has_py:
+                req = (
+                    "requirements.txt"
+                    if any(x.endswith("requirements.txt") for x in tree)
+                    else None
+                )
+                lines += [
+                    f"pip install -r {req}" if req else "pip install -e .",
+                    f"python {entry}",
+                ]
+            if has_docker:
+                lines += ["# or: docker build -t " + codedir + " ."]
+            lines += ["```", ""]
+        elif s == "Usage":
+            if has_node:
+                lines += ["```bash", "npm start", "```", ""]
+            else:
+                lines += ["```bash", f"python {entry}", "```", ""]
+            how = _pick(
+                sentences, r"how to|usage|connect|join|pick|run|start", fallback=""
+            )
+            if how and how != quote:
+                lines += [how, ""]
         elif s == "Model":
+            if model_files:
+                lines += ["- `" + x + "`" for x in model_files] + [""]
+            mo = _pick(
+                sentences, r"model|training|predict|llm|ollama|checkpoint", fallback=""
+            )
             lines += [
-                "Document model architecture, checkpoints, and training command here.",
+                (
+                    mo
+                    if mo
+                    else "Model files are listed above; document architecture and training command next to them."
+                ),
                 "",
             ]
         elif s == "Dataset":
-            lines += ["Document data sources, license, and preprocessing here.", ""]
+            if data_files:
+                lines += ["- `" + x + "`" for x in data_files] + [""]
+            da = _pick(
+                sentences, r"data|dataset|corpus|curriculum|content", fallback=""
+            )
+            if da:
+                lines += [da, ""]
         elif s == "Metrics":
+            me = _pick(
+                sentences, r"metric|accuracy|eval|succeed|improv|score", fallback=""
+            )
+            if test_files:
+                lines += [
+                    "Validate with:",
+                    "",
+                    "```bash",
+                    "pytest " + " ".join(test_files[:3]),
+                    "```",
+                    "",
+                ]
             lines += [
-                "| Metric | Score |",
-                "| --- | --- |",
-                "| _fill in_ | _fill in_ |",
+                (
+                    me
+                    if me
+                    else "No metrics declared yet — record accuracy and latency here once measured."
+                ),
                 "",
             ]
+        elif s == "Run Inference":
+            target = model_files[0] if model_files else entry
+            lines += ["```bash", f"python {target}", "```", ""]
+        elif s == "Use Case":
+            u = _pick(
+                sentences,
+                r"problem|solves?|helps?|enables?|provides?|need|student|teacher|worker|user",
+                fallback="",
+            )
+            lines += [(u if u else quote), ""]
         elif s == "Transaction Flow":
-            lines += [
-                "1. Initiate → 2. Validate → 3. Settle (fill in project specifics).",
-                "",
-            ]
+            if money_files:
+                for i, x in enumerate(money_files, 1):
+                    lines += [f"{i}. `{x}` — {_nice_name(x)}"]
+                lines += [""]
+            else:
+                fl = _pick(
+                    sentences,
+                    r"pay|transact|ledger|settl|validat|money|order",
+                    fallback="",
+                )
+                lines += [(fl if fl else quote), ""]
         elif s == "Security":
             lines += [
                 "- Secrets via env vars; never commit keys.",
                 "- Validate all money inputs server-side.",
                 "",
             ]
+            if any(".env" in x for x in tree):
+                lines += [
+                    "- `.env` files detected in the tree — keep them out of git.",
+                    "",
+                ]
+        elif s == "Compliance Notes":
+            c = _pick(
+                sentences,
+                r"complian|kyc|audit|regulat|privacy|licen[cs]e|consent|retention",
+                fallback="",
+            )
+            if c:
+                lines += [c, ""]
+            elif any(x.lower().startswith("license") for x in tree):
+                lines += ["See `LICENSE` for the project's licence terms.", ""]
+            else:
+                lines += [
+                    "No regulated-data handling is declared in the repo — document it here if that changes.",
+                    "",
+                ]
         elif s == "Commands":
-            lines += ["```bash", "<binary> --help", "```", ""]
+            lines += ["```bash", f"{codedir} --help", "```", ""]
+            cli = [
+                x for x in tree if re.search(r"(cli|command|bin/)", x, re.IGNORECASE)
+            ][:4]
+            if cli:
+                lines += ["Entry points: " + ", ".join(f"`{x}`" for x in cli) + ".", ""]
+        elif s == "Integrations":
+            if integ_files:
+                lines += ["- `" + x + "`" for x in integ_files] + [""]
+            else:
+                g = _pick(
+                    sentences,
+                    r"integrat|api|sdk|partner|third-party|service",
+                    fallback="",
+                )
+                lines += [
+                    (g if g else "No third-party integrations detected in the tree."),
+                    "",
+                ]
+        elif s == "Config":
+            if config_files:
+                lines += ["- `" + x + "`" for x in config_files] + [""]
+            else:
+                lines += ["No config files detected — defaults live in code.", ""]
         else:
             lines += ["_Auto-detected section — expand with project specifics._", ""]
     return "\n".join(lines).rstrip() + "\n"
