@@ -62,7 +62,7 @@ export default function TeacherCopilot() {
             type="button"
             onClick={() => assignFocus(card.topic)}
             disabled={assignState[card.topic] === 'saving' || assignState[card.topic] === 'done'}
-            style={{ marginTop: 10, padding: '8px 16px', borderRadius: 10, border: 'none', background: assignState[card.topic] === 'done' ? 'var(--color-success)' : 'var(--color-primary)', color: '#fff', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer', opacity: assignState[card.topic] === 'saving' ? 0.7 : 1 }}
+            style={{ marginTop: 10, padding: '8px 16px', borderRadius: 10, border: 'none', background: assignState[card.topic] === 'done' ? 'var(--color-success)' : 'var(--color-primary)', color: 'var(--text-inverse)', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer', opacity: assignState[card.topic] === 'saving' ? 0.7 : 1 }}
           >
             {assignState[card.topic] === 'done' ? '✓ Pinned for Daily Practice' : assignState[card.topic] === 'saving' ? 'Pinning…' : assignState[card.topic] === 'error' ? 'Try again' : 'Make this the practice focus'}
           </button>
