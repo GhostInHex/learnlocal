@@ -43,7 +43,7 @@ export default function MaterialViewer({ material, onClose, language = 'en' }) {
   }, [isTxt, url])
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'var(--surface-overlay)', display: 'flex', flexDirection: 'column' }}>
+    <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'var(--surface-overlay)', display: 'flex', flexDirection: 'column' }}>
       <div style={{ background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <button onClick={onClose} style={{ background: 'none', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)', borderRadius: 'var(--radius-md)', padding: '6px 12px', cursor: 'pointer', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 38 }}>
           <X size={14} />

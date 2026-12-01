@@ -74,8 +74,8 @@ function ChangePinModal({ studentId, onClose }) {
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', padding: 18 }}>
-      <form onSubmit={submit} style={{ width: '100%', maxWidth: 340, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-frame)', padding: 'var(--space-6)', display: 'grid', gap: 'var(--space-4)', boxShadow: 'var(--shadow)' }}>
+    <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', padding: 18 }}>
+      <form className="modal-panel" onSubmit={submit} style={{ width: '100%', maxWidth: 340, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-frame)', padding: 'var(--space-6)', display: 'grid', gap: 'var(--space-4)', boxShadow: 'var(--shadow)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
           <span style={{ width: 38, height: 38, borderRadius: 'var(--radius-frame)', background: 'var(--surface-selected)', display: 'grid', placeItems: 'center', color: 'var(--accent)' }}>
             <Key size={18} weight="duotone" />
@@ -312,10 +312,12 @@ function Sidebar({ studentId, student, onNavigate }) {
 
       {fontModalOpen && (
         <div
+          className="modal-backdrop"
           style={{ position: 'fixed', inset: 0, zIndex: 2200, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', padding: 18 }}
           onClick={() => setFontModalOpen(false)}
         >
           <div
+            className="modal-panel"
             style={{ width: '100%', maxWidth: 420, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-frame)', padding: 22, display: 'grid', gap: 'var(--space-4)', boxShadow: 'var(--shadow)' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -663,7 +665,7 @@ export default function StudentLayout() {
       </main>
 
       {showQuickExitModal && (
-        <div style={{
+        <div className="modal-backdrop" style={{
           position: 'fixed',
           inset: 0,
           background: 'var(--surface-overlay)',
@@ -672,7 +674,7 @@ export default function StudentLayout() {
           zIndex: 3000,
           padding: 'var(--space-4)',
         }}>
-          <div style={{
+          <div className="modal-panel" style={{
             background: 'var(--surface)',
             border: '1px solid var(--border)',
             borderRadius: 'var(--radius-frame)',

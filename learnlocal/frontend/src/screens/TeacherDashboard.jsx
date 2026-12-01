@@ -389,8 +389,8 @@ function ChangePasswordModal({ onClose }) {
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', padding: 18 }}>
-      <form onSubmit={submit} style={{ width: '100%', maxWidth: 390, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-frame)', padding: 18, display: 'grid', gap: 12 }}>
+    <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', padding: 18 }}>
+      <form className="modal-panel" onSubmit={submit} style={{ width: '100%', maxWidth: 390, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-frame)', padding: 18, display: 'grid', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Key size={20} weight="duotone" />
           <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Update Your Password</h2>
@@ -457,8 +457,8 @@ function ResetSecretModal({ kind, targetName, saving, error, onClose, onSubmit }
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 10001, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', padding: 16 }}>
-      <form onSubmit={submit} style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-frame)', padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 16 }}>
+    <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, zIndex: 10001, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', padding: 16 }}>
+      <form className="modal-panel" onSubmit={submit} style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-frame)', padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ background: 'var(--accent-wash)', color: 'var(--color-primary)', padding: 10, borderRadius: 'var(--radius-frame)', display: 'inline-flex' }}>
             <Key size={20} weight="duotone" />
@@ -1096,8 +1096,8 @@ function AdminManagement({ currentTeacher, allLanguages = [], isMobile = false }
           </section>
 
           {exportOpen && (
-            <div style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16 }}>
-              <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-frame)', padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 16 }}>
+            <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16 }}>
+              <div className="modal-panel" style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-frame)', padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <div style={{ background: 'var(--accent-wash)', color: 'var(--color-primary)', padding: 10, borderRadius: 'var(--radius-frame)', display: 'inline-flex' }}>
                     <DownloadSimple size={20} weight="duotone" />
@@ -1128,8 +1128,8 @@ function AdminManagement({ currentTeacher, allLanguages = [], isMobile = false }
           )}
 
           {importOpen && (
-            <div style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16 }}>
-              <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-frame)', padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 16 }}>
+            <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16 }}>
+              <div className="modal-panel" style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-frame)', padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <div style={{ background: 'var(--accent-wash)', color: 'var(--color-primary)', padding: 10, borderRadius: 'var(--radius-frame)', display: 'inline-flex' }}>
                     <FileZip size={20} weight="duotone" />
@@ -1160,8 +1160,8 @@ function AdminManagement({ currentTeacher, allLanguages = [], isMobile = false }
           )}
 
           {deletePromptOpen && (
-            <div style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 10000, padding: 16 }}>
-              <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-frame)', padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 16 }}>
+            <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 10000, padding: 16 }}>
+              <div className="modal-panel" style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-frame)', padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <div style={{ background: 'var(--fail-wash)', color: 'var(--fail-text)', padding: 10, borderRadius: 'var(--radius-frame)', display: 'inline-flex' }}>
                     <WarningCircle size={20} weight="duotone" />

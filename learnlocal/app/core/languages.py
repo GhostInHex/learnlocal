@@ -10,6 +10,232 @@ from __future__ import annotations
 
 import re
 
+# Ordered registry — one source of truth for every language selector.
+#
+# Display order everywhere (API list and all dropdowns):
+#   1. English                (group "top")
+#   2. Indian languages       (group "indian", in this order)
+#   3. Arabic + famous languages (group "arabic"), Arabic first
+#   4. Everything else, A to Z (group "other")
+#
+# Each entry is (code, flag). Names come from LANGUAGE_NAMES below, so the
+# registry only fixes order and grouping. Every supported code must appear
+# exactly once; supported_languages() builds the dropdown list from it.
+
+INDIAN_LANGUAGE_CODES: tuple[str, ...] = (
+    "kn",
+    "hi",
+    "mr",
+    "te",
+    "ta",
+    "gu",
+    "pa",
+    "bn",
+    "ml",
+    "or",
+    "as",
+)
+
+ARABIC_AND_FAMOUS_CODES: tuple[str, ...] = (
+    "ar",
+    "fa",
+    "fr",
+    "es",
+    "de",
+    "it",
+    "pt",
+    "ru",
+    "zh",
+    "ja",
+    "ko",
+    "tr",
+    "ur",
+    "id",
+    "nl",
+)
+
+_ORDERED_LANGUAGE_ENTRIES: tuple[tuple[str, str], ...] = (
+    # -- English (product default) --
+    ("en", "GB"),
+    # -- Indian languages --
+    ("kn", "IN"),
+    ("hi", "IN"),
+    ("mr", "IN"),
+    ("te", "IN"),
+    ("ta", "IN"),
+    ("gu", "IN"),
+    ("pa", "IN"),
+    ("bn", "IN"),
+    ("ml", "IN"),
+    ("or", "IN"),
+    ("as", "IN"),
+    # -- Arabic and famous languages --
+    ("ar", "SA"),
+    ("fa", "AF"),
+    ("fr", "FR"),
+    ("es", "ES"),
+    ("de", "DE"),
+    ("it", "IT"),
+    ("pt", "PT"),
+    ("ru", "RU"),
+    ("zh", "CN"),
+    ("ja", "JP"),
+    ("ko", "KR"),
+    ("tr", "TR"),
+    ("ur", "PK"),
+    ("id", "ID"),
+    ("nl", "NL"),
+    # -- Remaining refugee-camp languages (still before the A-to-Z tail) --
+    ("ps", "AF"),
+    ("sw", "KE"),
+    ("so", "SO"),
+    ("rh", "MM"),
+    ("am", "ET"),
+    ("ti", "ER"),
+    ("ha", "NG"),
+    ("yo", "NG"),
+    ("ig", "NG"),
+    ("ln", "CD"),
+    ("rn", "BI"),
+    ("rw", "RW"),
+    ("ny", "MW"),
+    ("zu", "ZA"),
+    ("sn", "ZW"),
+    ("el", "GR"),
+    ("ku", "IQ"),
+    ("sd", "PK"),
+    ("ne", "NP"),
+    ("my", "MM"),
+)
+
+# Canonical public code per normalized code. Only "zh-tw" needs it:
+# the dropdown used to serve "zh-TW" and clients stored that form.
+_CANONICAL_DISPLAY_CODE: dict[str, str] = {"zh-tw": "zh-TW"}
+
+
+def display_code(code: str) -> str:
+    """Return the public dropdown code for a normalized code."""
+    return _CANONICAL_DISPLAY_CODE.get(code, code)
+
+
+# Flags for every remaining supported language, carried over from the old
+# dropdown list so the A-to-Z tail keeps its flags. A blank means no flag.
+_REMAINING_FLAGS: dict[str, str] = {
+    "af": "ZA",
+    "sq": "AL",
+    "hy": "AM",
+    "az": "AZ",
+    "eu": "ES",
+    "be": "BY",
+    "bs": "BA",
+    "bg": "BG",
+    "ca": "ES",
+    "ceb": "PH",
+    "zh-tw": "TW",
+    "co": "FR",
+    "hr": "HR",
+    "cs": "CZ",
+    "da": "DK",
+    "eo": "",
+    "et": "EE",
+    "fi": "FI",
+    "fy": "NL",
+    "gl": "ES",
+    "ka": "GE",
+    "ht": "HT",
+    "haw": "US",
+    "he": "IL",
+    "hmn": "",
+    "hu": "HU",
+    "is": "IS",
+    "ga": "IE",
+    "jv": "ID",
+    "kk": "KZ",
+    "km": "KH",
+    "ky": "KG",
+    "lo": "LA",
+    "la": "",
+    "lv": "LV",
+    "lt": "LT",
+    "lb": "LU",
+    "mk": "MK",
+    "mg": "MG",
+    "ms": "MY",
+    "mt": "MT",
+    "mi": "NZ",
+    "mn": "MN",
+    "no": "NO",
+    "pl": "PL",
+    "ro": "RO",
+    "sm": "WS",
+    "gd": "GB",
+    "sr": "RS",
+    "st": "LS",
+    "si": "LK",
+    "sk": "SK",
+    "sl": "SI",
+    "su": "ID",
+    "tl": "PH",
+    "tg": "TJ",
+    "th": "TH",
+    "tk": "TM",
+    "uk": "UA",
+    "uz": "UZ",
+    "vi": "VN",
+    "cy": "GB",
+    "xh": "ZA",
+    "yi": "",
+}
+
+
+def _language_group(code: str) -> str:
+    """Return the dropdown group for a language code."""
+    if code == "en":
+        return "top"
+    if code in INDIAN_LANGUAGE_CODES:
+        return "indian"
+    if code in ARABIC_AND_FAMOUS_CODES:
+        return "arabic"
+    return "other"
+
+
+def supported_languages() -> list[dict[str, str]]:
+    """Return the ordered language list served to every selector.
+
+    English first, then Indian languages, then Arabic and famous
+    languages, then every remaining supported language A to Z.
+    """
+    ordered: list[dict[str, str]] = []
+
+    for code, flag in _ORDERED_LANGUAGE_ENTRIES:
+        name = LANGUAGE_NAMES.get(code, code.upper())
+        ordered.append(
+            {
+                "code": display_code(code),
+                "name": name,
+                "flag": flag,
+                "group": _language_group(code),
+            }
+        )
+
+    known = {entry["code"] for entry in ordered}
+    rest = sorted(
+        (code for code in LANGUAGE_NAMES if display_code(code) not in known),
+        key=lambda code: LANGUAGE_NAMES[code],
+    )
+    for code in rest:
+        ordered.append(
+            {
+                "code": display_code(code),
+                "name": LANGUAGE_NAMES[code],
+                "flag": _REMAINING_FLAGS.get(code, ""),
+                "group": "other",
+            }
+        )
+
+    return ordered
+
+
 LANGUAGE_NAMES: dict[str, str] = {
     "en": "English",
     "si": "Sinhala",
@@ -91,6 +317,7 @@ LANGUAGE_NAMES: dict[str, str] = {
     "mg": "Malagasy",
     "ms": "Malay",
     "ml": "Malayalam",
+    "as": "Assamese",
     "mt": "Maltese",
     "mi": "Maori",
     "mr": "Marathi",

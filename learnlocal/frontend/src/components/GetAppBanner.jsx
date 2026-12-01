@@ -104,10 +104,12 @@ export default function GetAppBanner({ compact = false }) {
 
   const modal = showModal && (
     <div
+      className="modal-backdrop"
       style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 9000, padding: 16 }}
       onClick={() => setShowModal(false)}
     >
       <div
+        className="modal-panel"
         style={{ background: 'var(--color-surface, var(--surface))', borderRadius: 16, padding: 24, maxWidth: 340, width: '100%', display: 'grid', gap: 14, boxShadow: '0 8px 32px var(--elev-overlay)' }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -133,10 +135,12 @@ export default function GetAppBanner({ compact = false }) {
 
   const fontModal = showFontModal && (
     <div
+      className="modal-backdrop"
       style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 9000, padding: 16 }}
       onClick={() => setShowFontModal(false)}
     >
       <div
+        className="modal-panel"
         style={{ background: 'var(--color-surface, var(--surface))', borderRadius: 16, padding: 18, maxWidth: 420, width: '100%', display: 'grid', gap: 12, boxShadow: '0 8px 32px var(--elev-overlay)' }}
         onClick={(e) => e.stopPropagation()}
       >

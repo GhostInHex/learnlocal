@@ -35,6 +35,7 @@ import MasteryBadge from '../components/MasteryBadge'
 import QuizCard from '../components/QuizCard'
 import Spinner from '../components/Spinner'
 import TtsButton from '../components/TtsButton'
+import LanguageSelect from '../components/LanguageSelect'
 import { useSSE } from '../hooks/useSSE'
 
 const TOOL_LABELS = {
@@ -88,16 +89,6 @@ const css = `
   gap: 10px;
   padding: 14px 16px;
   border-bottom: 1px solid var(--border);
-}
-.tutor-select {
-  min-height: 40px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-1);
-  padding: 0 12px;
-  font: inherit;
-  outline: none;
 }
 .tutor-icon-button {
   min-width: 42px;
@@ -605,8 +596,8 @@ export default function StudentSession() {
           )}
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', color: 'var(--text-2)', fontSize: '0.86rem' }}>
             <Translate size={18} weight="duotone" />
-            <select
-              className="tutor-select"
+            <LanguageSelect
+              languages={languageOptions}
               value={conversationLanguage}
               onChange={e => {
                 const lang = e.target.value
@@ -614,11 +605,8 @@ export default function StudentSession() {
                 startFreshChat({ ...student, language: lang })
               }}
               disabled={isThinking}
-            >
-              {languageOptions.map(lang => (
-                <option key={lang.code} value={lang.code}>{lang.flag} {lang.name}</option>
-              ))}
-            </select>
+              style={{ minHeight: 40, borderRadius: 999, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-1)', padding: '0 12px', font: 'inherit', outline: 'none' }}
+            />
           </label>
         </div>
 

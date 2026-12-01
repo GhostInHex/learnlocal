@@ -28,6 +28,7 @@ export default function PersonaPickerPopup({ onSelect, onDismiss }) {
   return (
     <div
       ref={overlayRef}
+      className="modal-backdrop"
       onClick={handleOverlayClick}
       style={{
         position: 'fixed', inset: 0,
@@ -38,7 +39,7 @@ export default function PersonaPickerPopup({ onSelect, onDismiss }) {
         padding: 16,
       }}
     >
-      <div style={{
+      <div className="modal-panel" style={{
         background: 'var(--surface)',
         border: '1px solid var(--border)',
         borderRadius: 20,
