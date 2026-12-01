@@ -1,1 +1,1 @@
-{"ignore":["**/*.test.*","**/*.stories.*"],"legacyImports":["styles/app\\.css$"],"scan":["src"],"systemImports":["styles/quartz-tokens"],"tokenFiles":["src/styles/quartz-tokens.css"]}
+{"ignore":["**/*.test.*","**/*.stories.*"],"legacyImports":["styles/app\\.css$"],"scan":["src"],"systemImports":["styles/quartz-tokens","styles/quartz-app"],"tokenFiles":["src/styles/quartz-tokens.css"]}
