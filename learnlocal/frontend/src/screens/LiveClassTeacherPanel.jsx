@@ -46,6 +46,9 @@ export default function LiveClassTeacherPanel({ onEnd }) {
   const [asrDetail, setAsrDetail] = useState('')
   const [retryingAsr, setRetryingAsr] = useState(false)
   const [sendingManual, setSendingManual] = useState(false)
+  const [browserStt, setBrowserStt] = useState(false)
+  const [browserInterim, setBrowserInterim] = useState('')
+  const [sttUnsupported, setSttUnsupported] = useState(false)
 
   useEffect(() => {
     if (phase !== 'recording' || !sessionId) return undefined
@@ -139,6 +142,15 @@ export default function LiveClassTeacherPanel({ onEnd }) {
   const recorderRef = useRef(null)
   const chunkIndexRef = useRef(0)
   const sseAbortRef = useRef(null)
+  const browserRecogRef = useRef(null)
+  const browserBufferRef = useRef('')
+  const browserFlushTimerRef = useRef(null)
+  const browserSidRef = useRef(null)
+  const browserActiveRef = useRef(false)
+  const isRecordingRef = useRef(false)
+  const formLangRef = useRef(form.source_language)
+  formLangRef.current = form.source_language
+  isRecordingRef.current = isRecording
 
   // ── Setup ──────────────────────────────────────────────────────
   async function handleStart(e) {
@@ -164,6 +176,96 @@ export default function LiveClassTeacherPanel({ onEnd }) {
   }
 
   // ── Recording ─────────────────────────────────────────────────
+  function sttLangCode(code) {
+    const m = { en: 'en-US', si: 'si-LK', ta: 'ta-IN', ar: 'ar-SA', fr: 'fr-FR', sw: 'sw-KE', so: 'so-SO', am: 'am-ET', hi: 'hi-IN', ur: 'ur-PK', fa: 'fa-IR', my: 'my-MM', bn: 'bn-BD', tr: 'tr-TR', ps: 'ps-AF', kn: 'kn-IN' }
+    return m[code] || 'en-US'
+  }
+
+  async function flushBrowserTranscript() {
+    const sid = browserSidRef.current
+    const text = (browserBufferRef.current || '').trim()
+    if (!sid || !text) { browserBufferRef.current = ''; return }
+    browserBufferRef.current = ''
+    setBrowserInterim('')
+    try {
+      const res = await fetch('/api/live-class/' + sid + '/text-chunk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('teacher_token') || '') },
+        body: JSON.stringify({ text }),
+      })
+      if (!res.ok) return
+      const mdata = await res.json()
+      if (mdata.source_text) {
+        const mci = (typeof mdata.chunk_index === 'number') ? mdata.chunk_index : chunkIndexRef.current
+        chunkIndexRef.current = mci + 1
+        setChunkIndex(mci + 1)
+        setSourceChunks(prev => (prev.some(c => c.chunk_index === mci) ? prev : [...prev, { chunk_index: mci, text: mdata.source_text }]))
+        setAsrWarn(false)
+      }
+    } catch (_) {}
+  }
+
+  function scheduleBrowserFlush(immediate) {
+    if (browserFlushTimerRef.current) clearTimeout(browserFlushTimerRef.current)
+    browserFlushTimerRef.current = setTimeout(flushBrowserTranscript, immediate ? 600 : 2500)
+  }
+
+  function startBrowserSTT(sid) {
+    try {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition
+      if (!SR) { setSttUnsupported(true); return false }
+      try { browserRecogRef.current?.abort() } catch (_) {}
+      const recog = new SR()
+      browserRecogRef.current = recog
+      browserSidRef.current = sid
+      browserBufferRef.current = ''
+      recog.continuous = true
+      recog.interimResults = true
+      recog.lang = sttLangCode(formLangRef.current)
+      recog.onresult = (ev) => {
+        let interim = ''
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const r = ev.results[i]
+          const txt = r[0]?.transcript || ''
+          if (r.isFinal) browserBufferRef.current += (browserBufferRef.current ? ' ' : '') + txt.trim()
+          else interim += txt
+        }
+        if (interim) setBrowserInterim(interim)
+        const buf = browserBufferRef.current.trim()
+        if (buf.split(/\s+/).filter(Boolean).length >= 6) scheduleBrowserFlush(true)
+        else if (buf) scheduleBrowserFlush(false)
+      }
+      recog.onerror = (ev) => {
+        const err = ev?.error || ''
+        if (err === 'not-allowed' || err === 'service-not-allowed') {
+          setMicError('The browser has blocked the microphone. Allow microphone access in your browser settings, then try again.')
+          stopBrowserSTT()
+        }
+      }
+      recog.onend = () => {
+        if (browserActiveRef.current && isRecordingRef.current) {
+          try { recog.start() } catch (_) {}
+        }
+      }
+      browserActiveRef.current = true
+      recog.start()
+      setBrowserStt(true)
+      setSttUnsupported(false)
+      return true
+    } catch (_) { setSttUnsupported(true); return false }
+  }
+
+  function stopBrowserSTT() {
+    browserActiveRef.current = false
+    if (browserFlushTimerRef.current) { clearTimeout(browserFlushTimerRef.current); browserFlushTimerRef.current = null }
+    try { browserRecogRef.current?.stop() } catch (_) {}
+    try { browserRecogRef.current?.abort() } catch (_) {}
+    browserRecogRef.current = null
+    setBrowserStt(false)
+    setBrowserInterim('')
+    if (browserBufferRef.current && browserBufferRef.current.trim()) flushBrowserTranscript()
+  }
+
   async function beginRecording(sid) {
     setMicError('')
 
@@ -181,6 +283,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
       const capture = await startAudioCapture(micStream, pcmChunksRef, sampleRateRef)
       audioCaptureRef.current = capture
       streamRef.current = micStream
+      startBrowserSTT(sid || sessionId || '')
     } catch (err) {
       const msg = err?.name === 'NotFoundError'
         ? 'We could not find a microphone. Connect one, then try again.'
@@ -305,6 +408,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
   }
 
   async function stopRecording() {
+    stopBrowserSTT()
     try { recorderRef.current?.stop() } catch (_) {}
     recorderRef.current = null
     await stopAudioCapture(audioCaptureRef.current, pcmChunksRef)
@@ -318,6 +422,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
   async function handlePause() {
     if (!sessionId) return
     await pauseLiveClass(sessionId).catch(() => {})
+    try { browserRecogRef.current?.stop() } catch (_) {}
     try { recorderRef.current?.pause() } catch (_) {}
     setSessionStatus('paused')
   }
@@ -325,6 +430,8 @@ export default function LiveClassTeacherPanel({ onEnd }) {
   async function handleResume() {
     if (!sessionId) return
     await resumeLiveClass(sessionId).catch(() => {})
+    if (browserActiveRef.current && browserRecogRef.current) { try { browserRecogRef.current.start() } catch (_) {} }
+    else if (sessionId) startBrowserSTT(sessionId)
     try { recorderRef.current?.resume() } catch (_) {}
     setSessionStatus('active')
   }
@@ -607,7 +714,17 @@ export default function LiveClassTeacherPanel({ onEnd }) {
           {asrDetail || 'Getting voice transcription ready (one-time setup)...'} Type below meanwhile - your words still reach every student.
         </div>
       )}
-      {asrStatus === 'unavailable' && (
+      {browserStt && (
+        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: '0.88rem', lineHeight: 1.5 }}>
+          <span role="img" aria-label="microphone">&#127908;</span> Voice transcription is on in this browser - speak normally, your words appear below and reach every student.{browserInterim ? (' Hearing: "' + browserInterim + '"') : ''}
+        </div>
+      )}
+      {sttUnsupported && !browserStt && (
+        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: '0.88rem', lineHeight: 1.5 }}>
+          This browser cannot do built-in voice typing (use Chrome or Edge for automatic voice transcription). Typing below still reaches every student.
+        </div>
+      )}
+      {asrStatus === 'unavailable' && !browserStt && (
         <div style={{ background: 'var(--fail-wash)', color: 'var(--fail-text)', borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: '0.88rem', lineHeight: 1.5 }}>
           <div>Voice transcription is not set up on this computer yet - typing still works for every student.{asrDetail ? (' Setup note: ' + asrDetail) : ''}</div>
           <button type='button' onClick={retryAsrWarmup} disabled={retryingAsr} style={{ marginTop: 8, minHeight: 32, padding: '4px 12px', border: '1px solid currentColor', borderRadius: 8, background: 'transparent', color: 'inherit', fontWeight: 600, cursor: 'pointer', fontSize: '0.84rem' }}>{retryingAsr ? 'Retrying...' : 'Retry voice setup'}</button>
@@ -647,7 +764,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
             }
           </div>
           <div style={{ marginTop: 10, fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-            {sourceChunks.length} transcribed - {chunkIndex} sent{asrWarn ? (asrWarn === 'silent' ? ' (no speech detected - keep talking, or type below)' : ' (mic transcription unavailable - type below)') : ''}
+            {sourceChunks.length} transcribed - {chunkIndex} sent{browserStt ? ' (voice transcription on)' : (asrWarn ? (asrWarn === 'silent' ? ' (no speech detected - keep talking, or type below)' : ' (mic transcription unavailable - type below)') : '')}{browserInterim ? (' - hearing: ' + browserInterim) : ''}
           </div>
           <form onSubmit={sendManualText} style={{ display: 'flex', gap: 8, marginTop: 10 }}>
             <input value={manualText} onChange={e => setManualText(e.target.value)} placeholder='Type what you said (used when mic transcription fails)' style={{ flex: 1, border: '1px solid var(--color-border)', borderRadius: 10, padding: '8px 12px', background: 'var(--color-surface-2, var(--color-surface))', color: 'var(--color-text)', fontSize: '0.9rem', minHeight: 40 }} />
