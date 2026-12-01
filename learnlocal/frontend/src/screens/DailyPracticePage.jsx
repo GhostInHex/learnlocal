@@ -77,7 +77,7 @@ export default function DailyPracticePage() {
       if (['1', '2', '3', '4'].includes(e.key)) {
         const opt = opts[Number(e.key) - 1]
         if (opt !== undefined) {
-          setAnswers((prev) => ({ ...prev, [currentQ.id]: { answer: opt, hints_used: hintStep } }))
+          setAnswers((prev) => ({ ...prev, [currentQ.id]: { answer: opt, hints_used: Math.max(prev[currentQ.id]?.hints_used || 0, hintStep) } }))
         }
       } else if (e.key.toLowerCase() === 'h' && !hintLoading && hintStep < 3) {
         handleRequestHint()
@@ -103,10 +103,25 @@ export default function DailyPracticePage() {
       })
       setHintStep(nextStep)
       setHintText(res.hint)
+      // Sync hint credit immediately so a submit before re-render still counts it.
+      setAnswers((prev) => ({
+        ...prev,
+        [currentQ.id]: {
+          answer: prev[currentQ.id]?.answer || '',
+          hints_used: Math.max(prev[currentQ.id]?.hints_used || 0, nextStep),
+        },
+      }))
     } catch (_) {
       const fallbackHint = currentQ.hints?.[nextStep - 1] || 'Break the problem into one small step.'
       setHintStep(nextStep)
       setHintText(fallbackHint)
+      setAnswers((prev) => ({
+        ...prev,
+        [currentQ.id]: {
+          answer: prev[currentQ.id]?.answer || '',
+          hints_used: Math.max(prev[currentQ.id]?.hints_used || 0, nextStep),
+        },
+      }))
     } finally {
       setHintLoading(false)
     }
@@ -122,7 +137,11 @@ export default function DailyPracticePage() {
         topic: q.topic || 'General',
         answer: answers[q.id]?.answer || '',
         correct_answer: q.correct_answer,
-        hints_used: answers[q.id]?.hints_used || 0,
+        // Reflect the currently-displayed hint step for the question being
+        // answered (hintStep tracks currentQ); otherwise use stored credit.
+        hints_used: q.id === currentQ?.id
+          ? Math.max(answers[q.id]?.hints_used || 0, hintStep)
+          : answers[q.id]?.hints_used || 0,
       })),
     }
     try {
@@ -267,7 +286,7 @@ export default function DailyPracticePage() {
                       type="button"
                       onClick={() => setAnswers((prev) => ({
                         ...prev,
-                        [currentQ.id]: { answer: opt, hints_used: hintStep },
+                        [currentQ.id]: { answer: opt, hints_used: Math.max(prev[currentQ.id]?.hints_used || 0, hintStep) },
                       }))}
                       style={{
                         textAlign: 'left',

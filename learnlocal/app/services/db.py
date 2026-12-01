@@ -1537,6 +1537,8 @@ async def create_material(
     material_type: str | None = None,
     page_count: int | None = None,
     preview: str | None = None,
+    translated_text: str | None = None,
+    tutor_summary: str | None = None,
     faiss_indexed: bool = False,
 ) -> dict[str, Any]:
     """Insert a materials row and return it."""
@@ -1548,9 +1550,10 @@ async def create_material(
             INSERT INTO materials (
                 id, title, subject, file_path, uploaded_by, student_id,
                 target_language, source_language, detected_confidence,
-                material_type, page_count, preview, faiss_indexed, updated_at
+                material_type, page_count, preview, translated_text,
+                tutor_summary, faiss_indexed, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 mat_id,
@@ -1565,6 +1568,8 @@ async def create_material(
                 material_type,
                 page_count or 1,
                 preview,
+                translated_text,
+                tutor_summary,
                 1 if faiss_indexed else 0,
                 now,
             ),

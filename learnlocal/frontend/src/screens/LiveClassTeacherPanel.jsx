@@ -55,11 +55,14 @@ export default function LiveClassTeacherPanel({ onEnd }) {
     if (!sessionId) return
     setReExplaining(true)
     try {
-      await reExplainLiveClass(sessionId)
-      setTranscriptToast({ ok: true, msg: 'Sent a simpler re-explanation to all student languages.' })
+      const res = await reExplainLiveClass(sessionId)
+      const n = res?.languages_updated
+      setTranscriptToast({ ok: true, msg: typeof n === 'number' ? `Sent a simpler re-explanation to ${n} student language${n === 1 ? '' : 's'}.` : 'Sent a simpler re-explanation to all student languages.' })
       setTimeout(() => setTranscriptToast(null), 4000)
-    } catch (_) {
-      setTranscriptToast({ ok: false, msg: 'Need at least one spoken chunk before re-explaining.' })
+    } catch (err) {
+      const msg = err?.message || ''
+      const noChunks = /chunk|empty|no speech|nothing/i.test(msg)
+      setTranscriptToast({ ok: false, msg: noChunks ? 'Need at least one spoken chunk before re-explaining.' : `Re-explain failed: ${msg || 'network error — try again.'}` })
       setTimeout(() => setTranscriptToast(null), 4000)
     } finally {
       setReExplaining(false)

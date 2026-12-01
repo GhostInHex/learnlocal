@@ -137,7 +137,16 @@ export async function syncStudentWithServer(studentId) {
     })
     if (!res.ok) throw new Error(`Sync failed: ${res.status}`)
     const data = await res.json()
-    const processedIds = Array.isArray(data.processed_ids) ? data.processed_ids : queued.map((e) => e.id)
+    // B3: only clear events the server actually processed. Failed (poison)
+    // events are reported in failed_ids and stay queued on-device for retry;
+    // failed events are deliberately NOT in processed_ids, so a fallback to
+    // clearing all queued ids must also subtract any reported failures.
+    const failedIds = new Set(
+      Array.isArray(data.failed_ids) ? data.failed_ids.map((f) => f?.id).filter(Boolean) : []
+    )
+    const processedIds = (
+      Array.isArray(data.processed_ids) ? data.processed_ids : queued.map((e) => e.id)
+    ).filter((id) => !failedIds.has(id))
     if (processedIds.length) {
       await clearQueuedEvents(processedIds)
     }

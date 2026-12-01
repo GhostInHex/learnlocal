@@ -62,6 +62,20 @@ GEMMA_API_KEY=AIzaSy...your_key_here...
 
 All other defaults work out of the box for local development.
 
+Key environment variables (see `.env.example` for the full list):
+
+| Variable | Purpose |
+|---|---|
+| `USE_LOCAL_OLLAMA` | `true` = fully offline classroom runtime (recommended) |
+| `OLLAMA_HOST` | Ollama server URL (default `http://localhost:11434`) |
+| `OLLAMA_MODEL_FAST` / `OLLAMA_MODEL_DEEP` | Fast vs deep local models (default `gemma4:e2b` / `gemma4:e4b`) |
+| `GEMMA_26B_API_KEY` / `GEMMA_26B_MODEL` | Cloud model for live-class translation when internet is fast (blank = disabled) |
+| `GROQ_API_KEY` / `GROQ_MODEL` | Online text fallback for the hosted demo |
+| `CONTENT_PACK_SECRET` | Shared secret every classroom server in a sync group must set to the same value — packs signed without it are treated as unverified |
+| `HOST` / `PORT` | Server bind (classroom hotspot serving uses `0.0.0.0:8000`; `127.0.0.1` for localhost-only dev) |
+
+Hackathon features (daily practice, offline sync, fluency studio, confusion meter, multi-grade planner) work with the defaults — no extra setup.
+
 ---
 
 ## Starting the Server

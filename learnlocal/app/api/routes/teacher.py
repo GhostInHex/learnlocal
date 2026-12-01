@@ -32,7 +32,7 @@ from app.api.routes.auth import get_current_admin, get_current_teacher
 from app.api.sse import sse as _sse
 from app.models.schemas import TeacherChatRequest
 from app.services import db, generated_cache
-from app.services.model_client import MODEL_SWITCH_TOKEN, route_generate_with_fallback
+from app.services.model_client import MODEL_SWITCH_TOKEN, ROUTE_ADMIN, route_generate_with_fallback
 
 
 class ScheduledClassCreate(BaseModel):
@@ -690,6 +690,60 @@ async def update_settings(
 
 # ── Multi-grade Classroom Planner (M1) ─────────────────────────
 
+# ── Multigrade PDF font helpers (mirror /report Noto registration) ──
+_MG_FONTS: dict[str, str] | None = None
+
+
+def _ensure_multigrade_fonts() -> tuple[str, str]:
+    """Register NotoSans for canvas.drawString so non-Latin names/subjects don't 500.
+
+    Falls back to Helvetica when the font files are missing; in that case
+    _pdf_safe() latin-1-sanitizes text so Helvetica/WinAnsi never raises.
+    """
+    global _MG_FONTS
+    if _MG_FONTS is not None:
+        return _MG_FONTS["regular"], _MG_FONTS["bold"]
+    regular, bold = "Helvetica", "Helvetica-Bold"
+    try:
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+
+        app_root = Path(__file__).resolve().parents[3]
+        fonts_dir = app_root / "data" / "fonts"
+        reg = fonts_dir / "NotoSans-Regular.ttf"
+        bld = fonts_dir / "NotoSans-Bold.ttf"
+        if reg.exists():
+            try:
+                pdfmetrics.registerFont(TTFont("MG-NotoSans", str(reg)))
+                regular = "MG-NotoSans"
+            except Exception:
+                pass
+        if bld.exists():
+            try:
+                pdfmetrics.registerFont(TTFont("MG-NotoSans-Bold", str(bld)))
+                bold = "MG-NotoSans-Bold"
+            except Exception:
+                bold = regular
+        elif regular != "Helvetica":
+            bold = regular
+    except Exception:
+        pass
+    _MG_FONTS = {"regular": regular, "bold": bold}
+    return regular, bold
+
+
+def _pdf_safe(text: object, limit: int = 95) -> str:
+    """Truncate to *limit* chars; latin-1-sanitize only on Helvetica fallback.
+
+    When NotoSans registered successfully, all glyphs pass through unchanged.
+    """
+    s = str(text or "")
+    regular = (_MG_FONTS or {}).get("regular", "Helvetica")
+    if regular.startswith("Helvetica"):
+        s = s.encode("latin-1", "replace").decode("latin-1")
+    return s[:limit]
+
+
 def _build_multigrade_groups(students: list[dict], heatmap: dict) -> dict:
     """Group students by mastery level rather than grade for a 40-min multi-grade period."""
     foundational, developing, advanced = [], [], []
@@ -788,57 +842,65 @@ async def download_multigrade_plan_pdf(
     from reportlab.lib.pagesizes import A4
     from reportlab.pdfgen import canvas
 
-    students = await db.get_teacher_students()
-    heatmap = await db.get_heatmap_data()
-    plan = _build_multigrade_groups(students, heatmap)
-    if subject:
-        plan["focus_topic"] = subject
+    try:
+        students = await db.get_teacher_students()
+        heatmap = await db.get_heatmap_data()
+        plan = _build_multigrade_groups(students, heatmap)
+        if subject:
+            plan["focus_topic"] = subject
 
-    buf = io.BytesIO()
-    c = canvas.Canvas(buf, pagesize=A4)
-    width, height = A4
-    y = height - 48
+        body_font, bold_font = _ensure_multigrade_fonts()
 
-    c.setFont("Helvetica-Bold", 16)
-    c.drawString(42, y, f"LearnLocal Multi-Grade Lesson Plan — {plan['focus_topic']}")
-    y -= 20
-    c.setFont("Helvetica", 10)
-    c.drawString(42, y, f"40-Minute 3-Group Rotation  |  Total Students: {len(students)}")
-    y -= 26
+        buf = io.BytesIO()
+        c = canvas.Canvas(buf, pagesize=A4)
+        width, height = A4
+        y = height - 48
 
-    c.setFont("Helvetica-Bold", 11)
-    c.drawString(42, y, "Classroom Rotation Schedule:")
-    y -= 16
-    c.setFont("Helvetica", 10)
-    for rot in plan["rotations"]:
-        c.drawString(52, y, f"{rot['minutes']} min:  A: {rot['group_a']}   |   B: {rot['group_b']}   |   C: {rot['group_c']}")
-        y -= 14
+        c.setFont(bold_font, 16)
+        c.drawString(42, y, _pdf_safe(f"LearnLocal Multi-Grade Lesson Plan — {plan['focus_topic']}", 90))
+        y -= 20
+        c.setFont(body_font, 10)
+        c.drawString(42, y, _pdf_safe(f"40-Minute 3-Group Rotation  |  Total Students: {len(students)}"))
+        y -= 26
 
-    y -= 12
-    for grp in plan["groups"]:
-        if y < 140:
-            c.showPage()
-            y = height - 48
-        c.setFont("Helvetica-Bold", 12)
-        names = ", ".join(s["name"] for s in grp["students"][:12]) or "No students currently in this band"
-        c.drawString(42, y, f"{grp['label']} ({grp['target_range']}) — {len(grp['students'])} students")
-        y -= 15
-        c.setFont("Helvetica", 9)
-        c.drawString(52, y, f"Students: {names[:95]}")
-        y -= 14
-        c.drawString(52, y, f"Activity: {grp['activity'][:95]}")
-        y -= 14
-        for prompt in grp["worksheet_prompts"]:
-            c.drawString(58, y, prompt[:92])
-            y -= 13
-        y -= 10
+        c.setFont(bold_font, 11)
+        c.drawString(42, y, _pdf_safe("Classroom Rotation Schedule:"))
+        y -= 16
+        c.setFont(body_font, 10)
+        for rot in plan["rotations"]:
+            c.drawString(52, y, _pdf_safe(f"{rot['minutes']} min:  A: {rot['group_a']}   |   B: {rot['group_b']}   |   C: {rot['group_c']}", 100))
+            y -= 14
 
-    c.save()
-    return Response(
-        content=buf.getvalue(),
-        media_type="application/pdf",
-        headers={"Content-Disposition": 'attachment; filename="multigrade_plan.pdf"'},
-    )
+        y -= 12
+        for grp in plan["groups"]:
+            if y < 140:
+                c.showPage()
+                y = height - 48
+            c.setFont(bold_font, 12)
+            names = ", ".join(_pdf_safe(s.get("name", ""), 30) for s in grp["students"][:12]) or "No students currently in this band"
+            c.drawString(42, y, _pdf_safe(f"{grp['label']} ({grp['target_range']}) — {len(grp['students'])} students"))
+            y -= 15
+            c.setFont(body_font, 9)
+            c.drawString(52, y, _pdf_safe(f"Students: {names}"))
+            y -= 14
+            c.drawString(52, y, _pdf_safe(f"Activity: {grp['activity']}"))
+            y -= 14
+            for prompt in grp["worksheet_prompts"]:
+                c.drawString(58, y, _pdf_safe(prompt, 92))
+                y -= 13
+            y -= 10
+
+        c.save()
+        return Response(
+            content=buf.getvalue(),
+            media_type="application/pdf",
+            headers={"Content-Disposition": 'attachment; filename="multigrade_plan.pdf"'},
+        )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.error("multigrade-plan PDF build error: {}", exc)
+        raise HTTPException(status_code=500, detail=f"PDF could not be created: {exc}")
 
 
 # ── Photo Grading of Handwritten Worksheets (W1) ───────────────
@@ -913,6 +975,9 @@ async def grade_handwritten_worksheet(
 
     from app.tools.agent_tools import update_progress
 
+    # NOTE: question_ids filename is intentionally NOT deduped here — a repeated
+    # upload re-uses the same photo:* id and shifts the running mastery average
+    # again. That matches update_progress' running-average semantics.
     progress = await update_progress(
         student_id=student_id,
         topic=topic,

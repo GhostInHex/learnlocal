@@ -95,8 +95,10 @@ export default function TeacherHackathonTools({ students = [] }) {
       const a = document.createElement('a')
       a.href = url
       a.download = 'multigrade_plan.pdf'
+      document.body.appendChild(a)
       a.click()
-      URL.revokeObjectURL(url)
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 30000)
     } catch (err) {
       setPlanError(err?.message || 'Could not download PDF.')
     }
@@ -150,24 +152,36 @@ export default function TeacherHackathonTools({ students = [] }) {
   }
 
   const handleDownloadPack = async () => {
-    const blob = await exportContentPackBlob()
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'learnlocal_pack.optipack.zip'
-    a.click()
-    URL.revokeObjectURL(url)
+    try {
+      const blob = await exportContentPackBlob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'learnlocal_pack.optipack.zip'
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 30000)
+    } catch (err) {
+      setSyncMsg(`Pack download failed: ${err?.message || 'Unknown error'}`)
+    }
   }
 
   const handleExportRoster = async () => {
-    const data = await exportRosterSync()
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'classroom_roster_sync.json'
-    a.click()
-    URL.revokeObjectURL(url)
+    try {
+      const data = await exportRosterSync()
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'classroom_roster_sync.json'
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 30000)
+    } catch (err) {
+      setSyncMsg(`Roster export failed: ${err?.message || 'Unknown error'}`)
+    }
   }
 
   const handleSaveSponsorKeys = async (e) => {

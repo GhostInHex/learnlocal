@@ -87,6 +87,11 @@ class Settings(BaseSettings):
     AWS_S3_BUCKET: str = ""
     AWS_S3_PREFIX: str = "learnlocal"
     SYNC_FOLDER_PATH: str = "./data/sync_hub"
+    # Shared HMAC secret used to sign/verify content packs exchanged between
+    # classroom servers. Set the SAME value on every classroom in the trust
+    # group: when set, import_content_pack rejects packs whose signature is
+    # missing or mismatched. When empty (dev default), packs are still
+    # imported but flagged signature_verified=False / unverified.
     CONTENT_PACK_SECRET: str = ""
 
     # Whisper / TTS (Phase 2–3, not used yet)

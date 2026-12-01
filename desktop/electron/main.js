@@ -71,6 +71,8 @@ function log(msg) {
 
 process.on('uncaughtException', (err) => {
   log(`uncaughtException: ${err && err.stack ? err.stack : err}`)
+  try { dialog.showErrorBox('LearnLocal Error', `An unexpected error occurred:\n\n${(err && err.message) || err}\n\nCheck logs at:\n${LOG_PATH}`) } catch (_) {}
+  try { app.quit() } catch (_) {}
 })
 process.on('unhandledRejection', (reason) => {
   log(`unhandledRejection: ${reason && reason.stack ? reason.stack : reason}`)
@@ -366,13 +368,14 @@ function waitForServer(url, maxWaitMs = 60000, intervalMs = 500) {
 
 // ── Windows ───────────────────────────────────────────────────────────────────
 function createMainWindow() {
+  const iconPath = path.join(__dirname, '..', 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png')
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,
     minWidth: 900,
     minHeight: 600,
     title: 'LearnLocal',
-    icon: path.join(__dirname, '..', 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
+    icon: fs.existsSync(iconPath) ? iconPath : undefined,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -494,7 +497,10 @@ function showSetupWindow() {
   })
   setupWindow.loadFile(path.join(__dirname, 'setup.html'))
     .then(() => log('setupWindow loadFile completed'))
-    .catch((err) => log(`setupWindow loadFile error: ${err}`))
+    .catch((err) => {
+      log(`setupWindow loadFile error: ${err}`)
+      try { dialog.showErrorBox('LearnLocal Setup Failed', `Could not load the setup wizard.\n\n${(err && err.message) || err}`) } catch (_) {}
+    })
 }
 
 // ── Launch flow ───────────────────────────────────────────────────────────────

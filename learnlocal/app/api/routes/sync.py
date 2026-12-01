@@ -58,6 +58,8 @@ async def import_pack(
     teacher: dict = Depends(get_current_teacher),
 ) -> dict[str, Any]:
     raw = await file.read()
+    if len(raw) > 20 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Content pack exceeds 20 MB upload limit.")
     try:
         return await sync_service.import_content_pack(raw, uploaded_by=teacher.get("username") or "teacher")
     except ValueError as exc:
