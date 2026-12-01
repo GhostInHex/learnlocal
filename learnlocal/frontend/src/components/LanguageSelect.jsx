@@ -2,10 +2,11 @@
  * Grouped language <select> that respects the group field on each language
  * object returned by /api/feature1/languages.
  *
- * Groups:
+ * Groups (in this order, matching app/core/languages.py):
  *   top      — English, shown first with no optgroup header
- *   refugee  — Refugee Camp Languages (UNHCR priority list)
- *   other    — All other languages, alphabetically sorted
+ *   indian   — Indian languages, in the registry order
+ *   arabic   — Arabic first, then famous world languages
+ *   other    — Every remaining language, alphabetically sorted
  *
  * Falls back to a flat list when group information is absent (e.g. the
  * FALLBACK_LANGUAGES constant in HomeScreen that has no group field).
@@ -30,9 +31,10 @@ export default function LanguageSelect({
   format = 'flag',
 }) {
   const top     = languages.filter(l => l.group === 'top')
-  const refugee = languages.filter(l => l.group === 'refugee')
+  const indian  = languages.filter(l => l.group === 'indian')
+  const arabic  = languages.filter(l => l.group === 'arabic')
   const other   = languages.filter(l => l.group === 'other')
-  const hasGroups = refugee.length > 0 || other.length > 0
+  const hasGroups = indian.length > 0 || arabic.length > 0 || other.length > 0
 
   function label(l) {
     if (format === 'code') return `${l.code.toUpperCase()} ${l.name}`
@@ -49,9 +51,16 @@ export default function LanguageSelect({
           {top.map(l => (
             <option key={l.code} value={l.code}>{label(l)}</option>
           ))}
-          {refugee.length > 0 && (
-            <optgroup label="Languages we hear most">
-              {refugee.map(l => (
+          {indian.length > 0 && (
+            <optgroup label="Indian languages">
+              {indian.map(l => (
+                <option key={l.code} value={l.code}>{label(l)}</option>
+              ))}
+            </optgroup>
+          )}
+          {arabic.length > 0 && (
+            <optgroup label="Arabic and famous languages">
+              {arabic.map(l => (
                 <option key={l.code} value={l.code}>{label(l)}</option>
               ))}
             </optgroup>
