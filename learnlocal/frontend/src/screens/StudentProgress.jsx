@@ -36,25 +36,25 @@ function MasteryBar({ topic, mastery, level }) {
   const key = masteryColor(mastery)
   const col = MASTERY_COLORS[key]
   return (
-    <div style={{ marginBottom: 12 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4, fontSize: '0.85rem' }}>
-        <span style={{ color: 'var(--text-1)' }}>{topic}</span>
-        <span style={{ color: 'var(--text-2)' }}>{Math.round(mastery * 100)}%</span>
+    <div className="t5-bar-wrap">
+      <div className="t5-bar-top">
+        <span className="t5-bar-topic">{topic}</span>
+        <span className="t5-bar-pct">{Math.round(mastery * 100)}%</span>
       </div>
-      <div style={{ height: 8, background: 'var(--border-strong)', borderRadius: 'var(--radius-inner)', overflow: 'hidden' }}>
-        <div style={{
-          height: '100%', width: `${mastery * 100}%`,
-          background: col.bar, borderRadius: 'var(--radius-inner)', transition: 'width 0.5s',
+      <div className="t5-bar-track">
+        <div className="t5-track-fill t5-track-fill-grow" style={{
+          width: `${mastery * 100}%`,
+          background: col.bar,
         }} />
       </div>
-      <div style={{ fontSize: '0.75rem', color: 'var(--text-3)', marginTop: 2 }}>{level}</div>
+      <div className="t5-bar-level">{level}</div>
     </div>
   )
 }
 
 function ScoreSparkline({ quizzes, topic }) {
   const relevant = quizzes.filter(q => q.topic === topic).slice(0, 10).reverse()
-  if (relevant.length === 0) return <span style={{ color: 'var(--text-3)', fontSize: '0.8rem' }}>Nothing yet</span>
+  if (relevant.length === 0) return <span className="t5-spark-empty">Nothing yet</span>
 
   const W = 180, H = 46
   const PAD = 6
@@ -73,7 +73,7 @@ function ScoreSparkline({ quizzes, topic }) {
   }).join(' ')
 
   return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ display: 'block', maxWidth: '100%' }}>
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="t5-spark">
       <rect x="0" y="0" width={W} height={H} rx="10" fill="var(--surface-card)" />
       <line x1={PAD} x2={W - PAD} y1={H / 2} y2={H / 2} stroke="var(--border-strong)" strokeWidth="1" />
       {points.length > 1 && <polyline points={pts} fill="none" stroke="var(--button-primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
@@ -212,23 +212,14 @@ export default function StudentProgress() {
     }
   }
 
-  const sectionHead = { fontSize: '1rem', fontWeight: 500, color: 'var(--text-1)', marginBottom: 16, marginTop: 0 }
-  const card = {
-    background: 'var(--surface-page)',
-    border: '1px solid var(--border-strong)',
-    borderRadius: 'var(--radius-frame)',
-    padding: 'var(--space-5) var(--space-4)',
-    marginBottom: 24,
-  }
-
   if (isLoading) return (
-    <div style={{ minHeight: '100vh', background: 'var(--surface-canvas)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div className="t5-sp-loading">
       <Spinner size={32} />
     </div>
   )
 
   if (error || !progress) return (
-    <div style={{ minHeight: '100vh', background: 'var(--surface-canvas)', padding: 24, color: 'var(--color-danger)' }}>
+    <div className="t5-sp-error">
       We could not load this learner's page just now. <Link to="/teacher">← Go back</Link>
     </div>
   )
@@ -236,33 +227,19 @@ export default function StudentProgress() {
   const { student, mastery_by_topic, recent_quizzes, sessions, level } = progress
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--surface-canvas)', color: 'var(--text-1)' }}>
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+    <div className="t5-sp-page">
 
-      <header style={{ padding: 'var(--space-4) var(--space-5)', borderBottom: '1px solid var(--border-strong)', background: 'var(--surface-page)', display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-        <Link to="/teacher" style={{ color: 'var(--text-2)', textDecoration: 'none', fontSize: '0.9rem', minHeight: 44, display: 'inline-flex', alignItems: 'center', paddingRight: 12 }}>
+      <header className="t5-sp-bar">
+        <Link to="/teacher" className="t5-sp-back">
           ← Back to class home
         </Link>
-        <span style={{ fontWeight: 500, fontSize: '1.05rem', flex: 1 }}>
+        <span className="t5-sp-who">
           {student.name} — Learning progress
         </span>
         <button
           type="button"
           onClick={() => setExportOpen(true)}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 'var(--space-2)',
-            padding: 'var(--space-2) var(--space-4)',
-            minHeight: 40,
-            background: 'var(--button-primary)',
-            color: 'var(--text-inverse)',
-            border: 'none',
-            borderRadius: 'var(--radius-soft)',
-            fontSize: '0.9rem',
-            fontWeight: 500,
-            cursor: 'pointer',
-          }}
+          className="t5-sp-export"
         >
           <DownloadSimple size={16} weight="bold" />
           Save Profile as a File
@@ -270,10 +247,10 @@ export default function StudentProgress() {
         <MasteryBadge level={level} />
       </header>
 
-      <main style={{ maxWidth: 860, margin: '0 auto', padding: 'var(--space-6) var(--space-4)' }}>
+      <main className="t5-sp-main">
 
         {/* Summary strip */}
-        <div style={{ display: 'flex', gap: 'var(--space-4)', marginBottom: 24, flexWrap: 'wrap' }}>
+        <div className="t5-sp-stats">
           {[
             ['Home language', student.language],
             ['Class level', student.grade_level],
@@ -281,18 +258,18 @@ export default function StudentProgress() {
             ['Last here', relativeTime(student.last_active)],
             ['Topics explored', mastery_by_topic.length],
           ].map(([label, val]) => (
-            <div key={label} style={{ ...card, padding: 'var(--space-4) var(--space-4)', marginBottom: 0, flex: 1, minWidth: 100, textAlign: 'center' }}>
-              <div style={{ fontSize: '1.2rem', fontWeight: 500, color: 'var(--button-primary)' }}>{val}</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-2)', marginTop: 2 }}>{label}</div>
+            <div key={label} className="t5-sp-card t5-sp-stat">
+              <div className="t5-sp-stat-val">{val}</div>
+              <div className="t5-sp-stat-label">{label}</div>
             </div>
           ))}
         </div>
 
         {/* Mastery bars */}
-        <section style={card}>
-          <h2 style={sectionHead}>How Each Topic Is Growing</h2>
+        <section className="t5-sp-card">
+          <h2 className="t5-sp-head">How Each Topic Is Growing</h2>
           {mastery_by_topic.length === 0
-            ? <p style={{ color: 'var(--text-3)' }}>No topics checked yet - learning will show up here soon.</p>
+            ? <p className="t5-sp-faint">No topics checked yet - learning will show up here soon.</p>
             : mastery_by_topic.map(m => (
                 <MasteryBar key={m.topic} topic={m.topic} mastery={m.mastery} level={m.level} />
               ))
@@ -301,11 +278,11 @@ export default function StudentProgress() {
 
         {/* Quiz score sparklines */}
         {mastery_by_topic.length > 0 && recent_quizzes.length > 0 && (
-          <section style={card}>
-            <h2 style={sectionHead}>Recent Practice Scores (last 10 for each topic)</h2>
+          <section className="t5-sp-card">
+            <h2 className="t5-sp-head">Recent Practice Scores (last 10 for each topic)</h2>
             {mastery_by_topic.map(m => (
-              <div key={m.topic} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', marginBottom: 12 }}>
-                <span style={{ width: 160, fontSize: '0.85rem', color: 'var(--text-2)', flexShrink: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.topic}</span>
+              <div key={m.topic} className="t5-spark-row">
+                <span className="t5-spark-topic">{m.topic}</span>
                 <ScoreSparkline quizzes={recent_quizzes} topic={m.topic} />
               </div>
             ))}
@@ -313,26 +290,26 @@ export default function StudentProgress() {
         )}
 
         {/* Session history */}
-        <section style={card}>
-          <h2 style={sectionHead}>Recent Learning Time</h2>
+        <section className="t5-sp-card">
+          <h2 className="t5-sp-head">Recent Learning Time</h2>
           {sessions.length === 0
-            ? <p style={{ color: 'var(--text-3)' }}>No learning time yet - it will appear here.</p>
+            ? <p className="t5-sp-faint">No learning time yet - it will appear here.</p>
             : (
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+              <div className="t5-sp-table-wrap">
+                <table className="t5-sp-table">
                   <thead>
-                    <tr style={{ borderBottom: '1px solid var(--border-strong)' }}>
+                    <tr>
                       {['When', 'Messages shared', 'Topics covered'].map(h => (
-                        <th key={h} style={{ padding: 'var(--space-2) var(--space-3)', textAlign: 'left', color: 'var(--text-2)', fontWeight: 500 }}>{h}</th>
+                        <th key={h}>{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {sessions.map((s, i) => (
-                      <tr key={s.id} style={{ borderBottom: i < sessions.length - 1 ? '1px solid var(--border-strong)' : 'none' }}>
-                        <td style={{ padding: 'var(--space-2) var(--space-3)', color: 'var(--text-2)' }}>{relativeTime(s.started_at)}</td>
-                        <td style={{ padding: 'var(--space-2) var(--space-3)' }}>{s.message_count}</td>
-                        <td style={{ padding: 'var(--space-2) var(--space-3)', color: 'var(--text-2)', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {sessions.map((s) => (
+                      <tr key={s.id}>
+                        <td className="t5-sp-dim">{relativeTime(s.started_at)}</td>
+                        <td>{s.message_count}</td>
+                        <td className="t5-sp-dim t5-sp-topics">
                           {(() => { try { return JSON.parse(s.topics_covered || '[]').join(', ') || '—' } catch { return '—' } })()}
                         </td>
                       </tr>
@@ -345,17 +322,18 @@ export default function StudentProgress() {
         </section>
 
         {/* Parent report card */}
-        <section style={card}>
-          <h2 style={sectionHead}>Report Card for Home</h2>
-          <p style={{ color: 'var(--text-2)', fontSize: '0.9rem', marginTop: 0 }}>
+        <section className="t5-sp-card">
+          <h2 className="t5-sp-head">Report Card for Home</h2>
+          <p className="t5-sp-report-sub">
             A one-page summary to share with parents — works on paper, no internet needed.
           </p>
-          <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+          <div className="t5-sp-btn-row">
             <button
               type="button"
               onClick={handleDownloadCard}
               disabled={cardBusy}
-              style={{ padding: 'var(--space-2) var(--space-5)', minHeight: 40, background: 'var(--button-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)', fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer', opacity: cardBusy ? 0.7 : 1 }}
+              className="t5-sp-btn t5-sp-btn-primary"
+              style={{ opacity: cardBusy ? 0.7 : 1 }}
             >
               {cardBusy ? 'Preparing…' : 'Download Report Card (PDF)'}
             </button>
@@ -363,25 +341,25 @@ export default function StudentProgress() {
               type="button"
               onClick={handleCopySms}
               disabled={smsBusy}
-              style={{ padding: 'var(--space-2) var(--space-5)', minHeight: 40, background: 'var(--surface-card)', color: 'var(--text-1)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-soft)', fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer' }}
+              className="t5-sp-btn t5-sp-btn-ghost"
             >
               {smsBusy ? 'Copying…' : 'Copy SMS Summary'}
             </button>
           </div>
-          {cardError && <p style={{ color: 'var(--color-danger)', fontSize: '0.85rem' }}>{cardError}</p>}
+          {cardError && <p className="t5-sp-err">{cardError}</p>}
           {smsText && (
-            <pre style={{ background: 'var(--surface-card)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-soft)', padding: 12, fontSize: '0.85rem', whiteSpace: 'pre-wrap', marginTop: 12 }}>{smsText}</pre>
+            <pre className="t5-sp-sms">{smsText}</pre>
           )}
         </section>
 
         {/* AI Report */}
-        <section style={card}>
-          <h2 style={sectionHead}>Progress Story</h2>
-          <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 16, flexWrap: 'wrap', alignItems: 'center' }}>
+        <section className="t5-sp-card">
+          <h2 className="t5-sp-head">Progress Story</h2>
+          <div className="t5-sp-lang-row">
             <select
               value={reportLang}
               onChange={e => setReportLang(e.target.value)}
-              style={{ padding: 'var(--space-2) var(--space-3)', borderRadius: 'var(--radius-soft)', border: '1px solid var(--border-strong)', background: 'var(--surface-card)', color: 'var(--text-1)', fontSize: '0.9rem' }}
+              className="t5-sp-select"
             >
               {[['en','English'],['ar','Arabic'],['fr','French'],['sw','Swahili'],['so','Somali'],['am','Amharic']].map(([code, label]) => (
                 <option key={code} value={code}>{label}</option>
@@ -389,30 +367,18 @@ export default function StudentProgress() {
             </select>
             <button
               onClick={handleGenerateReport}
+              className="t5-sp-btn t5-sp-btn-primary"
               style={{
-                padding: 'var(--space-2) var(--space-5)', minHeight: 40,
                 background: streaming ? 'var(--color-danger)' : 'var(--button-primary)',
-                color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)',
-                fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer',
               }}
             >
               {streaming ? 'Stop for now' : 'Write the Progress Story'}
             </button>
           </div>
           {(reportText || streaming) && (
-            <div style={{
-              background: 'var(--surface-card)',
-              border: '1px solid var(--border-strong)',
-              borderRadius: 'var(--radius-soft)',
-              padding: 'var(--space-4)',
-              fontSize: '0.9rem',
-              lineHeight: 1.7,
-              whiteSpace: 'normal',
-              color: 'var(--text-1)',
-              minHeight: 80,
-            }}>
+            <div className="t5-sp-story">
               <FormattedText text={reportText} fontSize={14} headingSize={16} color="var(--text-1)" />
-              {streaming && <span style={{ display: 'inline-flex', marginLeft: 8, verticalAlign: 'middle' }}><Spinner size={14} /></span>}
+              {streaming && <span className="t5-sp-story-live"><Spinner size={14} /></span>}
             </div>
           )}
         </section>
@@ -424,27 +390,26 @@ export default function StudentProgress() {
         <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16 }}>
           <div className="modal-panel" style={{ background: 'var(--surface-page)', borderRadius: 'var(--radius-frame)', padding: 24, width: '100%', maxWidth: 420, boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 'var(--space-4)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-              <div style={{ background: 'var(--accent-wash)', color: 'var(--button-primary)', padding: 10, borderRadius: 'var(--radius-frame)', display: 'inline-flex' }}>
-                <DownloadSimple size={20} weight="duotone" />
+              <div style={{ background: 'var(--accent-wash)', color: 'var(--button-primary)', padding: 10, borderRadius: 'var(--radius-frame)', display: 'inline-flex' }}>                <DownloadSimple size={20} weight="duotone" />
               </div>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Save This Learner's Profile</h3>
-                <div style={{ color: 'var(--text-2)', fontSize: '0.85rem' }}>{student.name}</div>
+                <h3 className="t5-sp-modal-h3">Save This Learner's Profile</h3>
+                <div className="t5-sp-modal-sub">{student.name}</div>
               </div>
             </div>
-            <p style={{ margin: 0, color: 'var(--text-2)', fontSize: '0.9rem' }}>Type the learner's PIN to download a protected ZIP file.</p>
+            <p className="t5-sp-modal-p">Type the learner's PIN to download a protected ZIP file.</p>
             <input
               value={exportPin}
               onChange={(e) => setExportPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
               maxLength={4}
               inputMode="numeric"
               placeholder="0000"
-              style={{ border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-soft)', padding: 'var(--space-2) var(--space-4)', fontSize: '1rem', fontWeight: 500, letterSpacing: 4, textAlign: 'center', background: 'var(--surface-card)', color: 'var(--text-1)' }}
+              className="t5-sp-pin"
             />
-            {exportError && <div style={{ background: 'var(--warn-wash)', color: 'var(--warn-text)', borderRadius: 'var(--radius-frame)', padding: 10, fontSize: '0.85rem' }}>{exportError}</div>}
-            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-              <button type="button" onClick={() => { setExportOpen(false); setExportPin(''); setExportError('') }} style={{ flex: 1, minHeight: 44, padding: 'var(--space-2) var(--space-4)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-soft)', background: 'var(--surface-card)', color: 'var(--text-1)', fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer' }}>Not now</button>
-              <button type="button" onClick={submitExport} disabled={exportBusy || !exportPin} style={{ flex: 1, minHeight: 44, padding: 'var(--space-2) var(--space-4)', borderRadius: 'var(--radius-soft)', border: 'none', background: 'var(--button-primary)', color: 'var(--text-inverse)', fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-2)', opacity: exportBusy || !exportPin ? 0.7 : 1 }}>
+            {exportError && <div className="t5-sp-modal-err">{exportError}</div>}
+            <div className="t5-sp-modal-btns">
+              <button type="button" onClick={() => { setExportOpen(false); setExportPin(''); setExportError('') }} className="t5-sp-modal-btn t5-sp-modal-btn-ghost">Not now</button>
+              <button type="button" onClick={submitExport} disabled={exportBusy || !exportPin} className="t5-sp-modal-btn t5-sp-modal-btn-primary" style={{ opacity: exportBusy || !exportPin ? 0.7 : 1 }}>
                 {exportBusy ? 'Saving...' : 'Download ZIP'}
               </button>
             </div>
@@ -457,19 +422,18 @@ export default function StudentProgress() {
         <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 10000, padding: 16 }}>
           <div className="modal-panel" style={{ background: 'var(--surface-page)', borderRadius: 'var(--radius-frame)', padding: 24, width: '100%', maxWidth: 420, boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 'var(--space-4)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-              <div style={{ background: 'var(--fail-wash)', color: 'var(--fail-text)', padding: 10, borderRadius: 'var(--radius-frame)', display: 'inline-flex' }}>
-                <WarningCircle size={20} weight="duotone" />
+              <div style={{ background: 'var(--fail-wash)', color: 'var(--fail-text)', padding: 10, borderRadius: 'var(--radius-frame)', display: 'inline-flex' }}>                <WarningCircle size={20} weight="duotone" />
               </div>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Remove this learner's record?</h3>
-                <div style={{ color: 'var(--text-2)', fontSize: '0.85rem' }}>{student.name}</div>
+                <h3 className="t5-sp-modal-h3">Remove this learner's record?</h3>
+                <div className="t5-sp-modal-sub">{student.name}</div>
               </div>
             </div>
-            <p style={{ margin: 0, color: 'var(--text-2)', fontSize: '0.9rem' }}>Your ZIP is saved on this device. Would you like to remove this learner's record here as well?</p>
-            {deletePromptError && <div style={{ background: 'var(--warn-wash)', color: 'var(--warn-text)', borderRadius: 'var(--radius-frame)', padding: 10, fontSize: '0.85rem' }}>{deletePromptError}</div>}
-            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-              <button type="button" onClick={() => { setDeletePromptOpen(false); setDeletePromptError(''); navigate('/teacher?view=manage', { replace: true }); }} style={{ flex: 1, minHeight: 44, padding: 'var(--space-2) var(--space-4)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-soft)', background: 'var(--surface-card)', color: 'var(--text-1)', fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer' }} disabled={deletePromptBusy}>Keep It</button>
-              <button type="button" onClick={confirmDeleteAfterExport} disabled={deletePromptBusy} style={{ flex: 1, minHeight: 44, padding: 'var(--space-2) var(--space-4)', borderRadius: 'var(--radius-soft)', border: 'none', background: 'var(--button-primary)', color: 'var(--text-inverse)', fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: deletePromptBusy ? 0.7 : 1 }}>
+            <p className="t5-sp-modal-p">Your ZIP is saved on this device. Would you like to remove this learner's record here as well?</p>
+            {deletePromptError && <div className="t5-sp-modal-err">{deletePromptError}</div>}
+            <div className="t5-sp-modal-btns">
+              <button type="button" onClick={() => { setDeletePromptOpen(false); setDeletePromptError(''); navigate('/teacher?view=manage', { replace: true }); }} className="t5-sp-modal-btn t5-sp-modal-btn-ghost" disabled={deletePromptBusy}>Keep It</button>
+              <button type="button" onClick={confirmDeleteAfterExport} disabled={deletePromptBusy} className="t5-sp-modal-btn t5-sp-modal-btn-primary" style={{ opacity: deletePromptBusy ? 0.7 : 1 }}>
                 {deletePromptBusy ? 'Removing...' : 'Remove Record'}
               </button>
             </div>

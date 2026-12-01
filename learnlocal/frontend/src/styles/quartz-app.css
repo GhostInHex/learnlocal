@@ -2913,6 +2913,31 @@ table td {
   font-size: 0.875rem;
 }
 
+.t5-sp-table th {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.t5-sp-table td {
+  border-bottom: none;
+  color: var(--text-1);
+}
+
+.t5-sp-table tbody tr:not(:last-child) td {
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.t5-sp-dim {
+  color: var(--text-2);
+}
+
+.t5-sp-topics {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .t5-sp-report-sub {
   color: var(--text-2);
   font-size: 0.9rem;
