@@ -56,6 +56,14 @@ import {
   TableRow,
 } from '../components/ui/table'
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../components/ui/dialog'
+import {
   getTeacherStudents, getTeacherHeatmap, downloadWeeklyReport, downloadReportCard,
   listMaterials, listTeacherQuizzes, teacherChat, getHealth,
   getTeacherSettings, updateTeacherSettings,

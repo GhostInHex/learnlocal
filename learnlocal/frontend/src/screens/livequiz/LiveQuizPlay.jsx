@@ -16,6 +16,7 @@ import { completeLiveParticipantGame, linkLiveParticipantStudent } from '../../a
 import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
 import { Card, CardContent } from '../../components/ui/card'
+import { Alert, AlertDescription } from '../../components/ui/alert'
 
 const CHOICE_STYLES = [
   { bg: '#b5542c', badge: '#b5542c', label: 'A' },
