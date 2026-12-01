@@ -20,7 +20,7 @@ spec, and it will drift if you don't update it when you move code.
 | Add an agent tool | `TOOL_SCHEMAS` + implementation in `app/tools/agent_tools.py` |
 | Understand offline/online switching | `load_user_network_settings()` + `check_connectivity()` in `model_client.py` |
 | Find why a response is slow | `GET /api/health` → `scheduler.lanes`, see which lane is saturated |
-| Change the desktop wizard | `desktop/electron/setup.html` + IPC handlers in `main.js` |
+| Change the desktop wizard | `desktop/electron/setup.html` + IPC handlers in `desktop/electron/ipc.js` (server in `server-process.js`, windows in `window-manager.js`, shared paths in `state.js`) |
 | Change env file resolution | `_env_file` at the top of `app/core/config.py` |
 | Reset a password / wipe the DB | `learnlocal/scripts/reset-admin.sh` |
 | Change API keys without restarting | `POST /api/settings/api-keys` or wizard step 1 |
