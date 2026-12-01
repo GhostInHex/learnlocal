@@ -152,7 +152,6 @@ TWELVE_LANGUAGES: tuple[str, ...] = (
     "ar",
 )
 
-
 def resolve_voice(language: str) -> VoiceRecord:
     """Return the registry record for a language, falling back to English."""
     code = normalize_language_code(language)
@@ -544,11 +543,14 @@ async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, Non
 
     loop = asyncio.get_event_loop()
 
+    voice_path_str: str | None = None
     if record.piper_voice:
         voice_path = Path(settings.VOICES_DIR) / f"{record.piper_voice}.onnx"
         if not voice_path.exists():
             voice_path = Path(settings.VOICES_DIR) / "en_US-lessac-medium.onnx"
-        if not voice_path.exists():
+        if voice_path.exists():
+            voice_path_str = str(voice_path)
+        else:
             global _tts_no_voices_warned
             if not _tts_no_voices_warned:
                 logger.warning(
@@ -556,13 +558,13 @@ async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, Non
                     settings.VOICES_DIR,
                 )
                 _tts_no_voices_warned = True
-            return
-        voice_path_str = str(voice_path)
-        for sentence in sentences:
-            cached = await _elevenlabs_speak_or_cache(sentence, code)
-            if cached:
-                yield cached
-                continue
+
+    for sentence in sentences:
+        cached = await _elevenlabs_speak_or_cache(sentence, code)
+        if cached:
+            yield cached
+            continue
+        if voice_path_str is not None:
             try:
                 wav = await loop.run_in_executor(
                     _executor, _piper_speak_sync, voice_path_str, sentence
@@ -571,12 +573,9 @@ async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, Non
                     yield wav
             except Exception as e:
                 logger.error("TTS piper error: {}", e)
-    else:
-        for sentence in sentences:
+        elif not record.piper_voice:
             try:
-                wav = await _elevenlabs_speak_or_cache(
-                    sentence, code
-                ) or await _mms_speak(sentence, record.mms_model_id)
+                wav = await _mms_speak(sentence, record.mms_model_id)
                 if wav:
                     yield wav
             except Exception as e:

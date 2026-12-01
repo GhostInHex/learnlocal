@@ -368,3 +368,35 @@ def test_no_local_speaking_copy_in_screens():
         assert "speak-stream" not in source, name
         assert "speechSynthesis" not in source, name
         assert "TtsButton" in source, name
+def test_speak_sentences_serves_cache_without_piper_voices(tmp_path, monkeypatch):
+    empty_voices = tmp_path / "empty-voices"
+    empty_voices.mkdir()
+    monkeypatch.setattr(settings, "ELEVENLABS_CACHE_DIR", str(tmp_path))
+    monkeypatch.setattr(settings, "ELEVENLABS_API_KEY", "")
+    monkeypatch.setattr(settings, "VOICES_DIR", str(empty_voices))
+    from app.services import model_client
+
+    monkeypatch.setattr(model_client, "_is_force_offline", lambda: True)
+
+    cache_path = tts_client._elevenlabs_cache_path("Hello world.", "en")
+    cache_path.write_bytes(b"cached-wav-no-piper")
+
+    async def collect() -> list[bytes]:
+        chunks = []
+        async for chunk in tts_client.speak_sentences("Hello world.", "en"):
+            chunks.append(chunk)
+        return chunks
+
+    chunks = asyncio.run(collect())
+    assert chunks == [b"cached-wav-no-piper"]
+
+
+def test_resolve_voice_picks_up_live_voice_change():
+    original = dict(settings.ELEVENLABS_VOICES_BY_LANGUAGE)
+    try:
+        settings.ELEVENLABS_VOICES_BY_LANGUAGE["hi"] = "live-hindi-voice-id"
+        assert tts_client.resolve_voice("hi").elevenlabs_voice_id == "live-hindi-voice-id"
+    finally:
+        settings.ELEVENLABS_VOICES_BY_LANGUAGE.clear()
+        settings.ELEVENLABS_VOICES_BY_LANGUAGE.update(original)
+        tts_client.build_voice_registry()
