@@ -18,7 +18,7 @@ if [ ! -d node_modules ]; then
 fi
 
 echo "Starting LearnLocal desktop (dev mode)..."
-echo "  learnlocal dir: $LEARNLOCAL_DIR"
+echo "  app dir: $LEARNLOCAL_DIR"
 echo "  Uses .venv from learnlocal/ directly"
 echo ""
 

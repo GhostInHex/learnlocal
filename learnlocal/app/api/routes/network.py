@@ -58,7 +58,6 @@ def _should_redirect_captive_check(request: Request) -> bool:
         "localhost",
         "127.0.0.1",
         "learnlocal.local",
-        "learnlocal.local",
         get_cached_hotspot_ip(),
     }
     if host in local_hosts:

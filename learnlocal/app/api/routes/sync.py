@@ -48,7 +48,7 @@ async def export_pack(
     return Response(
         content=pack_bytes,
         media_type="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="learnlocal_{slug}.optipack.zip"'},
+        headers={"Content-Disposition": f'attachment; filename="learnlocal_{slug}.learnpack.zip"'},
     )
 
 

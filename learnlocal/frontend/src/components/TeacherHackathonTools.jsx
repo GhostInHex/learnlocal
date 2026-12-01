@@ -157,7 +157,7 @@ export default function TeacherHackathonTools({ students = [] }) {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = 'learnlocal_pack.optipack.zip'
+      a.download = 'learnlocal_pack.learnpack.zip'
       document.body.appendChild(a)
       a.click()
       a.remove()
@@ -380,7 +380,7 @@ export default function TeacherHackathonTools({ students = [] }) {
                     <span>Import Lesson Pack</span>
                     <input
                       type="file"
-                      accept=".zip,.optipack.zip"
+                      accept=".zip,.learnpack.zip"
                       style={{ display: 'none' }}
                       onChange={async (e) => {
                         const f = e.target.files?.[0]

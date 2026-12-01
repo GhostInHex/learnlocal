@@ -188,7 +188,7 @@ async def export_student_archive(
         logger.info(f"Bundle built for {student_id}, creating ZIP")
         zip_bytes = bundle_to_zip_bytes(bundle, stored_pin)
         logger.info(f"ZIP created for {student_id}, size={len(zip_bytes)} bytes")
-        filename = f"{(student.get('username') or student.get('name') or student_id)}.optistudent.zip"
+        filename = f"{(student.get('username') or student.get('name') or student_id)}.learnstudent.zip"
         return StreamingResponse(io.BytesIO(zip_bytes), media_type="application/zip", headers={"Content-Disposition": f"attachment; filename=\"{filename}\""})
     except HTTPException:
         raise
