@@ -1,8 +1,16 @@
 import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { CalendarDots, Clock, Pencil, Trash, X, Plus } from '@phosphor-icons/react'
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { getTeacherSchedule, createScheduledClass, updateScheduledClass, deleteScheduledClass, getSubjects } from '../api/client'
 import Spinner from './Spinner'
+import { Badge } from './ui/badge'
+import { Button } from './ui/button'
+import { Card } from './ui/card'
+import { Dialog, DialogContent } from './ui/dialog'
+import { Input } from './ui/input'
+import { Label } from './ui/label'
+import { Textarea } from './ui/textarea'
+import { cn } from '../lib/utils'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -96,67 +104,78 @@ export default function TeacherCalendarModal({ onClose }) {
 
   const isPending = createMut.isPending || updateMut.isPending
 
-  const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }
-  const modalStyle = { background: 'var(--color-surface)', borderRadius: 16, width: '100%', maxWidth: 900, maxHeight: '90vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', border: '1px solid var(--color-border)', boxShadow: '0 16px 48px rgba(0,0,0,0.2)' }
-
   return (
-    <div style={overlayStyle} onMouseDown={e => e.target === e.currentTarget && onClose()}>
-      <div style={modalStyle} onMouseDown={e => e.stopPropagation()}>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent
+        className="flex max-h-[90vh] w-full max-w-[900px] flex-col overflow-hidden p-0"
+        onMouseDown={e => e.stopPropagation()}
+      >
         {/* Header */}
-        <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, background: 'var(--color-surface)' }}>
-          <CalendarDots size={20} weight="duotone" color="var(--accent)" />
-          <span style={{ fontWeight: 700, flex: 1, fontSize: '1rem' }}>Your Teaching Calendar</span>
+        <div className="flex shrink-0 items-center gap-2.5 border-b bg-card px-5 py-3.5">
+          <CalendarDays className="h-5 w-5 text-primary" />
+          <span className="flex-1 text-base font-bold">Your Teaching Calendar</span>
 
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div className="flex gap-1.5">
             {/* Month/Week toggle */}
-            <div style={{ display: 'flex', border: '1px solid var(--color-border)', borderRadius: 8, overflow: 'hidden' }}>
+            <div className="flex overflow-hidden rounded-lg border">
               {['month', 'week'].map(v => (
-                <button key={v} onClick={() => setView(v)} style={{ padding: '5px 12px', border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: '0.8rem', background: view === v ? 'var(--accent)' : 'transparent', color: view === v ? '#fff' : 'var(--color-text-muted)', textTransform: 'capitalize' }}>
+                <Button
+                  key={v}
+                  variant={view === v ? 'default' : 'ghost'}
+                  size="sm"
+                  onClick={() => setView(v)}
+                  className="rounded-none px-3 text-xs font-semibold capitalize"
+                >
                   {v}
-                </button>
+                </Button>
               ))}
             </div>
-            <button onClick={() => openCreate(null)} style={{ padding: '6px 12px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <Plus size={14} /> Add class
-            </button>
-            <button onClick={onClose} style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', padding: 6 }}>
-              <X size={18} />
-            </button>
+            <Button onClick={() => openCreate(null)} size="sm" className="gap-1.5 text-[0.85rem] font-semibold">
+              <Plus className="h-3.5 w-3.5" /> Add class
+            </Button>
           </div>
         </div>
 
-        <div style={{ flex: 1, overflow: 'hidden', display: 'flex' }}>
+        <div className="flex min-h-0 flex-1 overflow-hidden">
           {/* Calendar area */}
-          <div style={{ flex: 1, overflow: 'auto', padding: 16 }}>
+          <div className="min-w-0 flex-1 overflow-auto p-4">
             {/* Nav */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-              <button onClick={() => setCurrent(c => { const m = c.month===0?11:c.month-1; return { year: c.month===0?c.year-1:c.year, month: m } })} style={{ background: 'none', border: '1px solid var(--color-border)', borderRadius: 6, padding: '4px 10px', cursor: 'pointer', fontSize: '0.9rem', color: 'var(--color-text-muted)' }}>←</button>
-              <span style={{ fontWeight: 700, flex: 1, textAlign: 'center' }}>{MONTH_NAMES[current.month]} {current.year}</span>
-              <button onClick={() => setCurrent(c => { const m = c.month===11?0:c.month+1; return { year: c.month===11?c.year+1:c.year, month: m } })} style={{ background: 'none', border: '1px solid var(--color-border)', borderRadius: 6, padding: '4px 10px', cursor: 'pointer', fontSize: '0.9rem', color: 'var(--color-text-muted)' }}>→</button>
+            <div className="mb-3 flex items-center gap-2.5">
+              <Button variant="outline" size="icon" className="h-8 w-10" onClick={() => setCurrent(c => { const m = c.month===0?11:c.month-1; return { year: c.month===0?c.year-1:c.year, month: m } })}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="flex-1 text-center font-bold">{MONTH_NAMES[current.month]} {current.year}</span>
+              <Button variant="outline" size="icon" className="h-8 w-10" onClick={() => setCurrent(c => { const m = c.month===11?0:c.month+1; return { year: c.month===11?c.year+1:c.year, month: m } })}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
             </div>
 
-            {isLoading ? <div style={{ display: 'flex', justifyContent: 'center', padding: 32 }}><Spinner /></div> : view === 'month' ? (
+            {isLoading ? <div className="flex justify-center p-8"><Spinner /></div> : view === 'month' ? (
               <>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 1, marginBottom: 4 }}>
-                  {DAY_NAMES.map(d => <div key={d} style={{ textAlign: 'center', fontSize: '0.72rem', fontWeight: 600, color: 'var(--color-text-muted)', padding: '3px 0' }}>{d}</div>)}
+                <div className="mb-1 grid grid-cols-7 gap-px">
+                  {DAY_NAMES.map(d => <div key={d} className="px-0 py-[3px] text-center text-xs font-semibold text-muted-foreground">{d}</div>)}
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 1 }}>
+                <div className="grid grid-cols-7 gap-px">
                   {calDays.map((day, i) => {
-                    if (!day) return <div key={`e${i}`} style={{ minHeight: 72 }} />
+                    if (!day) return <div key={`e${i}`} className="min-h-[72px]" />
                     const isToday = day.toDateString() === today.toDateString()
                     const dayEvs = eventsForDay(events, day)
                     return (
-                      <div key={i} onClick={() => openCreate(day)} style={{ minHeight: 72, padding: '4px 4px 2px', borderRadius: 6, border: `1px solid ${isToday ? 'var(--accent)' : 'var(--color-border)'}`, background: isToday ? 'rgba(181,84,44,0.06)' : 'var(--color-surface)', cursor: 'pointer', transition: 'background 0.1s' }}
-                        onMouseEnter={e => { if (!isToday) e.currentTarget.style.background = 'var(--color-surface-2)' }}
-                        onMouseLeave={e => { if (!isToday) e.currentTarget.style.background = 'var(--color-surface)' }}
+                      <div
+                        key={i}
+                        onClick={() => openCreate(day)}
+                        className={cn(
+                          'min-h-[72px] cursor-pointer rounded-md border px-1 pb-0.5 pt-1 transition-colors hover:bg-muted',
+                          isToday ? 'border-primary bg-accent' : 'border-border bg-card'
+                        )}
                       >
-                        <div style={{ fontSize: '0.75rem', fontWeight: isToday ? 700 : 400, color: isToday ? 'var(--accent)' : 'var(--color-text-muted)', marginBottom: 2 }}>{day.getDate()}</div>
+                        <div className={cn('mb-0.5 text-xs', isToday ? 'font-bold text-primary' : 'text-muted-foreground')}>{day.getDate()}</div>
                         {dayEvs.slice(0, 2).map((ev, ei) => (
-                          <div key={ei} onClick={e => { e.stopPropagation(); setViewingEvent(ev) }} title={ev.title} style={{ background: 'var(--accent)', color: '#fff', fontSize: '0.65rem', fontWeight: 600, borderRadius: 3, padding: '1px 4px', marginBottom: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' }}>
+                          <div key={ei} onClick={e => { e.stopPropagation(); setViewingEvent(ev) }} title={ev.title} className="mb-px cursor-pointer truncate whitespace-nowrap rounded-[3px] bg-primary px-1 py-px text-[0.65rem] font-semibold text-primary-foreground">
                             {ev.title}
                           </div>
                         ))}
-                        {dayEvs.length > 2 && <div style={{ fontSize: '0.62rem', color: 'var(--color-text-muted)' }}>+{dayEvs.length - 2} others</div>}
+                        {dayEvs.length > 2 && <div className="text-[0.62rem] text-muted-foreground">+{dayEvs.length - 2} others</div>}
                       </div>
                     )
                   })}
@@ -164,25 +183,25 @@ export default function TeacherCalendarModal({ onClose }) {
               </>
             ) : (
               /* Week view */
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 4 }}>
+              <div className="grid grid-cols-7 gap-1">
                 {weekDays.map((day, i) => {
                   const isToday = day.toDateString() === today.toDateString()
                   const dayEvs = eventsForDay(events, day)
                   return (
-                    <div key={i} style={{ border: `1px solid ${isToday ? 'var(--accent)' : 'var(--color-border)'}`, borderRadius: 8, overflow: 'hidden', minHeight: 160 }}>
-                      <div onClick={() => openCreate(day)} style={{ padding: '6px 8px', background: isToday ? 'var(--accent)' : 'var(--color-surface-2)', cursor: 'pointer', textAlign: 'center' }}>
-                        <div style={{ fontSize: '0.7rem', color: isToday ? 'rgba(255,255,255,0.8)' : 'var(--color-text-muted)' }}>{DAY_NAMES[day.getDay()]}</div>
-                        <div style={{ fontSize: '1rem', fontWeight: 700, color: isToday ? '#fff' : 'var(--color-text)' }}>{day.getDate()}</div>
+                    <div key={i} className={cn('min-h-[160px] overflow-hidden rounded-lg border', isToday ? 'border-primary' : 'border-border')}>
+                      <div onClick={() => openCreate(day)} className={cn('cursor-pointer px-2 py-1.5 text-center', isToday ? 'bg-primary' : 'bg-muted')}>
+                        <div className={cn('text-[0.7rem]', isToday ? 'text-primary-foreground/80' : 'text-muted-foreground')}>{DAY_NAMES[day.getDay()]}</div>
+                        <div className={cn('text-base font-bold', isToday ? 'text-primary-foreground' : 'text-foreground')}>{day.getDate()}</div>
                       </div>
-                      <div style={{ padding: 4 }}>
+                      <div className="p-1">
                         {dayEvs.map((ev, ei) => (
-                          <div key={ei} onClick={() => setViewingEvent(ev)} style={{ background: 'var(--accent)', color: '#fff', fontSize: '0.7rem', fontWeight: 600, borderRadius: 4, padding: '4px 6px', marginBottom: 3, cursor: 'pointer' }}>
-                            <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ev.title}</div>
-                            <div style={{ opacity: 0.8, fontSize: '0.62rem' }}>{ev.start_datetime?.slice(11, 16)}</div>
+                          <div key={ei} onClick={() => setViewingEvent(ev)} className="mb-[3px] cursor-pointer rounded bg-primary px-1.5 py-1 text-[0.7rem] font-semibold text-primary-foreground">
+                            <div className="truncate whitespace-nowrap">{ev.title}</div>
+                            <div className="text-[0.62rem] opacity-80">{ev.start_datetime?.slice(11, 16)}</div>
                           </div>
                         ))}
                         {dayEvs.length === 0 && (
-                          <div onClick={() => openCreate(day)} style={{ fontSize: '0.7rem', color: 'var(--color-text-hint)', padding: '6px 4px', cursor: 'pointer', textAlign: 'center' }}>Tap to add</div>
+                          <div onClick={() => openCreate(day)} className="cursor-pointer p-1.5 text-center text-[0.7rem] text-muted-foreground">Tap to add</div>
                         )}
                       </div>
                     </div>
@@ -194,74 +213,67 @@ export default function TeacherCalendarModal({ onClose }) {
 
           {/* Side panel: form or event detail */}
           {(showForm || viewingEvent) && (
-            <div style={{ width: 280, borderLeft: '1px solid var(--color-border)', padding: 16, overflowY: 'auto', flexShrink: 0, background: 'var(--color-surface)' }}>
+            <div className="w-[280px] shrink-0 overflow-y-auto border-l bg-card p-4">
               {showForm ? (
                 <form onSubmit={submitForm}>
-                  <div style={{ fontWeight: 700, marginBottom: 14, fontSize: '0.95rem' }}>{editingId ? 'Adjust this class' : 'Plan a new class'}</div>
+                  <div className="mb-3.5 text-[0.95rem] font-bold">{editingId ? 'Adjust this class' : 'Plan a new class'}</div>
 
-                  <label style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: 3 }}>Class title *</label>
-                  <input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="For example: Maths, working with fractions" style={fieldStyle} required />
+                  <Label className="mb-1 block text-xs text-muted-foreground">Class title *</Label>
+                  <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="For example: Maths, working with fractions" required />
 
-                  <label style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: 3, marginTop: 10 }}>Subject area</label>
-                  <select value={form.subject} onChange={e => setForm(f => ({ ...f, subject: e.target.value }))} style={fieldStyle}>
+                  <Label className="mb-1 mt-2.5 block text-xs text-muted-foreground">Subject area</Label>
+                  <select value={form.subject} onChange={e => setForm(f => ({ ...f, subject: e.target.value }))} className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring">
                     <option value="">Pick one (optional)</option>
                     {subjects.map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
 
-                  <label style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: 3, marginTop: 10 }}>Notes for the class</label>
-                  <textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={2} placeholder="Anything learners should know beforehand (optional)" style={{ ...fieldStyle, resize: 'vertical' }} />
+                  <Label className="mb-1 mt-2.5 block text-xs text-muted-foreground">Notes for the class</Label>
+                  <Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={2} placeholder="Anything learners should know beforehand (optional)" className="resize-y" />
 
-                  <label style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: 3, marginTop: 10 }}>Begins *</label>
-                  <input type="datetime-local" value={form.start_datetime} onChange={e => setForm(f => ({ ...f, start_datetime: e.target.value }))} style={fieldStyle} required />
+                  <Label className="mb-1 mt-2.5 block text-xs text-muted-foreground">Begins *</Label>
+                  <Input type="datetime-local" value={form.start_datetime} onChange={e => setForm(f => ({ ...f, start_datetime: e.target.value }))} required />
 
-                  <label style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: 3, marginTop: 10 }}>Ends *</label>
-                  <input type="datetime-local" value={form.end_datetime} onChange={e => setForm(f => ({ ...f, end_datetime: e.target.value }))} style={fieldStyle} required />
+                  <Label className="mb-1 mt-2.5 block text-xs text-muted-foreground">Ends *</Label>
+                  <Input type="datetime-local" value={form.end_datetime} onChange={e => setForm(f => ({ ...f, end_datetime: e.target.value }))} required />
 
-                  {formError && <div style={{ color: '#FF9800', fontSize: '0.8rem', marginTop: 8 }}>{formError}</div>}
+                  {formError && <div className="mt-2 text-xs text-[hsl(var(--warning))]">{formError}</div>}
 
-                  <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-                    <button type="submit" disabled={isPending} style={{ flex: 1, padding: '9px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 600, cursor: isPending ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                  <div className="mt-3.5 flex gap-2">
+                    <Button type="submit" disabled={isPending} className="flex-1 gap-1.5">
                       {isPending ? <Spinner size={16} color="#fff" /> : editingId ? 'Keep these changes' : 'Add to calendar'}
-                    </button>
-                    <button type="button" onClick={resetForm} style={{ padding: '9px 14px', background: 'none', border: '1px solid var(--color-border)', borderRadius: 8, cursor: 'pointer', color: 'var(--color-text-muted)' }}>
-                      <X size={14} />
-                    </button>
+                    </Button>
+                    <Button type="button" variant="outline" size="icon" onClick={resetForm}>
+                      <X className="h-3.5 w-3.5" />
+                    </Button>
                   </div>
                 </form>
               ) : viewingEvent ? (
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
-                    <span style={{ fontWeight: 700, fontSize: '0.95rem', lineHeight: 1.3 }}>{viewingEvent.title}</span>
-                    <button onClick={() => setViewingEvent(null)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-muted)' }}>
-                      <X size={16} />
-                    </button>
+                  <div className="mb-2.5 flex items-start justify-between gap-2">
+                    <span className="text-[0.95rem] font-bold leading-snug">{viewingEvent.title}</span>
+                    <Button variant="ghost" size="icon" onClick={() => setViewingEvent(null)} className="h-7 w-7 shrink-0 text-muted-foreground">
+                      <X className="h-4 w-4" />
+                    </Button>
                   </div>
-                  {viewingEvent.subject && <div style={{ fontSize: '0.82rem', color: 'var(--accent)', marginBottom: 6, fontWeight: 600 }}>{viewingEvent.subject}</div>}
-                  {viewingEvent.description && <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: 10, lineHeight: 1.5 }}>{viewingEvent.description}</div>}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', color: 'var(--color-text-muted)', marginBottom: 4 }}>
-                    <Clock size={13} /> {viewingEvent.start_datetime?.slice(0, 16).replace('T', ' ')} → {viewingEvent.end_datetime?.slice(11, 16)}
+                  {viewingEvent.subject && <div className="mb-1.5 text-[0.82rem] font-semibold text-primary">{viewingEvent.subject}</div>}
+                  {viewingEvent.description && <div className="mb-2.5 text-[0.85rem] leading-relaxed text-muted-foreground">{viewingEvent.description}</div>}
+                  <div className="mb-1 flex items-center gap-1.5 text-[0.82rem] text-muted-foreground">
+                    <Clock className="h-[13px] w-[13px]" /> {viewingEvent.start_datetime?.slice(0, 16).replace('T', ' ')} → {viewingEvent.end_datetime?.slice(11, 16)}
                   </div>
-                  <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-                    <button onClick={() => openEdit(viewingEvent)} style={{ flex: 1, padding: '8px', background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, color: 'var(--color-text)' }}>
-                      <Pencil size={14} /> Make changes
-                    </button>
-                    <button onClick={() => { if (window.confirm('Remove this class from the calendar?')) deleteMut.mutate(viewingEvent.id) }} style={{ padding: '8px 12px', background: '#FFF3E0', border: '1px solid #FFB74D', borderRadius: 8, cursor: 'pointer', color: '#FF9800', display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.85rem', fontWeight: 600 }}>
-                      <Trash size={14} /> Remove
-                    </button>
+                  <div className="mt-3.5 flex gap-2">
+                    <Button onClick={() => openEdit(viewingEvent)} variant="outline" className="flex-1 gap-1.5 text-[0.85rem] font-semibold">
+                      <Pencil className="h-3.5 w-3.5" /> Make changes
+                    </Button>
+                    <Button onClick={() => { if (window.confirm('Remove this class from the calendar?')) deleteMut.mutate(viewingEvent.id) }} variant="outline" className="gap-1 border-orange-300 bg-orange-50 px-3 text-[0.85rem] font-semibold text-orange-600 hover:bg-orange-100 dark:border-orange-800 dark:bg-orange-950 dark:text-orange-400">
+                      <Trash2 className="h-3.5 w-3.5" /> Remove
+                    </Button>
                   </div>
                 </div>
               ) : null}
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
-}
-
-const fieldStyle = {
-  width: '100%', padding: '7px 10px', borderRadius: 8,
-  border: '1px solid var(--color-border)', background: 'var(--color-surface)',
-  color: 'var(--color-text)', fontSize: '0.88rem',
-  boxSizing: 'border-box', outline: 'none',
 }

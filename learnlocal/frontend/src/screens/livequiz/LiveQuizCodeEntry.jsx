@@ -6,8 +6,13 @@
  */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, GameController, HourglassHigh, WarningCircle } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowRight, Gamepad2, Hourglass, CircleAlert } from 'lucide-react'
 import { findGameByCode } from '../../api/client'
+import { Alert, AlertDescription } from '../../components/ui/alert'
+import { Button } from '../../components/ui/button'
+import { Card, CardContent } from '../../components/ui/card'
+import { Input } from '../../components/ui/input'
+import { cn } from '../../lib/utils'
 
 export default function LiveQuizCodeEntry() {
   const navigate = useNavigate()
@@ -45,72 +50,35 @@ export default function LiveQuizCodeEntry() {
   const formatted = `${code.slice(0, 3)}${code.length > 3 ? ' ' + code.slice(3) : ''}`
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      backgroundSize: 'auto, auto, var(--dot-gap) var(--dot-gap)',
-      backgroundColor: 'var(--bg)',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 24,
-      fontFamily: "'Inter', 'Segoe UI', sans-serif",
-      position: 'relative',
-    }}>
-      <button
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-background p-6 font-[Inter,'Segoe_UI',sans-serif]">
+      <Button
+        variant="outline"
+        size="sm"
         onClick={() => navigate('/')}
-        style={{
-          position: 'absolute', top: 20, left: 20,
-          display: 'flex', alignItems: 'center', gap: 6,
-          background: 'var(--surface)', border: '1px solid var(--border)',
-          borderRadius: 10, padding: '8px 14px',
-          color: 'var(--text-muted)', cursor: 'pointer',
-          fontSize: '0.85rem', fontWeight: 600,
-        }}
+        className="absolute left-5 top-5 gap-1.5 rounded-[10px] px-3.5 py-2 text-[0.85rem] font-semibold text-muted-foreground"
       >
-        <ArrowLeft size={15} weight="bold" />
+        <ArrowLeft className="h-[15px] w-[15px]" />
         Back
-      </button>
+      </Button>
 
-      <div style={{ width: '100%', maxWidth: 420, textAlign: 'center' }}>
-        <div style={{ marginBottom: 32 }}>
-          <div style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: 80,
-            height: 80,
-            borderRadius: 24,
-            background: 'var(--accent)',
-            marginBottom: 22,
-            boxShadow: 'var(--shadow)',
-          }}>
-            <GameController size={42} weight="fill" color="#fff" />
+      <div className="w-full max-w-[420px] text-center">
+        <div className="mb-8">
+          <div className="mb-[22px] inline-flex h-20 w-20 items-center justify-center rounded-3xl bg-primary shadow-lg">
+            <Gamepad2 className="h-[42px] w-[42px] text-white" />
           </div>
 
-          <h1 style={{
-            color: 'var(--text)',
-            fontSize: '2.2rem',
-            fontWeight: 900,
-            margin: '0 0 10px',
-            letterSpacing: '-0.03em',
-          }}>
+          <h1 className="mb-2.5 text-[2.2rem] font-black tracking-[-0.03em] text-foreground">
             Jump Into a Quiz
           </h1>
-          <p style={{
-            color: 'var(--text-muted)',
-            margin: '0 0 36px',
-            fontSize: '1rem',
-            lineHeight: 1.5,
-          }}>
-            Your teacher has a <strong style={{ color: 'var(--text)' }}>6-number code</strong> for you.<br />
+          <p className="mb-9 text-base leading-relaxed text-muted-foreground">
+            Your teacher has a <strong className="text-foreground">6-number code</strong> for you.<br />
             Type it in below to get started
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 20 }}>
-          <div style={{ position: 'relative' }}>
-            <input
+        <form onSubmit={handleSubmit} className="grid gap-5">
+          <div className="relative">
+            <Input
               id="pin-input"
               type="text"
               inputMode="numeric"
@@ -120,106 +88,40 @@ export default function LiveQuizCodeEntry() {
               value={formatted.trim()}
               onChange={handleInput}
               placeholder="000 000"
-              style={{
-                width: '100%',
-                height: 90,
-                borderRadius: 20,
-                border: error
-                  ? '2px solid var(--accent)'
-                  : code.length === 6
-                  ? '2px solid var(--success)'
-                  : '2px solid var(--border)',
-                background: 'var(--surface)',
-                color: 'var(--text)',
-                fontSize: '3rem',
-                fontWeight: 900,
-                textAlign: 'center',
-                letterSpacing: '0.25em',
-                outline: 'none',
-                boxSizing: 'border-box',
-                transition: 'border 0.2s',
-                caretColor: 'var(--accent)',
-              }}
+              className={cn(
+                'h-[90px] rounded-[20px] border-2 bg-card text-center text-[3rem] font-black tracking-[0.25em] outline-none transition-colors placeholder:text-muted-foreground/60',
+                error ? 'border-primary' : code.length === 6 ? 'border-[hsl(var(--success))]' : 'border-border'
+              )}
             />
-            <div style={{
-              position: 'absolute',
-              bottom: 12,
-              left: 0,
-              right: 0,
-              display: 'flex',
-              justifyContent: 'center',
-              gap: 6,
-            }}>
+            <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
               {Array.from({ length: 6 }).map((_, i) => (
                 <div
                   key={i}
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: '50%',
-                    background: i < code.length ? 'var(--success)' : 'var(--border)',
-                    transition: 'background 0.15s',
-                  }}
+                  className={cn('h-1.5 w-1.5 rounded-full transition-colors', i < code.length ? 'bg-[hsl(var(--success))]' : 'bg-border')}
                 />
               ))}
             </div>
           </div>
 
           {error && (
-            <div style={{
-              background: 'var(--accent-soft)',
-              border: '1px solid var(--border)',
-              borderRadius: 12,
-              padding: '12px 16px',
-              color: 'var(--accent)',
-              fontWeight: 600,
-              fontSize: '0.9rem',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-            }}>
-              <WarningCircle size={16} weight="fill" />
-              <span>{error}</span>
-            </div>
+            <Alert className="inline-flex items-center gap-2 border bg-accent px-4 py-3 text-left text-[0.9rem] font-semibold text-primary">
+              <CircleAlert className="h-4 w-4 shrink-0" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           )}
 
-          <button
+          <Button
             type="submit"
             id="enter-code-btn"
             disabled={loading || code.length < 6}
-            style={{
-              height: 58,
-              borderRadius: 16,
-              border: 'none',
-              background: code.length === 6 && !loading
-                ? 'var(--accent)'
-                : 'var(--surface)',
-              color: code.length === 6 ? '#fff' : 'var(--text-muted)',
-              fontWeight: 800,
-              fontSize: '1.1rem',
-              cursor: loading || code.length < 6 ? 'default' : 'pointer',
-              transition: 'all 0.25s',
-              boxShadow: code.length === 6 && !loading
-                ? 'var(--shadow)'
-                : 'none',
-              letterSpacing: '0.02em',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-            }}
+            className="h-[58px] gap-2 rounded-2xl text-[1.1rem] font-extrabold tracking-[0.02em]"
           >
-            {loading ? <><HourglassHigh size={18} weight="bold" /><span>Looking for your game…</span></> : <><ArrowRight size={18} weight="bold" /><span>Join the Fun</span></>}
-          </button>
+            {loading ? <><Hourglass className="h-[18px] w-[18px]" /><span>Looking for your game…</span></> : <><ArrowRight className="h-[18px] w-[18px]" /><span>Join the Fun</span></>}
+          </Button>
         </form>
 
-        <p style={{
-          marginTop: 28,
-          color: 'var(--text-muted)',
-          fontSize: '0.82rem',
-          lineHeight: 1.6,
-        }}>
-          You will see the code on your teacher's screen.<br />
+        <p className="mt-7 text-[0.82rem] leading-relaxed text-muted-foreground">
+          You will see the code on your teacher&apos;s screen.<br />
           Just type it in - no extra steps.
         </p>
       </div>

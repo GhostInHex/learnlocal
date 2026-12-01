@@ -6,9 +6,13 @@
  */
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, GameController, HourglassHigh, RocketLaunch, WarningCircle } from '@phosphor-icons/react'
+import { ArrowLeft, Gamepad2, Hourglass, Rocket, CircleAlert } from 'lucide-react'
 import { joinLiveGame } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
+import { Alert, AlertDescription } from '../../components/ui/alert'
+import { Button } from '../../components/ui/button'
+import { Card, CardContent } from '../../components/ui/card'
+import { Input } from '../../components/ui/input'
 
 const COLORS = ['#b5542c', '#c08a1e', '#5d8148', '#a85b47']
 
@@ -24,45 +28,19 @@ export default function LiveQuizJoin() {
   // If not logged in, redirect to student login
   if (!studentId) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        backgroundSize: 'auto, auto, var(--dot-gap) var(--dot-gap)',
-        backgroundColor: 'var(--bg)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '24px',
-        fontFamily: "'Inter', 'Segoe UI', sans-serif",
-      }}>
-        <div style={{
-          width: '100%',
-          maxWidth: 440,
-          textAlign: 'center',
-          background: 'var(--surface)',
-          borderRadius: 24,
-          padding: '32px 28px',
-          boxShadow: 'var(--shadow)',
-        }}>
-          <h2 style={{ margin: '0 0 16px', fontSize: '1.5rem', fontWeight: 700 }}>Please Sign In First</h2>
-          <p style={{ margin: '0 0 24px', color: 'var(--text-muted)' }}>
+      <div className="flex min-h-screen items-center justify-center bg-background p-6 font-[Inter,'Segoe_UI',sans-serif]">
+        <Card className="w-full max-w-[440px] rounded-3xl p-8 text-center shadow-lg">
+          <h2 className="mb-4 text-2xl font-bold">Please Sign In First</h2>
+          <p className="mb-6 text-muted-foreground">
             Sign in with your student account, then you can join this quiz right away.
           </p>
-          <button
+          <Button
             onClick={() => navigate(`/join?redirect=/live-quiz/join/${gameId}`)}
-            style={{
-              padding: '12px 24px',
-              background: 'var(--color-primary)',
-              color: '#fff',
-              border: 'none',
-              borderRadius: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-              fontSize: '1rem',
-            }}
+            className="px-6 py-3 text-base font-semibold"
           >
             Go to Sign In
-          </button>
-        </div>
+          </Button>
+        </Card>
       </div>
     )
   }
@@ -86,162 +64,79 @@ export default function LiveQuizJoin() {
   }
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      backgroundSize: 'auto, auto, var(--dot-gap) var(--dot-gap)',
-      backgroundColor: 'var(--bg)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '24px',
-      fontFamily: "'Inter', 'Segoe UI', sans-serif",
-      position: 'relative',
-    }}>
+    <div className="relative flex min-h-screen items-center justify-center bg-background p-6 font-[Inter,'Segoe_UI',sans-serif]">
       {/* Back button */}
-      <button
+      <Button
+        variant="outline"
+        size="sm"
         onClick={() => navigate('/join')}
-        style={{
-          position: 'absolute', top: 20, left: 20,
-          display: 'flex', alignItems: 'center', gap: 6,
-          background: 'var(--surface)', border: '1px solid var(--border)',
-          borderRadius: 10, padding: '8px 14px',
-          color: 'var(--text-muted)', cursor: 'pointer',
-          fontSize: '0.85rem', fontWeight: 600,
-        }}
+        className="absolute left-5 top-5 gap-1.5 rounded-[10px] px-3.5 py-2 text-[0.85rem] font-semibold text-muted-foreground"
       >
-        <ArrowLeft size={15} weight="bold" />
+        <ArrowLeft className="h-[15px] w-[15px]" />
         Back
-      </button>
+      </Button>
 
-      <div style={{
-        width: '100%',
-        maxWidth: 440,
-        textAlign: 'center',
-      }}>
+      <div className="w-full max-w-[440px] text-center">
         {/* Logo / Title */}
-        <div style={{ marginBottom: 32 }}>
-          <div style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: 72,
-            height: 72,
-            borderRadius: 20,
-            background: 'var(--accent)',
-            marginBottom: 18,
-            boxShadow: 'var(--shadow)',
-          }}>
-            <GameController size={36} weight="fill" color="#fff" />
+        <div className="mb-8">
+          <div className="mb-[18px] inline-flex h-[72px] w-[72px] items-center justify-center rounded-[20px] bg-primary shadow-lg">
+            <Gamepad2 className="h-9 w-9 text-white" />
           </div>
-          <h1 style={{
-            margin: '0 0 8px',
-            fontSize: '2rem',
-            fontWeight: 800,
-            color: 'var(--text)',
-            letterSpacing: '-0.03em',
-          }}>
-            Let's Play Together
+          <h1 className="mb-2 text-[2rem] font-extrabold tracking-[-0.03em] text-foreground">
+            Let&apos;s Play Together
           </h1>
-          <p style={{
-            margin: 0,
-            color: 'var(--text-muted)',
-            fontSize: '0.95rem',
-          }}>
+          <p className="m-0 text-[0.95rem] text-muted-foreground">
             Pick a fun name - that is how friends will see you
           </p>
         </div>
 
-        <form
-          onSubmit={handleJoin}
-          style={{
-            background: 'var(--surface)',
-            border: '1px solid var(--border)',
-            borderRadius: 24,
-            padding: '32px 28px',
-            display: 'grid',
-            gap: 18,
-            boxShadow: 'var(--shadow)',
-          }}
-        >
-          <div style={{ display: 'grid', gap: 8, textAlign: 'left' }}>
-            <label style={{ color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.88rem' }}>
-              What should we call you?
-            </label>
-            <input
-              autoFocus
-              id="nickname-input"
-              type="text"
-              maxLength={32}
-              placeholder="e.g. BrightStar42"
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-                style={{
-                height: 52,
-                borderRadius: 14,
-                border: error ? '2px solid var(--accent)' : '1px solid rgba(181,84,44,0.25)',
-                background: 'var(--surface-soft)',
-                color: 'var(--text)',
-                fontSize: '1.1rem',
-                padding: '0 18px',
-                outline: 'none',
-                transition: 'border 0.2s',
-              }}
-            />
-            {error && (
-              <div style={{ color: 'var(--accent)', fontSize: '0.84rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                <WarningCircle size={16} weight="fill" />
-                <span>{error}</span>
+        <Card className="rounded-3xl shadow-lg">
+          <CardContent className="grid gap-[18px] p-8 px-7">
+            <form onSubmit={handleJoin} className="grid gap-[18px] text-left">
+              <div className="grid gap-2">
+                <label className="text-[0.88rem] font-semibold text-muted-foreground">
+                  What should we call you?
+                </label>
+                <Input
+                  autoFocus
+                  id="nickname-input"
+                  type="text"
+                  maxLength={32}
+                  placeholder="e.g. BrightStar42"
+                  value={nickname}
+                  onChange={(e) => setNickname(e.target.value)}
+                  className="h-[52px] rounded-[14px] border bg-muted px-[18px] text-[1.1rem]"
+                />
+                {error && (
+                  <Alert className="border-0 bg-transparent p-0">
+                    <AlertDescription className="inline-flex items-center gap-2 text-[0.84rem] font-semibold text-primary">
+                      <CircleAlert className="h-4 w-4" />
+                      <span>{error}</span>
+                    </AlertDescription>
+                  </Alert>
+                )}
               </div>
-            )}
-          </div>
 
-          {/* Color dots decoration */}
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
-            {COLORS.map((c, i) => (
-              <div key={i} style={{
-                width: 14,
-                height: 14,
-                borderRadius: '50%',
-                background: c,
-                opacity: 0.95,
-                boxShadow: `0 0 0 4px ${c}22`,
-              }} />
-            ))}
-          </div>
+              {/* Color dots decoration */}
+              <div className="flex justify-center gap-2">
+                {COLORS.map((c, i) => (
+                  <div key={i} className="h-3.5 w-3.5 rounded-full opacity-95" style={{ background: c, boxShadow: `0 0 0 4px ${c}22` }} />
+                ))}
+              </div>
 
-          <button
-            type="submit"
-            id="join-game-btn"
-            disabled={loading || !nickname.trim()}
-            style={{
-              height: 52,
-              borderRadius: 14,
-              border: 'none',
-              background: loading
-                ? 'var(--surface-soft)'
-                : 'var(--accent)',
-              color: loading ? 'var(--text-muted)' : '#fff',
-              fontWeight: 800,
-              fontSize: '1.05rem',
-              cursor: loading || !nickname.trim() ? 'default' : 'pointer',
-              opacity: !nickname.trim() ? 0.55 : 1,
-              transition: 'all 0.2s',
-              boxShadow: loading ? 'none' : 'var(--shadow)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-            }}
-          >
-            {loading ? <><HourglassHigh size={18} weight="bold" /><span>Joining you in…</span></> : <><RocketLaunch size={18} weight="bold" /><span>I'm Ready - Join</span></>}
-          </button>
-        </form>
+              <Button
+                type="submit"
+                id="join-game-btn"
+                disabled={loading || !nickname.trim()}
+                className="h-[52px] gap-2 rounded-[14px] text-[1.05rem] font-extrabold"
+              >
+                {loading ? <><Hourglass className="h-[18px] w-[18px]" /><span>Joining you in…</span></> : <><Rocket className="h-[18px] w-[18px]" /><span>I&apos;m Ready - Join</span></>}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
 
-        <p style={{
-          marginTop: 20,
-          color: 'var(--text-muted)',
-          fontSize: '0.8rem',
-        }}>
+        <p className="mt-5 text-[0.8rem] text-muted-foreground">
           Brought to you by LearnLocal
         </p>
       </div>

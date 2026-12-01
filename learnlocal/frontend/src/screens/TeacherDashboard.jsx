@@ -320,79 +320,77 @@ function ConnectStudentsView({ isMobile = false }) {
   }
 
   return (
-    <main style={{ padding: isMobile ? '16px' : '24px 22px', background: 'transparent', color: 'var(--color-text)', minHeight: '100vh', overflowY: 'auto', display: 'grid', placeItems: isMobile ? 'start stretch' : 'center', boxSizing: 'border-box' }}>
-      <section style={{ width: '100%', maxWidth: 1080, margin: '0 auto', display: 'grid', gap: 24, justifyItems: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, textAlign: 'center', flexWrap: 'wrap' }}>
-          <span style={{ width: 42, height: 42, borderRadius: 10, background: 'var(--accent-soft)', color: 'var(--color-primary)', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-            <WifiHigh size={23} weight="duotone" />
+    <main className="box-border grid min-h-screen place-items-stretch gap-0 overflow-y-auto bg-transparent p-4 text-foreground md:place-items-center md:px-6 md:py-6">
+      <section className="mx-auto grid w-full max-w-[1080px] justify-items-center gap-6">
+        <div className="flex flex-wrap items-center justify-center gap-3 text-center">
+          <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-[10px] bg-accent text-accent-foreground">
+            <Wifi className="h-[23px] w-[23px]" />
           </span>
-          <h1 style={{ margin: 0, fontSize: '1.35rem', color: 'var(--color-text)' }}>Get Students Connected to LearnLocal</h1>
+          <h1 className="m-0 text-[1.35rem] text-foreground">Get Students Connected to LearnLocal</h1>
         </div>
 
         {error && (
-          <div style={{ width: '100%', border: '1px solid var(--color-danger)', color: 'var(--color-danger)', borderRadius: 10, padding: 12, background: 'var(--color-surface)' }}>
-            {error}
-          </div>
+          <Alert variant="destructive" className="w-full">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
 
-        <div style={{ width: '100%', display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(300px, 360px) minmax(360px, 1fr)', gap: isMobile ? 16 : 28, alignItems: 'center', justifyContent: 'center' }}>
+        <div className="grid w-full items-center justify-center gap-4 md:grid-cols-[minmax(300px,360px)_minmax(360px,1fr)] md:gap-7">
 
-          <div style={{ display: 'grid', gap: 14, justifyItems: 'center', alignContent: 'center', minWidth: 0 }}>
-            <div style={{ border: '6px solid var(--accent)', borderRadius: 12, padding: 0, background: '#fff', width: qrSize, height: qrSize, display: 'grid', placeItems: 'center', boxSizing: 'border-box', overflow: 'hidden' }}>
-              {loading ? <Spinner /> : <img src={qrSrc || getNetworkQrUrl(qrVersion)} alt="LearnLocal connection QR code" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain' }} />}
+          <div className="grid min-w-0 content-center items-center justify-items-center gap-3.5">
+            <div className="grid place-items-center overflow-hidden rounded-xl border-[6px] border-primary bg-white" style={{ width: qrSize, height: qrSize, boxSizing: 'border-box' }}>
+              {loading ? <Spinner /> : <img src={qrSrc || getNetworkQrUrl(qrVersion)} alt="LearnLocal connection QR code" className="block h-full w-full object-contain" />}
             </div>
-            <div style={{ fontSize: '0.86rem', color: 'var(--color-text-muted)' }}>Point a phone or tablet camera at this code to join</div>
+            <div className="text-[0.86rem] text-muted-foreground">Point a phone or tablet camera at this code to join</div>
 
-            <div style={{ width: '100%', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface)', padding: 14, display: 'grid', gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, color: portalActive ? 'var(--color-success)' : 'var(--color-warning)', fontWeight: 700, lineHeight: 1.35 }}>
-                {portalActive ? <CheckCircle size={20} weight="fill" style={{ flexShrink: 0, marginTop: 1 }} /> : <WarningCircle size={20} weight="fill" style={{ flexShrink: 0, marginTop: 1 }} />}
+            <Card className="w-full p-3.5">
+              <div className="flex items-start gap-2.5 text-[0.9rem] font-bold leading-snug" style={{ color: portalActive ? 'hsl(var(--success))' : 'hsl(var(--warning))' }}>
+                {portalActive ? <CircleCheck className="mt-0.5 h-5 w-5 shrink-0" /> : <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />}
                 <span>
                   {portalActive
                     ? 'Auto-connect is on - LearnLocal opens by itself when students join the WiFi'
                     : 'Auto-connect needs admin rights - restart LearnLocal as administrator to switch it on'}
                 </span>
               </div>
-              <div style={{ paddingLeft: 30, color: 'var(--color-text-muted)', fontSize: '0.9rem', lineHeight: 1.4 }}>
+              <div className="pl-[30px] text-[0.9rem] leading-relaxed text-muted-foreground">
                 {connectedCount} {studentLabel} connected to the LearnLocal network
               </div>
-            </div>
+            </Card>
 
-            <button type="button" onClick={() => load({ refresh: true })} disabled={refreshing} style={{ ...ctaBtnStyle, minHeight: 44, justifyContent: 'center', minWidth: 180, opacity: refreshing ? 0.72 : 1 }}>
-              {refreshing ? <Spinner size={14} color="#fff" /> : <ArrowClockwise size={15} />}
+            <Button type="button" onClick={() => load({ refresh: true })} disabled={refreshing} className="min-h-11 min-w-[180px] justify-center gap-1.5">
+              {refreshing ? <Spinner size={14} color="#fff" /> : <RefreshCw className="h-[15px] w-[15px]" />}
               {refreshing ? 'Checking...' : 'Check connection again'}
-            </button>
+            </Button>
           </div>
 
-          <div style={{ width: '100%', display: 'grid', gap: 14, alignContent: 'center', minWidth: 0 }}>
-            <div style={{ width: '100%', display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 12, color: 'var(--color-text-muted)', fontSize: '0.82rem', fontWeight: 700 }}>
-              <span style={{ height: 1, background: 'var(--color-border)' }} />
+          <div className="grid w-full min-w-0 content-center gap-3.5">
+            <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-3 text-[0.82rem] font-bold text-muted-foreground">
+              <Separator className="h-px" />
               <span>or type the address yourself</span>
-              <span style={{ height: 1, background: 'var(--color-border)' }} />
+              <Separator className="h-px" />
             </div>
 
-            <div style={{ width: '100%', display: 'grid', gap: 10 }}>
+            <div className="grid w-full gap-2.5">
               {connectionUrls.map((value) => (
-                <div key={value} style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0, 1fr) auto', alignItems: 'center', gap: 8, width: '100%' }}>
-                  <code style={{ fontSize: isMobile ? '1rem' : '1.22rem', fontWeight: 800, color: 'var(--color-text)', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 10, padding: '10px 12px', wordBreak: 'break-all' }}>
-                    {value}
-                  </code>
-                  <button type="button" onClick={() => copyUrl(value)} style={{ ...refreshBtnStyle, minHeight: 42, justifyContent: 'center' }}>
-                    <Copy size={15} />
+                <div key={value} className="grid w-full items-center gap-2 md:grid-cols-[minmax(0,1fr)_auto]">
+                  <code className="break-all rounded-[10px] border bg-card px-3 py-2.5 text-base font-extrabold text-foreground md:text-[1.22rem]">{value}</code>
+                  <Button type="button" variant="outline" size="sm" onClick={() => copyUrl(value)} className="min-h-[42px] justify-center gap-1.5">
+                    <CopyIcon className="h-[15px] w-[15px]" />
                     {copied === value ? 'Copied' : 'Copy'}
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
 
-            <div style={{ color: 'var(--color-text-muted)', fontSize: '0.84rem', lineHeight: 1.5 }}>
+            <div className="text-[0.84rem] leading-relaxed text-muted-foreground">
               Start with the numeric address - it keeps students signed in reliably. The learnlocal.local address is a handy alternative, though it may not load on some iPhone, iPad, or hotspot networks.
             </div>
 
-            <ol style={{ margin: 0, paddingLeft: 22, lineHeight: 1.65, color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>
-              <li>Join the same WiFi network as your teacher (or the "LearnLocal" hotspot) on your device</li>
+            <ol className="m-0 pl-[22px] text-[0.9rem] leading-[1.65] text-muted-foreground">
+              <li>Join the same WiFi network as your teacher (or the &quot;LearnLocal&quot; hotspot) on your device</li>
               <li>Scan the QR code above, or enter the address in your browser</li>
               <li>Sign in with your account, or create one if you are new</li>
-              <li>Tap "Add to Home Screen" to save the LearnLocal app</li>
+              <li>Tap &quot;Add to Home Screen&quot; to save the LearnLocal app</li>
             </ol>
           </div>
         </div>
@@ -432,37 +430,39 @@ function ChangePasswordModal({ onClose }) {
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(0,0,0,0.45)', display: 'grid', placeItems: 'center', padding: 18 }}>
-      <form onSubmit={submit} style={{ width: '100%', maxWidth: 390, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 12, padding: 18, display: 'grid', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Key size={20} weight="duotone" />
-          <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Update Your Password</h2>
-          <button type="button" onClick={onClose} style={{ marginLeft: 'auto', border: 'none', background: 'transparent', color: 'var(--color-text-muted)', cursor: 'pointer' }}>
-            <X size={18} />
-          </button>
-        </div>
-        {[
-          ['current_password', 'Your current password'],
-          ['new_password', 'Choose a new password'],
-          ['confirm_password', 'Type the new password again'],
-        ].map(([key, label]) => (
-          <label key={key} style={{ display: 'grid', gap: 5, fontSize: '0.84rem', color: 'var(--color-text-muted)' }}>
-            {label}
-            <input
-              {...ignoredSecretProps}
-              name={`learnlocal_${key}`}
-              value={form[key]}
-              onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-              style={{ minHeight: 42, border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '9px 11px', background: 'var(--color-surface-2)', color: 'var(--color-text)', WebkitTextSecurity: 'disc' }}
-            />
-          </label>
-        ))}
-        {error && <div style={{ color: 'var(--color-danger)', fontSize: '0.84rem' }}>{error}</div>}
-        <button type="submit" disabled={saving} style={{ ...ctaBtnStyle, justifyContent: 'center', minHeight: 42 }}>
-          {saving ? 'Saving...' : 'Save New Password'}
-        </button>
-      </form>
-    </div>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent className="w-full max-w-[390px] p-[18px]">
+        <form onSubmit={submit} className="grid gap-3">
+          <DialogHeader>
+            <div className="flex items-center gap-2">
+              <KeyRound className="h-5 w-5" />
+              <DialogTitle className="text-[1.05rem]">Update Your Password</DialogTitle>
+            </div>
+          </DialogHeader>
+          {[
+            ['current_password', 'Your current password'],
+            ['new_password', 'Choose a new password'],
+            ['confirm_password', 'Type the new password again'],
+          ].map(([key, label]) => (
+            <Label key={key} className="grid gap-1.5 text-[0.84rem] text-muted-foreground">
+              {label}
+              <Input
+                {...ignoredSecretProps}
+                name={`learnlocal_${key}`}
+                value={form[key]}
+                onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+                className="min-h-[42px] bg-muted"
+                style={{ WebkitTextSecurity: 'disc' }}
+              />
+            </Label>
+          ))}
+          {error && <div className="text-[0.84rem] text-destructive">{error}</div>}
+          <Button type="submit" disabled={saving} className="min-h-[42px] justify-center">
+            {saving ? 'Saving...' : 'Save New Password'}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -500,51 +500,54 @@ function ResetSecretModal({ kind, targetName, saving, error, onClose, onSubmit }
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 10001, background: 'rgba(0,0,0,0.52)', display: 'grid', placeItems: 'center', padding: 16 }}>
-      <form onSubmit={submit} style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px rgba(0,0,0,0.28)', display: 'grid', gap: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ background: 'rgba(181,84,44,0.12)', color: 'var(--color-primary)', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
-            <Key size={20} weight="duotone" />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <h3 style={{ margin: 0, fontSize: '1.1rem' }}>{isPin ? 'Choose a New Student PIN' : 'Choose a New Teacher Password'}</h3>
-            <div style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{targetName}</div>
-          </div>
-          <button type="button" onClick={onClose} disabled={saving} style={{ marginLeft: 'auto', border: 'none', background: 'transparent', color: 'var(--color-text-muted)', cursor: saving ? 'default' : 'pointer', display: 'inline-flex' }}>
-            <X size={18} />
-          </button>
-        </div>
-        <label style={{ display: 'grid', gap: 6, color: 'var(--color-text-muted)', fontSize: '0.84rem', fontWeight: 700 }}>
-          {isPin ? 'New PIN (4 numbers)' : 'New password'}
-          <input
-            {...ignoredSecretProps}
-            value={form.value}
-            onChange={(e) => updateValue('value', e.target.value)}
-            inputMode={isPin ? 'numeric' : undefined}
-            maxLength={isPin ? 4 : undefined}
-            style={{ minHeight: 44, border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '9px 11px', background: 'var(--color-surface-2)', color: 'var(--color-text)', width: '100%', boxSizing: 'border-box', textAlign: isPin ? 'center' : 'left', letterSpacing: isPin ? 4 : 0, WebkitTextSecurity: 'disc' }}
-          />
-        </label>
-        <label style={{ display: 'grid', gap: 6, color: 'var(--color-text-muted)', fontSize: '0.84rem', fontWeight: 700 }}>
-          {isPin ? 'Type the PIN again' : 'Type the password again'}
-          <input
-            {...ignoredSecretProps}
-            value={form.confirm}
-            onChange={(e) => updateValue('confirm', e.target.value)}
-            inputMode={isPin ? 'numeric' : undefined}
-            maxLength={isPin ? 4 : undefined}
-            style={{ minHeight: 44, border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '9px 11px', background: 'var(--color-surface-2)', color: 'var(--color-text)', width: '100%', boxSizing: 'border-box', textAlign: isPin ? 'center' : 'left', letterSpacing: isPin ? 4 : 0, WebkitTextSecurity: 'disc' }}
-          />
-        </label>
-        {(localError || error) && <div style={{ color: 'var(--color-danger)', fontSize: '0.86rem' }}>{localError || error}</div>}
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button type="button" onClick={onClose} disabled={saving} style={{ ...refreshBtnStyle, flex: '1 1 150px', minHeight: 44, justifyContent: 'center' }}>Cancel</button>
-          <button type="submit" disabled={saving} style={{ ...ctaBtnStyle, flex: '1 1 150px', minHeight: 44, justifyContent: 'center', opacity: saving ? 0.72 : 1 }}>
-            {saving ? 'Saving...' : isPin ? 'Save New PIN' : 'Save New Password'}
-          </button>
-        </div>
-      </form>
-    </div>
+    <Dialog open onOpenChange={(open) => { if (!open && !saving) onClose() }}>
+      <DialogContent className="w-full max-w-[420px] p-6">
+        <form onSubmit={submit} className="grid gap-4">
+          <DialogHeader>
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex rounded-xl bg-accent p-2.5 text-accent-foreground">
+                <KeyRound className="h-5 w-5" />
+              </span>
+              <div>
+                <DialogTitle className="text-[1.1rem]">{isPin ? 'Choose a New Student PIN' : 'Choose a New Teacher Password'}</DialogTitle>
+                <DialogDescription className="truncate text-[0.85rem]">{targetName}</DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+          <Label className="grid gap-1.5 text-[0.84rem] font-bold text-muted-foreground">
+            {isPin ? 'New PIN (4 numbers)' : 'New password'}
+            <Input
+              {...ignoredSecretProps}
+              value={form.value}
+              onChange={(e) => updateValue('value', e.target.value)}
+              inputMode={isPin ? 'numeric' : undefined}
+              maxLength={isPin ? 4 : undefined}
+              className={cn('min-h-11 w-full bg-muted', isPin && 'text-center tracking-[4px]')}
+              style={{ WebkitTextSecurity: 'disc' }}
+            />
+          </Label>
+          <Label className="grid gap-1.5 text-[0.84rem] font-bold text-muted-foreground">
+            {isPin ? 'Type the PIN again' : 'Type the password again'}
+            <Input
+              {...ignoredSecretProps}
+              value={form.confirm}
+              onChange={(e) => updateValue('confirm', e.target.value)}
+              inputMode={isPin ? 'numeric' : undefined}
+              maxLength={isPin ? 4 : undefined}
+              className={cn('min-h-11 w-full bg-muted', isPin && 'text-center tracking-[4px]')}
+              style={{ WebkitTextSecurity: 'disc' }}
+            />
+          </Label>
+          {(localError || error) && <div className="text-[0.86rem] text-destructive">{localError || error}</div>}
+          <DialogFooter className="gap-2.5 sm:gap-2.5">
+            <Button type="button" variant="outline" onClick={onClose} disabled={saving} className="min-h-11 flex-[1_1_150px]">Cancel</Button>
+            <Button type="submit" disabled={saving} className="min-h-11 flex-[1_1_150px] justify-center">
+              {saving ? 'Saving...' : isPin ? 'Save New PIN' : 'Save New Password'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -772,33 +775,14 @@ function AdminManagement({ currentTeacher, allLanguages = [], isMobile = false }
     ].some((value) => String(value || '').toLowerCase().includes(q)))
   }, [students, studentSearch])
 
-  const inputBase = {
-    minHeight: 42,
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius-md)',
-    padding: '9px 11px',
-    background: 'var(--color-surface-2)',
-    color: 'var(--color-text)',
-    width: '100%',
-    minWidth: 0,
-    boxSizing: 'border-box',
-  }
-  const fieldStyle = { display: 'grid', gap: 6, color: 'var(--color-text-muted)', fontSize: '0.82rem', fontWeight: 600 }
-  const tableWrap = { overflowX: 'auto', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', background: 'var(--color-surface)' }
-  const th = { padding: '12px 14px', textAlign: 'left', color: 'var(--color-text-muted)', fontSize: '0.78rem', borderBottom: '1px solid var(--color-border)', whiteSpace: 'nowrap', fontWeight: 700 }
-  const td = { padding: '12px 14px', borderBottom: '1px solid var(--color-border)', whiteSpace: 'nowrap', fontSize: '0.86rem', verticalAlign: 'middle' }
-  const actionCell = { ...td, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', minWidth: 520 }
-  const compactBtn = { ...refreshBtnStyle, minHeight: 38, padding: '7px 12px', borderRadius: 'var(--radius-md)' }
-  const sectionHeaderStyle = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }
-
   return (
-    <main style={{ maxWidth: 1180, margin: '0 auto', padding: '24px 16px', display: 'grid', gap: 22 }}>
+    <main className="mx-auto grid w-full max-w-[1180px] gap-[22px] px-4 py-6">
       <input
         ref={importFileInputRef}
         type="file"
         accept=".zip"
         onChange={(e) => handleImportFileSelect(e.target.files?.[0] || null)}
-        style={{ display: 'none' }}
+        className="hidden"
       />
       {resetModal && (
         <ResetSecretModal
@@ -816,415 +800,420 @@ function AdminManagement({ currentTeacher, allLanguages = [], isMobile = false }
           onSubmit={submitResetSecret}
         />
       )}
-      <section style={{ display: 'grid', gap: 10 }}>
-        <h1 style={{ margin: 0, fontSize: '1.3rem', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <ShieldCheck size={24} weight="duotone" />
+      <section className="grid gap-2.5">
+        <h1 className="m-0 inline-flex items-center gap-2 text-[1.3rem]">
+          <ShieldCheckIcon className="h-6 w-6" />
           Manage Teachers and Students
         </h1>
         {notice && (
-          <div style={{ border: '1px solid var(--color-success)', borderRadius: 10, padding: 10, color: 'var(--color-success)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <span>{notice}</span>
+          <Alert className="flex flex-wrap items-center gap-2 border-[hsl(var(--success))]">
+            <span className="text-[hsl(var(--success))]">{notice}</span>
             <CopyButton value={notice.split(': ').pop()} label="Copy these details" />
-          </div>
+          </Alert>
         )}
-        {error && <div style={{ color: 'var(--color-danger)' }}>{error}</div>}
+        {error && <div className="text-destructive">{error}</div>}
       </section>
 
-      <h2 style={{ margin: 0, fontSize: '1.1rem', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-        <UserPlus size={20} weight="duotone" />
+      <h2 className="m-0 inline-flex items-center gap-2 text-[1.1rem]">
+        <UserPlusIcon className="h-5 w-5" />
         Add a Teacher Account
       </h2>
 
-      <form
-        onSubmit={addTeacher}
-        style={{
-          border: '1px solid var(--color-border)',
-          borderRadius: 'var(--radius-lg)',
-          background: 'var(--color-surface)',
-          padding: 16,
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: 12,
-          alignItems: 'end',
-        }}
-      >
-        <label style={{ ...fieldStyle, flex: '1 1 220px', minWidth: 0 }}>
-          Name shown in the app
-          <input value={form.display_name} onChange={(e) => setForm((f) => ({ ...f, display_name: e.target.value }))} style={inputBase} />
-        </label>
-        <label style={{ ...fieldStyle, flex: '1 1 220px', minWidth: 0 }}>
-          Username
-          <input value={form.username} onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))} style={inputBase} />
-        </label>
-        <label style={{ ...fieldStyle, flex: '1.2 1 320px', minWidth: 0 }}>
-          Password
-          <span style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 8, minWidth: 0 }}>
-            <input value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} style={inputBase} />
-            <button type="button" onClick={() => setForm((f) => ({ ...f, password: randomPassword() }))} style={compactBtn}>Auto-generate</button>
-          </span>
-        </label>
-        <div style={{ ...fieldStyle, flex: '0 1 260px', minWidth: 220 }}>
-          Role
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', overflow: 'hidden', minHeight: 42 }}>
-            {[
-              [false, 'Teacher'],
-              [true, 'Admin'],
-            ].map(([value, label]) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => setForm((f) => ({ ...f, is_admin: value }))}
-                style={{
-                  border: 'none',
-                  borderRight: value ? 'none' : '1px solid var(--color-border)',
-                  background: form.is_admin === value ? 'var(--color-primary)' : 'var(--color-surface-2)',
-                  color: form.is_admin === value ? '#fff' : 'var(--color-text-muted)',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <button type="submit" style={{ ...ctaBtnStyle, minHeight: 42, justifyContent: 'center', fontWeight: 700, flex: '0 0 190px' }}>
-          <UserPlus size={15} />
-          Create Account
-        </button>
-      </form>
+      <Card>
+        <CardContent className="p-4">
+          <form
+            onSubmit={addTeacher}
+            className="flex flex-wrap items-end gap-3"
+          >
+            <Label className="grid min-w-0 flex-[1_1_220px] gap-1.5 text-[0.82rem] font-semibold text-muted-foreground">
+              Name shown in the app
+              <Input value={form.display_name} onChange={(e) => setForm((f) => ({ ...f, display_name: e.target.value }))} className="bg-muted" />
+            </Label>
+            <Label className="grid min-w-0 flex-[1_1_220px] gap-1.5 text-[0.82rem] font-semibold text-muted-foreground">
+              Username
+              <Input value={form.username} onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))} className="bg-muted" />
+            </Label>
+            <div className="grid min-w-0 flex-[1.2_1_320px] gap-1.5 text-[0.82rem] font-semibold text-muted-foreground">
+              <Label>Password</Label>
+              <span className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2">
+                <Input value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} className="bg-muted" />
+                <Button type="button" variant="outline" size="sm" onClick={() => setForm((f) => ({ ...f, password: randomPassword() }))} className="h-[42px] px-3 text-[0.82rem] text-muted-foreground">Auto-generate</Button>
+              </span>
+            </div>
+            <div className="grid min-w-[220px] flex-[0_1_260px] gap-1.5 text-[0.82rem] font-semibold text-muted-foreground">
+              <Label>Role</Label>
+              <div className="grid min-h-[42px] grid-cols-2 overflow-hidden rounded-[var(--radius-md)] border">
+                {[
+                  [false, 'Teacher'],
+                  [true, 'Admin'],
+                ].map(([value, label]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, is_admin: value }))}
+                    className={cn(
+                      'border-0 font-bold',
+                      form.is_admin === value ? 'bg-primary text-white' : 'bg-muted text-muted-foreground'
+                    )}
+                    style={value ? undefined : { borderRight: '1px solid var(--border)' }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Button type="submit" className="min-h-[42px] flex-[0_0_190px] justify-center gap-1.5 font-bold">
+              <UserPlusIcon className="h-[15px] w-[15px]" />
+              Create Account
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
 
       {/* ── Add Student ─────────────────────────────────────────── */}
-      <section style={{ display: 'grid', gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-          <h2 style={{ margin: 0, fontSize: '1.1rem', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <UserPlus size={20} weight="duotone" />
+      <section className="grid gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="m-0 inline-flex items-center gap-2 text-[1.1rem]">
+            <UserPlusIcon className="h-5 w-5" />
             Add a Student Account
           </h2>
-          <button type="button" onClick={openImportPicker} style={{ ...ctaBtnStyle, minHeight: 40, display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
-            <FileZip size={16} weight="duotone" />
+          <Button type="button" onClick={openImportPicker} className="inline-flex min-h-10 items-center gap-2 font-bold">
+            <FileArchive className="h-4 w-4" />
             Restore Student Data
-          </button>
+          </Button>
         </div>
         {studentNotice && (
-          <div style={{ border: '1px solid var(--color-success)', borderRadius: 10, padding: 10, color: 'var(--color-success)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <span>{studentNotice}</span>
+          <Alert className="flex flex-wrap items-center gap-2 border-[hsl(var(--success))]">
+            <span className="text-[hsl(var(--success))]">{studentNotice}</span>
             <CopyButton value={studentNotice.split(': ').pop()} label="Copy these details" />
-          </div>
+          </Alert>
         )}
-        {studentError && <div style={{ color: 'var(--color-danger)', fontSize: '0.86rem' }}>{studentError}</div>}
+        {studentError && <div className="text-[0.86rem] text-destructive">{studentError}</div>}
       </section>
 
-      <form
-        onSubmit={addStudent}
-        style={{
-          border: '1px solid var(--color-border)',
-          borderRadius: 'var(--radius-lg)',
-          background: 'var(--color-surface)',
-          padding: 16,
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: 12,
-          alignItems: 'end',
-        }}
-      >
-        <label style={{ ...fieldStyle, flex: '1 1 220px', minWidth: 0 }}>
-          Student's full name
-          <input
-            value={studentForm.name}
-            onChange={(e) => setStudentForm((f) => ({ ...f, name: e.target.value }))}
-            placeholder="Type the student's name"
-            style={inputBase}
-          />
-        </label>
-        <label style={{ ...fieldStyle, flex: '1 1 200px', minWidth: 0 }}>
-          Username
-          <input
-            value={studentForm.username}
-            onChange={(e) => setStudentForm((f) => ({ ...f, username: e.target.value }))}
-            placeholder="student123"
-            style={inputBase}
-          />
-        </label>
-        <label style={{ ...fieldStyle, flex: '1 1 220px', minWidth: 0 }}>
-          Sign-in PIN (4 numbers)
-          <span style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 8 }}>
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={4}
-              value={studentForm.pin}
-              onChange={(e) => setStudentForm((f) => ({ ...f, pin: e.target.value.replace(/\D/g, '').slice(0, 4) }))}
-              style={inputBase}
-            />
-            <button type="button" onClick={() => setStudentForm((f) => ({ ...f, pin: randomPin() }))} style={compactBtn}>Auto-generate</button>
-          </span>
-        </label>
-        <label style={{ ...fieldStyle, flex: '0 1 160px', minWidth: 0 }}>
-          Grade
-          <select
-            value={studentForm.grade_level}
-            onChange={(e) => setStudentForm((f) => ({ ...f, grade_level: e.target.value }))}
-            style={inputBase}
+      <Card>
+        <CardContent className="p-4">
+          <form
+            onSubmit={addStudent}
+            className="flex flex-wrap items-end gap-3"
           >
-            {GRADE_LEVELS.map((g) => <option key={g} value={g}>{g}</option>)}
-          </select>
-        </label>
-        <label style={{ ...fieldStyle, flex: '0 1 200px', minWidth: 0 }}>
-          Language
-          <LanguageSelect
-            languages={allLanguages.length > 0 ? allLanguages : [{ code: 'en', name: 'English', flag: 'GB', group: 'top' }]}
-            value={studentForm.language}
-            onChange={(e) => setStudentForm((f) => ({ ...f, language: e.target.value }))}
-            format="code"
-            style={inputBase}
-          />
-        </label>
-        <button type="submit" style={{ ...ctaBtnStyle, minHeight: 42, justifyContent: 'center', fontWeight: 700, flex: '0 0 190px' }}>
-          <UserPlus size={15} />
-          Create Account
-        </button>
-      </form>
+            <Label className="grid min-w-0 flex-[1_1_220px] gap-1.5 text-[0.82rem] font-semibold text-muted-foreground">
+              Student&apos;s full name
+              <Input
+                value={studentForm.name}
+                onChange={(e) => setStudentForm((f) => ({ ...f, name: e.target.value }))}
+                placeholder="Type the student's name"
+                className="bg-muted"
+              />
+            </Label>
+            <Label className="grid min-w-0 flex-[1_1_200px] gap-1.5 text-[0.82rem] font-semibold text-muted-foreground">
+              Username
+              <Input
+                value={studentForm.username}
+                onChange={(e) => setStudentForm((f) => ({ ...f, username: e.target.value }))}
+                placeholder="student123"
+                className="bg-muted"
+              />
+            </Label>
+            <div className="grid min-w-0 flex-[1_1_220px] gap-1.5 text-[0.82rem] font-semibold text-muted-foreground">
+              <Label>Sign-in PIN (4 numbers)</Label>
+              <span className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={studentForm.pin}
+                  onChange={(e) => setStudentForm((f) => ({ ...f, pin: e.target.value.replace(/\D/g, '').slice(0, 4) }))}
+                  className="bg-muted"
+                />
+                <Button type="button" variant="outline" size="sm" onClick={() => setStudentForm((f) => ({ ...f, pin: randomPin() }))} className="h-[42px] px-3 text-[0.82rem] text-muted-foreground">Auto-generate</Button>
+              </span>
+            </div>
+            <Label className="grid min-w-0 flex-[0_1_160px] gap-1.5 text-[0.82rem] font-semibold text-muted-foreground">
+              Grade
+              <select
+                value={studentForm.grade_level}
+                onChange={(e) => setStudentForm((f) => ({ ...f, grade_level: e.target.value }))}
+                className="flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              >
+                {GRADE_LEVELS.map((g) => <option key={g} value={g}>{g}</option>)}
+              </select>
+            </Label>
+            <div className="grid min-w-0 flex-[0_1_200px] gap-1.5 text-[0.82rem] font-semibold text-muted-foreground">
+              <Label>Language</Label>
+              <LanguageSelect
+                languages={allLanguages.length > 0 ? allLanguages : [{ code: 'en', name: 'English', flag: 'GB', group: 'top' }]}
+                value={studentForm.language}
+                onChange={(e) => setStudentForm((f) => ({ ...f, language: e.target.value }))}
+                format="code"
+                className="flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              />
+            </div>
+            <Button type="submit" className="min-h-[42px] flex-[0_0_190px] justify-center gap-1.5 font-bold">
+              <UserPlusIcon className="h-[15px] w-[15px]" />
+              Create Account
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
 
       {loading ? <Spinner /> : (
         <>
-          <section style={{ display: 'grid', gap: 10 }}>
-            <div style={sectionHeaderStyle}>
+          <section className="grid gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 style={{ margin: 0, fontSize: '1.08rem' }}>Teachers</h2>
-                <div style={{ color: 'var(--color-text-muted)', fontSize: '0.82rem', marginTop: 3 }}>
+                <h2 className="m-0 text-[1.08rem]">Teachers</h2>
+                <div className="mt-[3px] text-[0.82rem] text-muted-foreground">
                   {teacherRows.length} of {teachers.length} shown
                 </div>
               </div>
               <SearchBox value={teacherSearch} onChange={setTeacherSearch} placeholder="Find a teacher by name..." />
             </div>
-            <div style={tableWrap}>
+            <Card className="overflow-x-auto p-0">
               {isMobile ? (
-                <div style={{ display: 'grid', gap: 10, padding: 10 }}>
+                <div className="grid gap-2.5 p-2.5">
                   {teacherRows.length === 0 ? (
-                    <div style={{ padding: 18, color: 'var(--color-text-muted)', textAlign: 'center' }}>No teacher matches that search.</div>
+                    <div className="p-[18px] text-center text-muted-foreground">No teacher matches that search.</div>
                   ) : teacherRows.map((teacher) => (
-                    <article key={teacher.id} style={{ border: '1px solid var(--color-border)', borderRadius: 12, background: 'var(--color-surface-2)', padding: 12, display: 'grid', gap: 10, opacity: teacher.is_active ? 1 : 0.55 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start' }}>
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontWeight: 800, wordBreak: 'break-word' }}>{teacher.display_name || teacher.username}</div>
-                          <div style={{ color: 'var(--color-text-muted)', fontSize: '0.82rem', marginTop: 2 }}>{teacher.username}</div>
+                    <article key={teacher.id} className="grid gap-2.5 rounded-xl border bg-muted p-3" style={{ opacity: teacher.is_active ? 1 : 0.55 }}>
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="min-w-0">
+                          <div className="break-words font-extrabold">{teacher.display_name || teacher.username}</div>
+                          <div className="mt-0.5 text-[0.82rem] text-muted-foreground">{teacher.username}</div>
                         </div>
-                        <span style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--color-primary)', background: 'var(--accent-soft)', borderRadius: 999, padding: '4px 8px', flexShrink: 0 }}>{teacher.is_admin ? 'Admin' : 'Teacher'}</span>
+                        <Badge variant="secondary" className="shrink-0 rounded-full bg-accent px-2 py-1 text-xs font-extrabold text-primary">{teacher.is_admin ? 'Admin' : 'Teacher'}</Badge>
                       </div>
-                      <div style={{ display: 'grid', gap: 8, fontSize: '0.86rem' }}>
-                        <div><span style={{ color: 'var(--color-text-muted)' }}>Starting password: </span><SecretCell value={teacher.initial_password} /></div>
-                        <div><span style={{ color: 'var(--color-text-muted)' }}>Last signed in: </span>{relativeTime(teacher.last_login)}</div>
+                      <div className="grid gap-2 text-[0.86rem]">
+                        <div><span className="text-muted-foreground">Starting password: </span><SecretCell value={teacher.initial_password} /></div>
+                        <div><span className="text-muted-foreground">Last signed in: </span>{relativeTime(teacher.last_login)}</div>
                       </div>
-                      <div style={{ display: 'grid', gap: 8 }}>
-                        <button type="button" onClick={() => resetTeacher(teacher)} style={{ ...compactBtn, justifyContent: 'center' }}>Set New Password</button>
-                        <button type="button" onClick={() => toggleAdmin(teacher)} style={{ ...compactBtn, justifyContent: 'center' }}>{teacher.is_admin ? 'Remove Admin Access' : 'Give Admin Access'}</button>
-                        <button
+                      <div className="grid gap-2">
+                        <Button type="button" variant="outline" size="sm" onClick={() => resetTeacher(teacher)} className="justify-center text-muted-foreground">Set New Password</Button>
+                        <Button type="button" variant="outline" size="sm" onClick={() => toggleAdmin(teacher)} className="justify-center text-muted-foreground">{teacher.is_admin ? 'Remove Admin Access' : 'Give Admin Access'}</Button>
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="sm"
                           disabled={teacher.id === currentTeacher?.teacher_id || !teacher.is_active}
                           onClick={() => deactivateTeacherAccount(teacher)}
-                          style={{ ...compactBtn, justifyContent: 'center', opacity: teacher.id === currentTeacher?.teacher_id || !teacher.is_active ? 0.45 : 1 }}
+                          className="justify-center text-muted-foreground disabled:opacity-45"
                         >
                           Deactivate
-                        </button>
+                        </Button>
                       </div>
                     </article>
                   ))}
                 </div>
               ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 820 }}>
-              <thead>
-                <tr>{['Name', 'Username', 'Starting Password', 'Role', 'Last Signed In', 'Actions'].map((h) => <th key={h} style={th}>{h}</th>)}</tr>
-              </thead>
-              <tbody>
-                {teacherRows.length === 0 ? (
-                  <tr><td colSpan={6} style={{ ...td, color: 'var(--color-text-muted)', textAlign: 'center' }}>No teacher matches that search.</td></tr>
-                ) : teacherRows.map((teacher) => (
-                  <tr key={teacher.id} style={{ opacity: teacher.is_active ? 1 : 0.55 }}>
-                    <td style={td}>{teacher.display_name || '—'}</td>
-                    <td style={td}>{teacher.username}</td>
-                    <td style={td}><SecretCell value={teacher.initial_password} /></td>
-                    <td style={td}>{teacher.is_admin ? 'Admin' : 'Teacher'}</td>
-                    <td style={td}>{relativeTime(teacher.last_login)}</td>
-                    <td style={actionCell}>
-                      <button type="button" onClick={() => resetTeacher(teacher)} style={compactBtn}>Set New Password</button>
-                      <button type="button" onClick={() => toggleAdmin(teacher)} style={{ ...compactBtn, minWidth: 128, justifyContent: 'center' }}>{teacher.is_admin ? 'Remove Admin Access' : 'Give Admin Access'}</button>
-                      <button
-                        type="button"
-                        disabled={teacher.id === currentTeacher?.teacher_id || !teacher.is_active}
-                        onClick={() => deactivateTeacherAccount(teacher)}
-                        style={{ ...compactBtn, opacity: teacher.id === currentTeacher?.teacher_id || !teacher.is_active ? 0.45 : 1 }}
-                      >
-                        Deactivate
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                <Table className="min-w-[820px]">
+                  <TableHeader>
+                    <TableRow>{['Name', 'Username', 'Starting Password', 'Role', 'Last Signed In', 'Actions'].map((h) => <TableHead key={h} className="whitespace-nowrap text-xs font-bold">{h}</TableHead>)}</TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {teacherRows.length === 0 ? (
+                      <TableRow><TableCell colSpan={6} className="px-3.5 text-center text-muted-foreground">No teacher matches that search.</TableCell></TableRow>
+                    ) : teacherRows.map((teacher) => (
+                      <TableRow key={teacher.id} style={{ opacity: teacher.is_active ? 1 : 0.55 }}>
+                        <TableCell>{teacher.display_name || '—'}</TableCell>
+                        <TableCell>{teacher.username}</TableCell>
+                        <TableCell><SecretCell value={teacher.initial_password} /></TableCell>
+                        <TableCell>{teacher.is_admin ? 'Admin' : 'Teacher'}</TableCell>
+                        <TableCell>{relativeTime(teacher.last_login)}</TableCell>
+                        <TableCell>
+                          <div className="flex min-w-[520px] flex-wrap items-center gap-2">
+                            <Button type="button" variant="outline" size="sm" onClick={() => resetTeacher(teacher)} className="h-9 px-3 text-muted-foreground">Set New Password</Button>
+                            <Button type="button" variant="outline" size="sm" onClick={() => toggleAdmin(teacher)} className="h-9 min-w-32 justify-center px-3 text-muted-foreground">{teacher.is_admin ? 'Remove Admin Access' : 'Give Admin Access'}</Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={teacher.id === currentTeacher?.teacher_id || !teacher.is_active}
+                              onClick={() => deactivateTeacherAccount(teacher)}
+                              className="h-9 px-3 text-muted-foreground disabled:opacity-45"
+                            >
+                              Deactivate
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               )}
-            </div>
+            </Card>
           </section>
 
-          <section style={{ display: 'grid', gap: 10 }}>
-            <div style={sectionHeaderStyle}>
+          <section className="grid gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 style={{ margin: 0, fontSize: '1.08rem' }}>Students (Admin View)</h2>
-                <div style={{ color: 'var(--color-text-muted)', fontSize: '0.82rem', marginTop: 3 }}>
+                <h2 className="m-0 text-[1.08rem]">Students (Admin View)</h2>
+                <div className="mt-[3px] text-[0.82rem] text-muted-foreground">
                   {studentRows.length} of {students.length} shown
                 </div>
               </div>
               <SearchBox value={studentSearch} onChange={setStudentSearch} placeholder="Find a student by name..." />
             </div>
-            <div style={tableWrap}>
+            <Card className="overflow-x-auto p-0">
               {isMobile ? (
-                <div style={{ display: 'grid', gap: 10, padding: 10 }}>
+                <div className="grid gap-2.5 p-2.5">
                   {studentRows.length === 0 ? (
-                    <div style={{ padding: 18, color: 'var(--color-text-muted)', textAlign: 'center' }}>No student matches that search.</div>
+                    <div className="p-[18px] text-center text-muted-foreground">No student matches that search.</div>
                   ) : studentRows.map((student) => (
-                    <article key={student.id} style={{ border: '1px solid var(--color-border)', borderRadius: 12, background: 'var(--color-surface-2)', padding: 12, display: 'grid', gap: 10 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start' }}>
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontWeight: 800, wordBreak: 'break-word' }}>{student.name}</div>
-                          <div style={{ color: 'var(--color-text-muted)', fontSize: '0.82rem', marginTop: 2 }}>{student.username || 'No username set'}</div>
+                    <article key={student.id} className="grid gap-2.5 rounded-xl border bg-muted p-3">
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="min-w-0">
+                          <div className="break-words font-extrabold">{student.name}</div>
+                          <div className="mt-0.5 text-[0.82rem] text-muted-foreground">{student.username || 'No username set'}</div>
                         </div>
-                        <span style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--color-primary)', background: 'var(--accent-soft)', borderRadius: 999, padding: '4px 8px', flexShrink: 0 }}>{student.grade_level}</span>
+                        <Badge variant="secondary" className="shrink-0 rounded-full bg-accent px-2 py-1 text-xs font-extrabold text-primary">{student.grade_level}</Badge>
                       </div>
-                      <div style={{ display: 'grid', gap: 8, fontSize: '0.86rem' }}>
-                        <div><span style={{ color: 'var(--color-text-muted)' }}>PIN: </span><SecretCell value={student.pin_visible} /></div>
-                        <div><span style={{ color: 'var(--color-text-muted)' }}>Language: </span>{student.language}</div>
-                        <div><span style={{ color: 'var(--color-text-muted)' }}>Last in class: </span>{relativeTime(student.last_active)}</div>
+                      <div className="grid gap-2 text-[0.86rem]">
+                        <div><span className="text-muted-foreground">PIN: </span><SecretCell value={student.pin_visible} /></div>
+                        <div><span className="text-muted-foreground">Language: </span>{student.language}</div>
+                        <div><span className="text-muted-foreground">Last in class: </span>{relativeTime(student.last_active)}</div>
                       </div>
-                      <div style={{ display: 'grid', gap: 8 }}>
-                        <button type="button" onClick={() => resetPin(student)} style={{ ...compactBtn, justifyContent: 'center' }}>Set New PIN</button>
-                        <button type="button" onClick={() => openExport(student)} style={{ ...compactBtn, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                          <DownloadSimple size={14} weight="bold" />
+                      <div className="grid gap-2">
+                        <Button type="button" variant="outline" size="sm" onClick={() => resetPin(student)} className="justify-center text-muted-foreground">Set New PIN</Button>
+                        <Button type="button" variant="outline" size="sm" onClick={() => openExport(student)} className="inline-flex items-center justify-center gap-1.5 text-muted-foreground">
+                          <Download className="h-3.5 w-3.5" />
                           Download Student Data
-                        </button>
+                        </Button>
                       </div>
                     </article>
                   ))}
                 </div>
               ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 820 }}>
-                <thead>
-                  <tr>{['Name', 'Username', 'PIN', 'Grade', 'Language', 'Last in Class', 'Actions'].map((h) => <th key={h} style={th}>{h}</th>)}</tr>
-                </thead>
-                <tbody>
-                  {studentRows.length === 0 ? (
-                    <tr><td colSpan={7} style={{ ...td, color: 'var(--color-text-muted)', textAlign: 'center' }}>No student matches that search.</td></tr>
-                  ) : studentRows.map((student) => (
-                    <tr key={student.id}>
-                      <td style={td}>{student.name}</td>
-                      <td style={td}>{student.username || '—'}</td>
-                      <td style={td}><SecretCell value={student.pin_visible} /></td>
-                      <td style={td}>{student.grade_level}</td>
-                      <td style={td}>{student.language}</td>
-                      <td style={td}>{relativeTime(student.last_active)}</td>
-                      <td style={td}>
-                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                          <button type="button" onClick={() => resetPin(student)} style={compactBtn}>Set New PIN</button>
-                          <button type="button" onClick={() => openExport(student)} style={{ ...compactBtn, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                            <DownloadSimple size={14} weight="bold" />
-                            Download Student Data
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                <Table className="min-w-[820px]">
+                  <TableHeader>
+                    <TableRow>{['Name', 'Username', 'PIN', 'Grade', 'Language', 'Last in Class', 'Actions'].map((h) => <TableHead key={h} className="whitespace-nowrap text-xs font-bold">{h}</TableHead>)}</TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {studentRows.length === 0 ? (
+                      <TableRow><TableCell colSpan={7} className="px-3.5 text-center text-muted-foreground">No student matches that search.</TableCell></TableRow>
+                    ) : studentRows.map((student) => (
+                      <TableRow key={student.id}>
+                        <TableCell>{student.name}</TableCell>
+                        <TableCell>{student.username || '—'}</TableCell>
+                        <TableCell><SecretCell value={student.pin_visible} /></TableCell>
+                        <TableCell>{student.grade_level}</TableCell>
+                        <TableCell>{student.language}</TableCell>
+                        <TableCell>{relativeTime(student.last_active)}</TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap gap-2">
+                            <Button type="button" variant="outline" size="sm" onClick={() => resetPin(student)} className="h-9 px-3 text-muted-foreground">Set New PIN</Button>
+                            <Button type="button" variant="outline" size="sm" onClick={() => openExport(student)} className="inline-flex h-9 items-center gap-1.5 px-3 text-muted-foreground">
+                              <Download className="h-3.5 w-3.5" />
+                              Download Student Data
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               )}
-            </div>
+            </Card>
           </section>
 
-          {exportOpen && (
-            <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.52)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16 }}>
-              <div style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px rgba(0,0,0,0.28)', display: 'grid', gap: 16 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ background: 'rgba(181,84,44,0.12)', color: 'var(--color-primary)', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
-                    <DownloadSimple size={20} weight="duotone" />
-                  </div>
+          <Dialog open={exportOpen} onOpenChange={(open) => { if (!open) { setExportOpen(false); setExportTarget(null); setExportPin(''); setExportError('') } }}>
+            <DialogContent className="w-full max-w-[420px] p-6">
+              <DialogHeader>
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex rounded-xl bg-accent p-2.5 text-accent-foreground">
+                    <Download className="h-5 w-5" />
+                  </span>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Download Student Data</h3>
-                    <div style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>{exportTarget?.name || exportTarget?.username || 'Selected student'}</div>
+                    <DialogTitle className="text-[1.1rem]">Download Student Data</DialogTitle>
+                    <DialogDescription className="text-[0.85rem]">{exportTarget?.name || exportTarget?.username || 'Selected student'}</DialogDescription>
                   </div>
                 </div>
-                <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>Enter this student's PIN to download their encrypted ZIP file.</p>
-                <input
-                  value={exportPin}
-                  onChange={(e) => setExportPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  maxLength={4}
-                  inputMode="numeric"
-                  placeholder="0000"
-                  style={{ ...inputBase, textAlign: 'center', letterSpacing: 4, fontSize: '1rem', fontWeight: 700 }}
-                />
-                {exportError && <div style={{ background: '#FFF3E0', color: '#FF9800', borderRadius: 10, padding: 10, fontSize: '0.85rem' }}>{exportError}</div>}
-                <div style={{ display: 'flex', gap: 10 }}>
-                  <button type="button" onClick={() => { setExportOpen(false); setExportTarget(null); setExportPin(''); setExportError('') }} style={{ ...refreshBtnStyle, flex: 1, minHeight: 44 }}>Cancel</button>
-                  <button type="button" onClick={submitExport} disabled={exportBusy || !exportPin} style={{ ...ctaBtnStyle, flex: 1, minHeight: 44, justifyContent: 'center', opacity: exportBusy || !exportPin ? 0.7 : 1 }}>
-                    {exportBusy ? 'Preparing...' : 'Download ZIP'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+              </DialogHeader>
+              <p className="m-0 text-[0.9rem] text-muted-foreground">Enter this student&apos;s PIN to download their encrypted ZIP file.</p>
+              <Input
+                value={exportPin}
+                onChange={(e) => setExportPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                maxLength={4}
+                inputMode="numeric"
+                placeholder="0000"
+                className="bg-muted text-center text-base font-bold tracking-[4px]"
+              />
+              {exportError && (
+                <Alert className="bg-accent">
+                  <AlertDescription className="text-[0.85rem] text-[hsl(var(--warning))]">{exportError}</AlertDescription>
+                </Alert>
+              )}
+              <DialogFooter className="gap-2.5 sm:gap-2.5">
+                <Button type="button" variant="outline" onClick={() => { setExportOpen(false); setExportTarget(null); setExportPin(''); setExportError('') }} className="min-h-11 flex-1">Cancel</Button>
+                <Button type="button" onClick={submitExport} disabled={exportBusy || !exportPin} className="min-h-11 flex-1 justify-center">
+                  {exportBusy ? 'Preparing...' : 'Download ZIP'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
 
-          {importOpen && (
-            <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.52)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16 }}>
-              <div style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px rgba(0,0,0,0.28)', display: 'grid', gap: 16 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ background: 'rgba(181,84,44,0.12)', color: 'var(--color-primary)', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
-                    <FileZip size={20} weight="duotone" />
-                  </div>
+          <Dialog open={importOpen} onOpenChange={(open) => { if (!open) { setImportOpen(false); setImportFile(null); setImportPin(''); setImportError('') } }}>
+            <DialogContent className="w-full max-w-[420px] p-6">
+              <DialogHeader>
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex rounded-xl bg-accent p-2.5 text-accent-foreground">
+                    <FileArchive className="h-5 w-5" />
+                  </span>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Restore Student Data</h3>
-                    <div style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>{importFile?.name || 'ZIP file chosen'}</div>
+                    <DialogTitle className="text-[1.1rem]">Restore Student Data</DialogTitle>
+                    <DialogDescription className="text-[0.85rem]">{importFile?.name || 'ZIP file chosen'}</DialogDescription>
                   </div>
                 </div>
-                <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>Enter the PIN this student used in the file you are restoring.</p>
-                <input
-                  value={importPin}
-                  onChange={(e) => setImportPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  maxLength={4}
-                  inputMode="numeric"
-                  placeholder="0000"
-                  style={{ ...inputBase, textAlign: 'center', letterSpacing: 4, fontSize: '1rem', fontWeight: 700 }}
-                />
-                {importError && <div style={{ background: '#FFF3E0', color: '#FF9800', borderRadius: 10, padding: 10, fontSize: '0.85rem' }}>{importError}</div>}
-                <div style={{ display: 'flex', gap: 10 }}>
-                  <button type="button" onClick={() => { setImportOpen(false); setImportFile(null); setImportPin(''); setImportError('') }} style={{ ...refreshBtnStyle, flex: 1, minHeight: 44 }}>Cancel</button>
-                  <button type="button" onClick={submitImport} disabled={importBusy || !importPin} style={{ ...ctaBtnStyle, flex: 1, minHeight: 44, justifyContent: 'center', opacity: importBusy || !importPin ? 0.7 : 1 }}>
-                    {importBusy ? 'Restoring...' : 'Restore ZIP'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+              </DialogHeader>
+              <p className="m-0 text-[0.9rem] text-muted-foreground">Enter the PIN this student used in the file you are restoring.</p>
+              <Input
+                value={importPin}
+                onChange={(e) => setImportPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                maxLength={4}
+                inputMode="numeric"
+                placeholder="0000"
+                className="bg-muted text-center text-base font-bold tracking-[4px]"
+              />
+              {importError && (
+                <Alert className="bg-accent">
+                  <AlertDescription className="text-[0.85rem] text-[hsl(var(--warning))]">{importError}</AlertDescription>
+                </Alert>
+              )}
+              <DialogFooter className="gap-2.5 sm:gap-2.5">
+                <Button type="button" variant="outline" onClick={() => { setImportOpen(false); setImportFile(null); setImportPin(''); setImportError('') }} className="min-h-11 flex-1">Cancel</Button>
+                <Button type="button" onClick={submitImport} disabled={importBusy || !importPin} className="min-h-11 flex-1 justify-center">
+                  {importBusy ? 'Restoring...' : 'Restore ZIP'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
 
-          {deletePromptOpen && (
-            <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.52)', display: 'grid', placeItems: 'center', zIndex: 10000, padding: 16 }}>
-              <div style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px rgba(0,0,0,0.28)', display: 'grid', gap: 16 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ background: '#fef2f2', color: '#dc2626', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
-                    <WarningCircle size={20} weight="duotone" />
-                  </div>
+          <Dialog open={deletePromptOpen} onOpenChange={(open) => { if (!open && !deletePromptBusy) { setDeletePromptOpen(false); setDeletePromptTarget(null); setDeletePromptError('') } }}>
+            <DialogContent className="w-full max-w-[420px] p-6">
+              <DialogHeader>
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex rounded-xl bg-red-50 p-2.5 text-[#dc2626] dark:bg-red-950">
+                    <CircleAlert className="h-5 w-5" />
+                  </span>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Remove this student record?</h3>
-                    <div style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>{deletePromptTarget?.name || deletePromptTarget?.username || 'Selected student'}</div>
+                    <DialogTitle className="text-[1.1rem]">Remove this student record?</DialogTitle>
+                    <DialogDescription className="text-[0.85rem]">{deletePromptTarget?.name || deletePromptTarget?.username || 'Selected student'}</DialogDescription>
                   </div>
                 </div>
-                <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>The ZIP file is downloaded. Would you like to remove this student's record from LearnLocal now?</p>
-                {deletePromptError && <div style={{ background: '#FFF3E0', color: '#FF9800', borderRadius: 10, padding: 10, fontSize: '0.85rem' }}>{deletePromptError}</div>}
-                <div style={{ display: 'flex', gap: 10 }}>
-                  <button type="button" onClick={() => { setDeletePromptOpen(false); setDeletePromptTarget(null); setDeletePromptError('') }} style={{ ...refreshBtnStyle, flex: 1, minHeight: 44 }} disabled={deletePromptBusy}>Keep the Record</button>
-                  <button type="button" onClick={confirmDeleteAfterExport} disabled={deletePromptBusy} style={{ ...ctaBtnStyle, flex: 1, minHeight: 44, justifyContent: 'center', background: 'var(--color-primary)', opacity: deletePromptBusy ? 0.7 : 1 }}>
-                    {deletePromptBusy ? 'Removing...' : 'Delete It'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+              </DialogHeader>
+              <p className="m-0 text-[0.9rem] text-muted-foreground">The ZIP file is downloaded. Would you like to remove this student&apos;s record from LearnLocal now?</p>
+              {deletePromptError && (
+                <Alert className="bg-accent">
+                  <AlertDescription className="text-[0.85rem] text-[hsl(var(--warning))]">{deletePromptError}</AlertDescription>
+                </Alert>
+              )}
+              <DialogFooter className="gap-2.5 sm:gap-2.5">
+                <Button type="button" variant="outline" onClick={() => { setDeletePromptOpen(false); setDeletePromptTarget(null); setDeletePromptError('') }} className="min-h-11 flex-1" disabled={deletePromptBusy}>Keep the Record</Button>
+                <Button type="button" onClick={confirmDeleteAfterExport} disabled={deletePromptBusy} className="min-h-11 flex-1 justify-center">
+                  {deletePromptBusy ? 'Removing...' : 'Delete It'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </>
       )}
     </main>
@@ -1796,7 +1785,7 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
                 {isMobile && (
                   <Card className="overflow-hidden p-0">
                     {!materials || materials.length === 0 ? (
-                      <div style={{ padding: '32px 20px', textAlign: 'center', color: 'var(--color-text-muted)' }}><FileText size={32} weight="duotone" color="var(--color-primary)" style={{ marginBottom: 8 }} /><div style={{ fontWeight: 600, marginBottom: 6, color: 'var(--color-text)' }}>Nothing here yet</div><div style={{ fontSize: '0.85rem', marginBottom: 16, maxWidth: 340, margin: '0 auto 16px' }}>Add PDFs or images and the tutor will draw on them in lessons with your class.</div><button type="button" onClick={() => setView('materials')} style={{ ...ctaBtnStyle, display: 'inline-flex' }}><UploadSimple size={14} /> Add your first file</button></div>
+                      <div className="px-8 py-8 text-center text-muted-foreground"><FileTextIcon className="mx-auto mb-2 h-8 w-8 text-primary" /><div className="mb-1.5 font-semibold text-foreground">Nothing here yet</div><div className="mx-auto mb-4 max-w-[340px] text-[0.85rem]">Add PDFs or images and the tutor will draw on them in lessons with your class.</div><Button type="button" onClick={() => setView('materials')} className="inline-flex gap-1.5 text-sm"><Upload className="h-3.5 w-3.5" /> Add your first file</Button></div>
                     ) : (
                       <div style={{ display: 'grid', gap: 10, padding: 10 }}>
                         {filteredMaterials.length === 0 ? <div style={{ padding: 18, textAlign: 'center', color: 'var(--color-text-muted)' }}>Nothing matches that search.</div> : filteredMaterials.slice(0, 8).map((m) => (
@@ -1824,7 +1813,7 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
                 {isMobile && (
                   <Card className="overflow-hidden p-0">
                     {!quizzes || quizzes.length === 0 ? (
-                      <div style={{ padding: '32px 20px', textAlign: 'center', color: 'var(--color-text-muted)' }}><ClipboardText size={32} weight="duotone" color="var(--color-primary)" style={{ marginBottom: 8 }} /><div style={{ fontWeight: 600, marginBottom: 6, color: 'var(--color-text)' }}>No quizzes created yet</div><div style={{ fontSize: '0.85rem', marginBottom: 16, maxWidth: 340, margin: '0 auto 16px' }}>Build short quizzes to help your class practise and remember what you have covered.</div><button type="button" onClick={() => setView('quiz-builder')} style={{ ...ctaBtnStyle, display: 'inline-flex' }}><Plus size={14} /> Build your first quiz</button></div>
+                      <div className="px-8 py-8 text-center text-muted-foreground"><ClipboardList className="mx-auto mb-2 h-8 w-8 text-primary" /><div className="mb-1.5 font-semibold text-foreground">No quizzes created yet</div><div className="mx-auto mb-4 max-w-[340px] text-[0.85rem]">Build short quizzes to help your class practise and remember what you have covered.</div><Button type="button" onClick={() => setView('quiz-builder')} className="inline-flex gap-1.5 text-sm"><PlusIcon className="h-3.5 w-3.5" /> Build your first quiz</Button></div>
                     ) : (
                       <div style={{ display: 'grid', gap: 10, padding: 10 }}>
                         {filteredQuizzes.length === 0 ? <div style={{ padding: 18, textAlign: 'center', color: 'var(--color-text-muted)' }}>Nothing matches that search.</div> : filteredQuizzes.slice(0, 8).map((q) => (

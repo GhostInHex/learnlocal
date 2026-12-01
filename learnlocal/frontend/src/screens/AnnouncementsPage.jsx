@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowSquareOut, BellSimple, ClipboardText, FileText, Megaphone, Play, X } from '@phosphor-icons/react'
+import { ArrowUpRight, BellRing, ClipboardList, FileText, Megaphone, Play, X } from 'lucide-react'
 import { listMaterials, listStudentQuizzes } from '../api/client'
 import MaterialViewer from '../components/MaterialViewer'
 import { QuizFlow } from './CoursePage'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { Card, CardContent } from '../components/ui/card'
 
 function isNew(iso) {
   return iso && Date.now() - new Date(iso).getTime() < 1000 * 60 * 60 * 24 * 2
@@ -24,7 +27,7 @@ export default function AnnouncementsPage() {
   const notes = useMemo(
     () =>
       [
-        ...quizzes.map((item) => ({ id: `q-${item.id}`, icon: ClipboardText, kind: 'Assignment', title: item.title, meta: item.subject || 'General', timestamp: item.created_at, resource: item })),
+        ...quizzes.map((item) => ({ id: `q-${item.id}`, icon: ClipboardList, kind: 'Assignment', title: item.title, meta: item.subject || 'General', timestamp: item.created_at, resource: item })),
         ...materials.map((item) => ({ id: `m-${item.id}`, icon: FileText, kind: 'Material', title: item.title, meta: item.subject || 'General', timestamp: item.created_at, resource: item })),
       ].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)),
     [quizzes, materials]
@@ -32,87 +35,92 @@ export default function AnnouncementsPage() {
 
   if (activeQuiz) {
     return (
-      <section style={{ display: 'grid', gap: 12 }}>
+      <section className="grid gap-3">
         {viewingMaterial && <MaterialViewer material={viewingMaterial} onClose={() => setViewingMaterial(null)} />}
-        <div className="surface-card" style={{ overflow: 'hidden' }}>
-          <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <button
+        <Card className="overflow-hidden p-0">
+          <div className="flex flex-wrap items-center gap-3 border-b px-3.5 py-3">
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setActiveQuiz(null)}
-              style={{ background: 'none', border: '1px solid var(--border)', color: 'var(--text-muted)', borderRadius: 'var(--radius-md)', padding: '6px 12px', cursor: 'pointer', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              className="gap-1.5 text-[0.85rem] text-muted-foreground"
             >
-              <X size={14} /> Back
-            </button>
-            <span style={{ fontWeight: 700, minWidth: 0 }}>{activeQuiz.title}</span>
+              <X className="h-3.5 w-3.5" /> Back
+            </Button>
+            <span className="min-w-0 font-bold">{activeQuiz.title}</span>
           </div>
           <QuizFlow quiz={activeQuiz} studentId={studentId} onDone={() => setActiveQuiz(null)} />
-        </div>
+        </Card>
       </section>
     )
   }
 
   return (
-    <section style={{ display: 'grid', gap: 12 }}>
+    <section className="grid gap-3">
       {viewingMaterial && <MaterialViewer material={viewingMaterial} onClose={() => setViewingMaterial(null)} />}
-      <div className="surface-card" style={{ padding: 16 }}>
-        <h1 style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: '1.2rem' }}>
-          <Megaphone size={22} weight="duotone" />
-          <span>News & Updates</span>
-        </h1>
-        <div style={{ marginTop: 8, color: 'var(--text-muted)', fontSize: '0.84rem' }}>Fresh tasks and readings from your teacher, all in one calm place.</div>
-      </div>
+      <Card>
+        <CardContent className="p-4">
+          <h1 className="m-0 inline-flex items-center gap-2 text-[1.2rem]">
+            <Megaphone className="h-[22px] w-[22px]" />
+            <span>News & Updates</span>
+          </h1>
+          <div className="mt-2 text-[0.84rem] text-muted-foreground">Fresh tasks and readings from your teacher, all in one calm place.</div>
+        </CardContent>
+      </Card>
 
       {qLoading || mLoading ? (
-        <div className="surface-card" style={{ padding: 16, color: 'var(--text-muted)' }}>Loading your updates…</div>
+        <Card><CardContent className="p-4 text-muted-foreground">Loading your updates…</CardContent></Card>
       ) : notes.length === 0 ? (
-        <div className="surface-card" style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>
-          <BellSimple size={30} weight="duotone" />
-          <div style={{ marginTop: 8 }}>All quiet for now - new updates will show up here.</div>
-        </div>
+        <Card><CardContent className="p-6 text-center text-muted-foreground">
+          <BellRing className="mx-auto h-[30px] w-[30px]" />
+          <div className="mt-2">All quiet for now - new updates will show up here.</div>
+        </CardContent></Card>
       ) : (
-        <div style={{ display: 'grid', gap: 8 }}>
+        <div className="grid gap-2">
           {notes.map((note) => {
             const Icon = note.icon
             return (
-              <article key={note.id} className="surface-card" style={{ padding: 12 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                  <span className="icon-only" style={{ width: 34, height: 34 }}>
-                    <Icon size={18} weight="duotone" />
-                  </span>
-                  <div style={{ flex: '1 1 180px', minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <span style={{ fontWeight: 700 }}>{note.title}</span>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>{note.kind}</span>
-                      {isNew(note.timestamp) && (
-                        <span style={{ background: 'rgba(79, 188, 153, 0.16)', color: 'var(--success)', fontSize: '0.72rem', padding: '2px 8px', borderRadius: 999 }}>
-                          New
-                        </span>
-                      )}
+              <Card key={note.id}>
+                <CardContent className="p-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="grid h-[34px] w-[34px] place-items-center rounded-[var(--radius-md)] border bg-muted text-muted-foreground">
+                      <Icon className="h-[18px] w-[18px]" />
+                    </span>
+                    <div className="min-w-0 flex-[1_1_180px]">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold">{note.title}</span>
+                        <span className="text-xs text-muted-foreground">{note.kind}</span>
+                        {isNew(note.timestamp) && (
+                          <Badge variant="success" className="rounded-full px-2 py-0.5 text-xs">
+                            New
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="text-[0.8rem] text-muted-foreground">{note.meta}</div>
                     </div>
-                    <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{note.meta}</div>
+                    {note.kind === 'Assignment' ? (
+                      <Button
+                        type="button"
+                        onClick={() => setActiveQuiz(note.resource)}
+                        className="min-h-[38px] shrink-0 gap-1.5 rounded-full font-bold"
+                      >
+                        <Play className="h-[15px] w-[15px]" />
+                        <span>Start this task</span>
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setViewingMaterial(note.resource)}
+                        className="min-h-[38px] shrink-0 gap-1.5 rounded-full font-bold"
+                      >
+                        <ArrowUpRight className="h-[15px] w-[15px]" />
+                        <span>Open and read</span>
+                      </Button>
+                    )}
                   </div>
-                  {note.kind === 'Assignment' ? (
-                    <button
-                      type="button"
-                      onClick={() => setActiveQuiz(note.resource)}
-                      className="pill-button primary"
-                      style={{ minHeight: 38, fontWeight: 700, flexShrink: 0 }}
-                    >
-                      <Play size={15} weight="bold" />
-                      <span>Start this task</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setViewingMaterial(note.resource)}
-                      className="pill-button"
-                      style={{ minHeight: 38, fontWeight: 700, flexShrink: 0 }}
-                    >
-                      <ArrowSquareOut size={15} weight="bold" />
-                      <span>Open and read</span>
-                    </button>
-                  )}
-                </div>
-              </article>
+                </CardContent>
+              </Card>
             )
           })}
         </div>

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ArrowSquareOut, X } from '@phosphor-icons/react'
+import { ArrowUpRight, X } from 'lucide-react'
 import { getMaterialFileUrl } from '../api/client'
+import { Badge } from './ui/badge'
+import { Button } from './ui/button'
+import { cn } from '../lib/utils'
 
 function fileExt(path) {
   return (path || '').split('.').pop().toLowerCase()
@@ -16,9 +19,13 @@ function fileLabel(path) {
 function TypeBadge({ path }) {
   const { label, bg, color, border } = fileLabel(path)
   return (
-    <span style={{ padding: '2px 8px', borderRadius: 'var(--radius-sm)', fontSize: '0.7rem', fontWeight: 700, background: bg, color, border: `1px solid ${border}`, flexShrink: 0 }}>
+    <Badge
+      variant="outline"
+      className="shrink-0 rounded-[var(--radius-sm)] text-[0.7rem] font-bold"
+      style={{ background: bg, color, borderColor: border }}
+    >
       {label}
-    </span>
+    </Badge>
   )
 }
 
@@ -42,29 +49,31 @@ export default function MaterialViewer({ material, onClose }) {
   }, [isTxt, url])
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.92)', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <button onClick={onClose} style={{ background: 'none', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)', borderRadius: 'var(--radius-md)', padding: '6px 12px', cursor: 'pointer', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 38 }}>
-          <X size={14} />
+    <div className="fixed inset-0 z-[1000] flex flex-col bg-black/95">
+      <div className="flex flex-wrap items-center gap-3 border-b bg-card px-4 py-3">
+        <Button type="button" variant="outline" size="sm" onClick={onClose} className="gap-1.5 rounded-[var(--radius-md)] text-[0.88rem] text-muted-foreground">
+          <X className="h-3.5 w-3.5" />
           <span>Back</span>
-        </button>
-        <span style={{ fontWeight: 700, flex: '1 1 180px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{material.title}</span>
+        </Button>
+        <span className="min-w-0 flex-[1_1_180px] truncate whitespace-nowrap font-bold">{material.title}</span>
         <TypeBadge path={material.file_path} />
-        <a href={url} target="_blank" rel="noreferrer" style={{ padding: '6px 10px', minHeight: 38, borderRadius: 'var(--radius-md)', background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)', textDecoration: 'none', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <ArrowSquareOut size={14} />
-          <span>Open separately</span>
-        </a>
+        <Button asChild variant="outline" size="sm" className="gap-1.5 rounded-[var(--radius-md)] text-[0.82rem] text-muted-foreground">
+          <a href={url} target="_blank" rel="noreferrer">
+            <ArrowUpRight className="h-3.5 w-3.5" />
+            <span>Open separately</span>
+          </a>
+        </Button>
       </div>
-      <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
-        {isPdf && <iframe src={url} style={{ width: '100%', height: '100%', border: 'none' }} title={material.title} />}
+      <div className="min-h-0 flex-1 overflow-hidden">
+        {isPdf && <iframe src={url} className="h-full w-full border-0" title={material.title} />}
         {isImg && (
-          <div style={{ height: '100%', overflow: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: 24 }}>
-            <img src={url} alt={material.title} style={{ maxWidth: '100%', borderRadius: 'var(--radius-lg)' }} />
+          <div className="flex h-full items-start justify-center overflow-auto p-6">
+            <img src={url} alt={material.title} className="max-w-full rounded-[var(--radius-lg)]" />
           </div>
         )}
         {isTxt && (
-          <div style={{ height: '100%', overflow: 'auto', padding: 24 }}>
-            <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '0.95rem', lineHeight: 1.7, maxWidth: 760, margin: '0 auto', color: 'var(--color-text)' }}>{txt ?? 'Opening your file…'}</pre>
+          <div className="h-full overflow-auto p-6">
+            <pre className="mx-auto max-w-[760px] whitespace-pre-wrap font-inherit text-[0.95rem] leading-[1.7] text-foreground">{txt ?? 'Opening your file…'}</pre>
           </div>
         )}
       </div>

@@ -1,41 +1,38 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle, ClipboardText, FunnelSimple, ListChecks, Play, Timer, X } from '@phosphor-icons/react'
+import { CircleCheck, ClipboardList, Funnel, ListChecks, Play, Timer, X } from 'lucide-react'
 import { getStudentProgress, listStudentQuizzes } from '../api/client'
 import { QuizFlow } from './CoursePage'
 import Spinner from '../components/Spinner'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { Card, CardContent } from '../components/ui/card'
 
 function QuizTile({ quiz, completed, score, onStart }) {
   return (
-    <article className="surface-card" style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-      <span className="icon-only" style={{ width: 34, height: 34, flexShrink: 0 }}>
-        {completed ? <CheckCircle size={18} weight="duotone" /> : <ClipboardText size={18} weight="duotone" />}
-      </span>
-      <div style={{ flex: 1, minWidth: 140 }}>
-        <div style={{ fontWeight: 700 }}>{quiz.title}</div>
-        <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-          {quiz.subject || 'All topics'} · {quiz.question_count ?? (quiz.questions?.length ?? 0)} questions to explore
+    <Card>
+      <CardContent className="flex flex-wrap items-center gap-3.5 p-3.5">
+        <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[var(--radius-md)] border bg-muted text-muted-foreground">
+          {completed ? <CircleCheck className="h-[18px] w-[18px]" /> : <ClipboardList className="h-[18px] w-[18px]" />}
+        </span>
+        <div className="min-w-[140px] flex-1">
+          <div className="font-bold">{quiz.title}</div>
+          <div className="text-[0.8rem] text-muted-foreground">
+            {quiz.subject || 'All topics'} · {quiz.question_count ?? (quiz.questions?.length ?? 0)} questions to explore
+          </div>
         </div>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
-        {completed && (
-          <span style={{ fontSize: '0.82rem', color: 'var(--success)', fontWeight: 700 }}>{score}%</span>
-        )}
-        <button
-          onClick={onStart}
-          style={{
-            padding: '9px 18px', background: 'var(--color-primary)', color: '#fff',
-            border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600,
-            cursor: 'pointer', fontSize: '0.88rem',
-            display: 'inline-flex', alignItems: 'center', gap: 8,
-          }}
-        >
-          <Play size={14} />
-          <span>{completed ? 'Try Again' : 'Begin'}</span>
-        </button>
-      </div>
-    </article>
+        <div className="flex shrink-0 items-center gap-3">
+          {completed && (
+            <span className="text-[0.82rem] font-bold text-[hsl(var(--success))]">{score}%</span>
+          )}
+          <Button onClick={onStart} className="gap-2 px-[18px] py-[9px] text-[0.88rem] font-semibold">
+            <Play className="h-3.5 w-3.5" />
+            <span>{completed ? 'Try Again' : 'Begin'}</span>
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -102,16 +99,18 @@ export default function AssignmentsPage() {
 
   if (activeQuiz) {
     return (
-      <section style={{ display: 'grid', gap: 12 }}>
-        <div className="surface-card" style={{ overflow: 'hidden' }}>
-          <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <button
-                onClick={() => setActiveQuiz(null)}
-              style={{ background: 'none', border: '1px solid var(--border)', color: 'var(--text-muted)', borderRadius: 'var(--radius-md)', padding: '6px 12px', cursor: 'pointer', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+      <section className="grid gap-3">
+        <Card className="overflow-hidden p-0">
+          <div className="flex items-center gap-3 border-b px-4 py-3.5">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setActiveQuiz(null)}
+              className="gap-1.5 text-[0.85rem] text-muted-foreground"
             >
-              <X size={14} /> Back
-            </button>
-              <span style={{ fontWeight: 700 }}>{activeQuiz.title}</span>
+              <X className="h-3.5 w-3.5" /> Back
+            </Button>
+              <span className="font-bold">{activeQuiz.title}</span>
           </div>
             <QuizFlow
               quiz={activeQuiz}
@@ -121,55 +120,53 @@ export default function AssignmentsPage() {
                 queryClient.invalidateQueries({ queryKey: ['student-progress', studentId] })
               }}
             />
-        </div>
+        </Card>
       </section>
     )
   }
 
   return (
-    <section style={{ display: 'grid', gap: 12 }}>
-      <div className="surface-card" style={{ padding: 16, display: 'grid', gap: 8 }}>
-        <h1 style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: '1.2rem' }}>
-          <ListChecks size={22} weight="duotone" />
-          <span>My Tasks</span>
-        </h1>
-        <div style={{ color: 'var(--text-muted)', fontSize: '0.84rem' }}>Choose one task and take it step by step - there is no rush.</div>
-        <div className="tid-banner">Take a break anytime. We save your place for you.</div>
-      </div>
+    <section className="grid gap-3">
+      <Card>
+        <CardContent className="grid gap-2 p-4">
+          <h1 className="m-0 inline-flex items-center gap-2 text-[1.2rem]">
+            <ListChecks className="h-[22px] w-[22px]" />
+            <span>My Tasks</span>
+          </h1>
+          <div className="text-[0.84rem] text-muted-foreground">Choose one task and take it step by step - there is no rush.</div>
+          <div className="rounded-xl border bg-accent px-3 py-2.5 text-[0.86rem] text-foreground">Take a break anytime. We save your place for you.</div>
+        </CardContent>
+      </Card>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div className="flex flex-wrap gap-2">
         {[
           ['all', `Everything ${rows.length}`],
           ['pending', `To Do ${rows.filter((x) => !x.completed).length}`],
           ['done', `Finished ${rows.filter((x) => x.completed).length}`],
         ].map(([key, label]) => (
-          <button
+          <Button
             key={key}
-            className="pill-button"
+            variant={filter === key ? 'default' : 'outline'}
             onClick={() => setFilter(key)}
-            style={{
-              background: filter === key ? 'var(--accent-soft)' : 'var(--surface)',
-              borderColor: filter === key ? 'var(--accent)' : 'var(--border)',
-              fontWeight: filter === key ? 700 : 500,
-            }}
+            className="gap-2 rounded-full font-bold"
           >
-            <FunnelSimple size={16} weight="duotone" />
+            <Funnel className="h-4 w-4" />
             <span>{label}</span>
-          </button>
+          </Button>
         ))}
       </div>
 
       {isLoading ? (
-        <div className="surface-card" style={{ padding: 24, display: 'flex', justifyContent: 'center' }}>
+        <Card><CardContent className="flex justify-center p-6">
           <Spinner />
-        </div>
+        </CardContent></Card>
       ) : visible.length === 0 ? (
-        <div className="surface-card" style={{ padding: 24, color: 'var(--text-muted)', textAlign: 'center' }}>
-          <Timer size={30} weight="duotone" />
-          <div style={{ marginTop: 8 }}>Nothing in this group right now. Try another group above.</div>
-        </div>
+        <Card><CardContent className="p-6 text-center text-muted-foreground">
+          <Timer className="mx-auto h-[30px] w-[30px]" />
+          <div className="mt-2">Nothing in this group right now. Try another group above.</div>
+        </CardContent></Card>
       ) : (
-        <div style={{ display: 'grid', gap: 8 }}>
+        <div className="grid gap-2">
           {visible.map(({ quiz, completed, score }) => (
             <QuizTile key={quiz.id} quiz={quiz} completed={completed} score={score} onStart={() => setActiveQuiz(quiz)} />
           ))}

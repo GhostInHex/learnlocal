@@ -2,18 +2,27 @@ import { useState, useEffect, useRef } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { getStudentProgress, exportStudentWithPin, deleteStudent, downloadReportCard, getReportCardSms } from '../api/client'
-import { FileZip, DownloadSimple, WarningCircle } from '@phosphor-icons/react'
+import { Archive, CircleAlert, Download } from 'lucide-react'
 import MasteryBadge from '../components/MasteryBadge'
 import FormattedText from '../components/FormattedText'
 import Spinner from '../components/Spinner'
+import { Alert, AlertDescription } from '../components/ui/alert'
+import { Button } from '../components/ui/button'
+import { Card, CardContent } from '../components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
+import { Progress } from '../components/ui/progress'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
 
 const BASE = window.location.origin
 
-const MASTERY_COLORS = {
-  red:   { bar: '#FF9800', bg: '#3a1a1a' },
-  amber: { bar: 'var(--color-warning)', bg: 'var(--color-surface-2)' },
-  green: { bar: '#639922', bg: '#1a2e0a' },
-  grey:  { bar: '#AAAAAA', bg: '#2a2a2a' },
+const MASTERY_BAR_COLORS = {
+  red:   '#FF9800',
+  amber: 'hsl(var(--warning))',
+  green: '#639922',
+  grey:  '#AAAAAA',
 }
 
 function masteryColor(val) {
@@ -33,28 +42,21 @@ function relativeTime(iso) {
 }
 
 function MasteryBar({ topic, mastery, level }) {
-  const key = masteryColor(mastery)
-  const col = MASTERY_COLORS[key]
   return (
-    <div style={{ marginBottom: 12 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4, fontSize: '0.85rem' }}>
-        <span style={{ color: 'var(--color-text)' }}>{topic}</span>
-        <span style={{ color: 'var(--color-text-muted)' }}>{Math.round(mastery * 100)}%</span>
+    <div className="mb-3">
+      <div className="mb-1 flex justify-between text-[0.85rem]">
+        <span className="text-foreground">{topic}</span>
+        <span className="text-muted-foreground">{Math.round(mastery * 100)}%</span>
       </div>
-      <div style={{ height: 8, background: 'var(--color-border)', borderRadius: 4, overflow: 'hidden' }}>
-        <div style={{
-          height: '100%', width: `${mastery * 100}%`,
-          background: col.bar, borderRadius: 4, transition: 'width 0.5s',
-        }} />
-      </div>
-      <div style={{ fontSize: '0.75rem', color: 'var(--color-text-hint)', marginTop: 2 }}>{level}</div>
+      <Progress value={mastery * 100} className="h-2" indicatorClassName="" style={{ '--progress-bg': MASTERY_BAR_COLORS[masteryColor(mastery)] }} />
+      <div className="mt-0.5 text-xs text-muted-foreground">{level}</div>
     </div>
   )
 }
 
 function ScoreSparkline({ quizzes, topic }) {
   const relevant = quizzes.filter(q => q.topic === topic).slice(0, 10).reverse()
-  if (relevant.length === 0) return <span style={{ color: 'var(--color-text-hint)', fontSize: '0.8rem' }}>Nothing yet</span>
+  if (relevant.length === 0) return <span className="text-[0.8rem] text-muted-foreground">Nothing yet</span>
 
   const W = 180, H = 46
   const PAD = 6
@@ -73,7 +75,7 @@ function ScoreSparkline({ quizzes, topic }) {
   }).join(' ')
 
   return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ display: 'block', maxWidth: '100%' }}>
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block max-w-full">
       <rect x="0" y="0" width={W} height={H} rx="10" fill="var(--color-surface-2)" />
       <line x1={PAD} x2={W - PAD} y1={H / 2} y2={H / 2} stroke="var(--color-border)" strokeWidth="1" />
       {points.length > 1 && <polyline points={pts} fill="none" stroke="var(--color-primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
@@ -171,7 +173,8 @@ export default function StudentProgress() {
     }
   }
 
-  async function handleGenerateReport() {    if (streaming) {
+  async function handleGenerateReport() {
+    if (streaming) {
       abortRef.current?.abort()
       return
     }
@@ -212,68 +215,44 @@ export default function StudentProgress() {
     }
   }
 
-  const sectionHead = { fontSize: '1rem', fontWeight: 700, color: 'var(--color-text)', marginBottom: 16, marginTop: 0 }
-  const card = {
-    background: 'var(--color-surface)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius-lg)',
-    padding: '20px 16px',
-    marginBottom: 24,
-  }
-
   if (isLoading) return (
-    <div style={{ minHeight: '100vh', background: 'var(--color-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div className="flex min-h-screen items-center justify-center bg-background">
       <Spinner size={32} />
     </div>
   )
 
   if (error || !progress) return (
-    <div style={{ minHeight: '100vh', background: 'var(--color-bg)', padding: 24, color: 'var(--color-danger)' }}>
-      We could not load this learner's page just now. <Link to="/teacher">← Go back</Link>
+    <div className="min-h-screen bg-background p-6 text-destructive">
+      We could not load this learner&apos;s page just now. <Link to="/teacher">← Go back</Link>
     </div>
   )
 
   const { student, mastery_by_topic, recent_quizzes, sessions, level } = progress
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--color-bg)', color: 'var(--color-text)' }}>
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-
-      <header style={{ padding: '14px 20px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)', display: 'flex', alignItems: 'center', gap: 12 }}>
-        <Link to="/teacher" style={{ color: 'var(--color-text-muted)', textDecoration: 'none', fontSize: '0.9rem', minHeight: 44, display: 'inline-flex', alignItems: 'center', paddingRight: 12 }}>
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="flex items-center gap-3 border-b bg-card px-5 py-3.5">
+        <Link to="/teacher" className="inline-flex min-h-11 items-center pr-3 text-[0.9rem] text-muted-foreground no-underline">
           ← Back to class home
         </Link>
-        <span style={{ fontWeight: 700, fontSize: '1.05rem', flex: 1 }}>
+        <span className="flex-1 text-[1.05rem] font-bold">
           {student.name} — Learning progress
         </span>
-        <button
+        <Button
           type="button"
           onClick={() => setExportOpen(true)}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '8px 16px',
-            minHeight: 40,
-            background: 'var(--color-primary)',
-            color: '#fff',
-            border: 'none',
-            borderRadius: 'var(--radius-md)',
-            fontSize: '0.9rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
+          className="gap-1.5 text-[0.9rem] font-semibold"
         >
-          <DownloadSimple size={16} weight="bold" />
+          <Download className="h-4 w-4" />
           Save Profile as a File
-        </button>
+        </Button>
         <MasteryBadge level={level} />
       </header>
 
-      <main style={{ maxWidth: 860, margin: '0 auto', padding: '24px 16px' }}>
+      <main className="mx-auto max-w-[860px] px-4 py-6">
 
         {/* Summary strip */}
-        <div style={{ display: 'flex', gap: 16, marginBottom: 24, flexWrap: 'wrap' }}>
+        <div className="mb-6 flex flex-wrap gap-4">
           {[
             ['Home language', student.language],
             ['Class level', student.grade_level],
@@ -281,201 +260,203 @@ export default function StudentProgress() {
             ['Last here', relativeTime(student.last_active)],
             ['Topics explored', mastery_by_topic.length],
           ].map(([label, val]) => (
-            <div key={label} style={{ ...card, padding: '14px 18px', marginBottom: 0, flex: 1, minWidth: 100, textAlign: 'center' }}>
-              <div style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--color-primary)' }}>{val}</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', marginTop: 2 }}>{label}</div>
-            </div>
+            <Card key={label} className="min-w-[100px] flex-1 p-[14px_18px] text-center">
+              <div className="text-[1.2rem] font-bold text-primary">{val}</div>
+              <div className="mt-0.5 text-xs text-muted-foreground">{label}</div>
+            </Card>
           ))}
         </div>
 
         {/* Mastery bars */}
-        <section style={card}>
-          <h2 style={sectionHead}>How Each Topic Is Growing</h2>
-          {mastery_by_topic.length === 0
-            ? <p style={{ color: 'var(--color-text-hint)' }}>No topics checked yet - learning will show up here soon.</p>
-            : mastery_by_topic.map(m => (
-                <MasteryBar key={m.topic} topic={m.topic} mastery={m.mastery} level={m.level} />
-              ))
-          }
-        </section>
+        <Card className="mb-6">
+          <CardContent className="p-5 px-4">
+            <h2 className="mb-4 mt-0 text-base font-bold">How Each Topic Is Growing</h2>
+            {mastery_by_topic.length === 0
+              ? <p className="text-muted-foreground">No topics checked yet - learning will show up here soon.</p>
+              : mastery_by_topic.map(m => (
+                  <MasteryBar key={m.topic} topic={m.topic} mastery={m.mastery} level={m.level} />
+                ))
+            }
+          </CardContent>
+        </Card>
 
         {/* Quiz score sparklines */}
         {mastery_by_topic.length > 0 && recent_quizzes.length > 0 && (
-          <section style={card}>
-            <h2 style={sectionHead}>Recent Practice Scores (last 10 for each topic)</h2>
-            {mastery_by_topic.map(m => (
-              <div key={m.topic} style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12 }}>
-                <span style={{ width: 160, fontSize: '0.85rem', color: 'var(--color-text-muted)', flexShrink: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.topic}</span>
-                <ScoreSparkline quizzes={recent_quizzes} topic={m.topic} />
-              </div>
-            ))}
-          </section>
+          <Card className="mb-6">
+            <CardContent className="p-5 px-4">
+              <h2 className="mb-4 mt-0 text-base font-bold">Recent Practice Scores (last 10 for each topic)</h2>
+              {mastery_by_topic.map(m => (
+                <div key={m.topic} className="mb-3 flex items-center gap-4">
+                  <span className="w-40 shrink-0 truncate whitespace-nowrap text-[0.85rem] text-muted-foreground">{m.topic}</span>
+                  <ScoreSparkline quizzes={recent_quizzes} topic={m.topic} />
+                </div>
+              ))}
+            </CardContent>
+          </Card>
         )}
 
         {/* Session history */}
-        <section style={card}>
-          <h2 style={sectionHead}>Recent Learning Time</h2>
-          {sessions.length === 0
-            ? <p style={{ color: 'var(--color-text-hint)' }}>No learning time yet - it will appear here.</p>
-            : (
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
-                  <thead>
-                    <tr style={{ borderBottom: '1px solid var(--color-border)' }}>
+        <Card className="mb-6">
+          <CardContent className="p-5 px-4">
+            <h2 className="mb-4 mt-0 text-base font-bold">Recent Learning Time</h2>
+            {sessions.length === 0
+              ? <p className="text-muted-foreground">No learning time yet - it will appear here.</p>
+              : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
                       {['When', 'Messages shared', 'Topics covered'].map(h => (
-                        <th key={h} style={{ padding: '8px 12px', textAlign: 'left', color: 'var(--color-text-muted)', fontWeight: 600 }}>{h}</th>
+                        <TableHead key={h}>{h}</TableHead>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sessions.map((s, i) => (
-                      <tr key={s.id} style={{ borderBottom: i < sessions.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
-                        <td style={{ padding: '8px 12px', color: 'var(--color-text-muted)' }}>{relativeTime(s.started_at)}</td>
-                        <td style={{ padding: '8px 12px' }}>{s.message_count}</td>
-                        <td style={{ padding: '8px 12px', color: 'var(--color-text-muted)', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {sessions.map((s) => (
+                      <TableRow key={s.id}>
+                        <TableCell className="text-muted-foreground">{relativeTime(s.started_at)}</TableCell>
+                        <TableCell>{s.message_count}</TableCell>
+                        <TableCell className="max-w-[200px] truncate whitespace-nowrap text-muted-foreground">
                           {(() => { try { return JSON.parse(s.topics_covered || '[]').join(', ') || '—' } catch { return '—' } })()}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-            )
-          }
-        </section>
+                  </TableBody>
+                </Table>
+              )
+            }
+          </CardContent>
+        </Card>
 
         {/* Parent report card */}
-        <section style={card}>
-          <h2 style={sectionHead}>Report Card for Home</h2>
-          <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginTop: 0 }}>
-            A one-page summary to share with parents — works on paper, no internet needed.
-          </p>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={handleDownloadCard}
-              disabled={cardBusy}
-              style={{ padding: '8px 20px', minHeight: 40, background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer', opacity: cardBusy ? 0.7 : 1 }}
-            >
-              {cardBusy ? 'Preparing…' : 'Download Report Card (PDF)'}
-            </button>
-            <button
-              type="button"
-              onClick={handleCopySms}
-              disabled={smsBusy}
-              style={{ padding: '8px 20px', minHeight: 40, background: 'var(--color-surface-2)', color: 'var(--color-text)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer' }}
-            >
-              {smsBusy ? 'Copying…' : 'Copy SMS Summary'}
-            </button>
-          </div>
-          {cardError && <p style={{ color: 'var(--color-danger)', fontSize: '0.85rem' }}>{cardError}</p>}
-          {smsText && (
-            <pre style={{ background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: 12, fontSize: '0.85rem', whiteSpace: 'pre-wrap', marginTop: 12 }}>{smsText}</pre>
-          )}
-        </section>
+        <Card className="mb-6">
+          <CardContent className="p-5 px-4">
+            <h2 className="mb-4 mt-0 text-base font-bold">Report Card for Home</h2>
+            <p className="mt-0 text-[0.9rem] text-muted-foreground">
+              A one-page summary to share with parents — works on paper, no internet needed.
+            </p>
+            <div className="flex flex-wrap gap-2.5">
+              <Button
+                type="button"
+                onClick={handleDownloadCard}
+                disabled={cardBusy}
+                className="min-h-10 px-5 text-[0.9rem] font-semibold"
+              >
+                {cardBusy ? 'Preparing…' : 'Download Report Card (PDF)'}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleCopySms}
+                disabled={smsBusy}
+                className="min-h-10 px-5 text-[0.9rem] font-semibold"
+              >
+                {smsBusy ? 'Copying…' : 'Copy SMS Summary'}
+              </Button>
+            </div>
+            {cardError && <p className="text-[0.85rem] text-destructive">{cardError}</p>}
+            {smsText && (
+              <pre className="mt-3 whitespace-pre-wrap rounded-[var(--radius-md)] border bg-muted p-3 text-[0.85rem]">{smsText}</pre>
+            )}
+          </CardContent>
+        </Card>
 
         {/* AI Report */}
-        <section style={card}>
-          <h2 style={sectionHead}>Progress Story</h2>
-          <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap', alignItems: 'center' }}>
-            <select
-              value={reportLang}
-              onChange={e => setReportLang(e.target.value)}
-              style={{ padding: '8px 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', background: 'var(--color-surface-2)', color: 'var(--color-text)', fontSize: '0.9rem' }}
-            >
-              {[['en','English'],['ar','Arabic'],['fr','French'],['sw','Swahili'],['so','Somali'],['am','Amharic']].map(([code, label]) => (
-                <option key={code} value={code}>{label}</option>
-              ))}
-            </select>
-            <button
-              onClick={handleGenerateReport}
-              style={{
-                padding: '8px 20px', minHeight: 40,
-                background: streaming ? 'var(--color-danger)' : 'var(--color-primary)',
-                color: '#fff', border: 'none', borderRadius: 'var(--radius-md)',
-                fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer',
-              }}
-            >
-              {streaming ? 'Stop for now' : 'Write the Progress Story'}
-            </button>
-          </div>
-          {(reportText || streaming) && (
-            <div style={{
-              background: 'var(--color-surface-2)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius-md)',
-              padding: '16px',
-              fontSize: '0.9rem',
-              lineHeight: 1.7,
-              whiteSpace: 'normal',
-              color: 'var(--color-text)',
-              minHeight: 80,
-            }}>
-              <FormattedText text={reportText} fontSize={14} headingSize={16} color="var(--color-text)" />
-              {streaming && <span style={{ display: 'inline-flex', marginLeft: 8, verticalAlign: 'middle' }}><Spinner size={14} /></span>}
+        <Card className="mb-6">
+          <CardContent className="p-5 px-4">
+            <h2 className="mb-4 mt-0 text-base font-bold">Progress Story</h2>
+            <div className="mb-4 flex flex-wrap items-center gap-2.5">
+              <Select value={reportLang} onValueChange={setReportLang}>
+                <SelectTrigger className="w-[160px] bg-muted text-[0.9rem]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {[['en','English'],['ar','Arabic'],['fr','French'],['sw','Swahili'],['so','Somali'],['am','Amharic']].map(([code, label]) => (
+                    <SelectItem key={code} value={code}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button
+                onClick={handleGenerateReport}
+                variant={streaming ? 'destructive' : 'default'}
+                className="min-h-10 px-5 text-[0.9rem] font-semibold"
+              >
+                {streaming ? 'Stop for now' : 'Write the Progress Story'}
+              </Button>
             </div>
-          )}
-        </section>
+            {(reportText || streaming) && (
+              <div className="min-h-20 rounded-[var(--radius-md)] border bg-muted p-4 text-[0.9rem] leading-[1.7] text-foreground">
+                <FormattedText text={reportText} fontSize={14} headingSize={16} color="var(--color-text)" />
+                {streaming && <span className="ml-2 inline-flex align-middle"><Spinner size={14} /></span>}
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
       </main>
 
       {/* Export Modal */}
-      {exportOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.52)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16 }}>
-          <div style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, boxShadow: '0 18px 48px rgba(0,0,0,0.28)', display: 'grid', gap: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ background: 'rgba(181,84,44,0.12)', color: 'var(--color-primary)', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
-                <DownloadSimple size={20} weight="duotone" />
-              </div>
+      <Dialog open={exportOpen} onOpenChange={(open) => { if (!open) { setExportOpen(false); setExportPin(''); setExportError('') } }}>
+        <DialogContent className="w-full max-w-[420px] p-6">
+          <DialogHeader>
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex rounded-xl bg-accent p-2.5 text-accent-foreground">
+                <Download className="h-5 w-5" />
+              </span>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Save This Learner's Profile</h3>
-                <div style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>{student.name}</div>
+                <DialogTitle className="text-[1.1rem]">Save This Learner&apos;s Profile</DialogTitle>
+                <DialogDescription className="text-[0.85rem]">{student.name}</DialogDescription>
               </div>
             </div>
-            <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>Type the learner's PIN to download a protected ZIP file.</p>
-            <input
-              value={exportPin}
-              onChange={(e) => setExportPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              maxLength={4}
-              inputMode="numeric"
-              placeholder="0000"
-              style={{ border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '10px 14px', fontSize: '1rem', fontWeight: 700, letterSpacing: 4, textAlign: 'center', background: 'var(--color-surface-2)', color: 'var(--color-text)' }}
-            />
-            {exportError && <div style={{ background: '#FFF3E0', color: '#FF9800', borderRadius: 10, padding: 10, fontSize: '0.85rem' }}>{exportError}</div>}
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button type="button" onClick={() => { setExportOpen(false); setExportPin(''); setExportError('') }} style={{ flex: 1, minHeight: 44, padding: '10px 14px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', background: 'var(--color-surface-2)', color: 'var(--color-text)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer' }}>Not now</button>
-              <button type="button" onClick={submitExport} disabled={exportBusy || !exportPin} style={{ flex: 1, minHeight: 44, padding: '10px 14px', borderRadius: 'var(--radius-md)', border: 'none', background: 'var(--color-primary)', color: '#fff', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: exportBusy || !exportPin ? 0.7 : 1 }}>
-                {exportBusy ? 'Saving...' : 'Download ZIP'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </DialogHeader>
+          <p className="m-0 text-[0.9rem] text-muted-foreground">Type the learner&apos;s PIN to download a protected ZIP file.</p>
+          <Input
+            value={exportPin}
+            onChange={(e) => setExportPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            maxLength={4}
+            inputMode="numeric"
+            placeholder="0000"
+            className="bg-muted text-center text-base font-bold tracking-[4px]"
+          />
+          {exportError && (
+            <Alert className="bg-accent">
+              <AlertDescription className="text-[0.85rem] text-[hsl(var(--warning))]">{exportError}</AlertDescription>
+            </Alert>
+          )}
+          <DialogFooter className="gap-2.5 sm:gap-2.5">
+            <Button type="button" variant="outline" onClick={() => { setExportOpen(false); setExportPin(''); setExportError('') }} className="min-h-11 flex-1 text-[0.9rem] font-semibold">Not now</Button>
+            <Button type="button" onClick={submitExport} disabled={exportBusy || !exportPin} className="min-h-11 flex-1 items-center justify-center gap-1.5 text-[0.9rem] font-semibold">
+              {exportBusy ? 'Saving...' : 'Download ZIP'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Delete Confirmation Modal */}
-      {deletePromptOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.52)', display: 'grid', placeItems: 'center', zIndex: 10000, padding: 16 }}>
-          <div style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, boxShadow: '0 18px 48px rgba(0,0,0,0.28)', display: 'grid', gap: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ background: '#fef2f2', color: '#dc2626', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
-                <WarningCircle size={20} weight="duotone" />
-              </div>
+      <Dialog open={deletePromptOpen} onOpenChange={(open) => { if (!open && !deletePromptBusy) setDeletePromptOpen(false) }}>
+        <DialogContent className="w-full max-w-[420px] p-6">
+          <DialogHeader>
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex rounded-xl bg-red-50 p-2.5 text-[#dc2626] dark:bg-red-950">
+                <CircleAlert className="h-5 w-5" />
+              </span>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Remove this learner's record?</h3>
-                <div style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>{student.name}</div>
+                <DialogTitle className="text-[1.1rem]">Remove this learner&apos;s record?</DialogTitle>
+                <DialogDescription className="text-[0.85rem]">{student.name}</DialogDescription>
               </div>
             </div>
-            <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>Your ZIP is saved on this device. Would you like to remove this learner's record here as well?</p>
-            {deletePromptError && <div style={{ background: '#FFF3E0', color: '#FF9800', borderRadius: 10, padding: 10, fontSize: '0.85rem' }}>{deletePromptError}</div>}
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button type="button" onClick={() => { setDeletePromptOpen(false); setDeletePromptError(''); navigate('/teacher?view=manage', { replace: true }); }} style={{ flex: 1, minHeight: 44, padding: '10px 14px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', background: 'var(--color-surface-2)', color: 'var(--color-text)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer' }} disabled={deletePromptBusy}>Keep It</button>
-              <button type="button" onClick={confirmDeleteAfterExport} disabled={deletePromptBusy} style={{ flex: 1, minHeight: 44, padding: '10px 14px', borderRadius: 'var(--radius-md)', border: 'none', background: 'var(--color-primary)', color: '#fff', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: deletePromptBusy ? 0.7 : 1 }}>
-                {deletePromptBusy ? 'Removing...' : 'Remove Record'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </DialogHeader>
+          <p className="m-0 text-[0.9rem] text-muted-foreground">Your ZIP is saved on this device. Would you like to remove this learner&apos;s record here as well?</p>
+          {deletePromptError && (
+            <Alert className="bg-accent">
+              <AlertDescription className="text-[0.85rem] text-[hsl(var(--warning))]">{deletePromptError}</AlertDescription>
+            </Alert>
+          )}
+          <DialogFooter className="gap-2.5 sm:gap-2.5">
+            <Button type="button" variant="outline" onClick={() => { setDeletePromptOpen(false); setDeletePromptError(''); navigate('/teacher?view=manage', { replace: true }); }} className="min-h-11 flex-1 text-[0.9rem] font-semibold" disabled={deletePromptBusy}>Keep It</Button>
+            <Button type="button" onClick={confirmDeleteAfterExport} disabled={deletePromptBusy} className="min-h-11 flex-1 items-center justify-center text-[0.9rem] font-semibold">
+              {deletePromptBusy ? 'Removing...' : 'Remove Record'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

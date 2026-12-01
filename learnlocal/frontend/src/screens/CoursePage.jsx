@@ -3,19 +3,24 @@ import { useParams, useOutletContext } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowRight,
-  ArrowSquareOut,
+  ArrowUpRight,
   BookOpenText,
-  CheckCircle,
-  ClipboardText,
+  CircleCheck,
+  CircleX,
+  ClipboardList,
   FileText,
   Lightbulb,
-  PencilSimpleLine,
+  PencilLine,
   Play,
   X,
-  XCircle,
-} from '@phosphor-icons/react'
+} from 'lucide-react'
 import { getMaterialsBySubject, getQuizzesBySubject, submitQuiz, getStudentProgress } from '../api/client'
 import MaterialViewer from '../components/MaterialViewer'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { Card, CardContent } from '../components/ui/card'
+import { Progress } from '../components/ui/progress'
+import { cn } from '../lib/utils'
 
 function fileExt(path) {
   return (path || '').split('.').pop().toLowerCase()
@@ -31,9 +36,9 @@ function fileLabel(path) {
 function TypeBadge({ path }) {
   const { label, bg, color, border } = fileLabel(path)
   return (
-    <span style={{ padding: '2px 8px', borderRadius: 'var(--radius-sm)', fontSize: '0.7rem', fontWeight: 700, background: bg, color, border: `1px solid ${border}` }}>
+    <Badge variant="outline" className="shrink-0 rounded-[var(--radius-sm)] text-[0.7rem] font-bold" style={{ background: bg, color, borderColor: border }}>
       {label}
-    </span>
+    </Badge>
   )
 }
 
@@ -74,7 +79,7 @@ export function QuizFlow({ quiz, studentId, onDone }) {
 
   if (result) {
     const pct = Math.round(result.score * 100)
-    const color = pct >= 75 ? 'var(--color-success)' : pct >= 40 ? 'var(--color-primary)' : 'var(--color-text-muted)'
+    const color = pct >= 75 ? 'hsl(var(--success))' : pct >= 40 ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'
     const message = pct === 100
       ? 'Wow, you knew every one - amazing work!'
       : pct >= 75
@@ -84,91 +89,86 @@ export function QuizFlow({ quiz, studentId, onDone }) {
           : 'Good try - rest a little, then come back when you are ready.'
 
     return (
-      <div style={{ padding: '28px 16px', textAlign: 'center', maxWidth: 460, margin: '0 auto' }}>
-        <div style={{ fontSize: '3rem', fontWeight: 800, color, marginBottom: 6 }}>{pct}%</div>
-        <div style={{ color: 'var(--color-text-muted)', marginBottom: 20 }}>{Math.round(result.score * questions.length)} of {questions.length} answered well</div>
-        <div style={{ fontSize: '1rem', color: 'var(--color-text)', marginBottom: 24 }}>{message}</div>
-        <button onClick={onDone} style={{ padding: '12px 28px', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: 'pointer', fontSize: '0.95rem' }}>
+      <div className="mx-auto max-w-[460px] px-4 py-7 text-center">
+        <div className="mb-1.5 text-[3rem] font-extrabold" style={{ color }}>{pct}%</div>
+        <div className="mb-5 text-muted-foreground">{Math.round(result.score * questions.length)} of {questions.length} answered well</div>
+        <div className="mb-6 text-base text-foreground">{message}</div>
+        <Button onClick={onDone} className="px-7 py-3 text-[0.95rem] font-semibold">
           Back to My Learning
-        </button>
+        </Button>
       </div>
     )
   }
 
   return (
-    <div style={{ padding: '20px 16px', maxWidth: 560, margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
-        <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{idx + 1} / {questions.length}</span>
-        <div style={{ flex: 1, height: 4, background: 'var(--color-border)', borderRadius: 2, overflow: 'hidden' }}>
-          <div style={{ height: '100%', background: 'var(--color-primary)', width: `${((idx + 1) / questions.length) * 100}%`, transition: 'width 0.3s' }} />
-        </div>
+    <div className="mx-auto max-w-[560px] px-4 py-5">
+      <div className="mb-5 flex items-center gap-2.5">
+        <span className="whitespace-nowrap text-[0.8rem] text-muted-foreground">{idx + 1} / {questions.length}</span>
+        <Progress value={((idx + 1) / questions.length) * 100} className="h-1 flex-1" />
       </div>
 
-      <div style={{ background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '18px', marginBottom: 14, fontWeight: 600, lineHeight: 1.5 }}>
-        {question.question}
-      </div>
+      <Card className="mb-3.5 bg-muted font-semibold leading-relaxed">
+        <CardContent className="p-[18px]">
+          {question.question}
+        </CardContent>
+      </Card>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
+      <div className="mb-4 flex flex-col gap-2">
         {(question.options || []).map((opt, i) => {
-          let bg = 'var(--color-surface)'
-          let border = 'var(--color-border)'
-          let color = 'var(--color-text)'
+          let cls = 'border-border bg-card text-foreground'
           let endIcon = null
           let endLabel = null
 
           if (confirmed) {
             if (opt === question.correct_answer) {
-              bg = '#0f2c23'
-              border = '#2c9b7d'
-              color = '#7ddfbf'
-              endIcon = <CheckCircle size={20} weight="bold" />
+              cls = 'border-[#2c9b7d] bg-[#0f2c23] text-[#7ddfbf]'
+              endIcon = <CircleCheck className="h-5 w-5" />
               endLabel = 'You got it'
             } else if (opt === sel) {
-              bg = 'rgba(115, 201, 247, 0.12)'
-              border = 'var(--color-primary)'
-              color = 'var(--color-text)'
-              endIcon = <XCircle size={20} weight="bold" />
+              cls = 'border-primary bg-accent text-foreground'
+              endIcon = <CircleX className="h-5 w-5" />
               endLabel = 'Let\'s look again'
             }
           } else if (opt === sel) {
-            border = 'var(--color-primary)'
-            bg = 'var(--color-surface-2)'
+            cls = 'border-primary bg-muted text-foreground'
           }
 
           return (
-            <button
+            <Button
               key={i}
               onClick={() => !confirmed && setSel(opt)}
-              style={{ padding: '12px 14px', textAlign: 'left', background: bg, border: `2px solid ${border}`, color, borderRadius: 'var(--radius-md)', fontSize: '0.92rem', cursor: confirmed ? 'default' : 'pointer', transition: 'all 0.12s', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}
+              variant="outline"
+              disabled={confirmed}
+              className={cn('h-auto min-h-[48px] justify-between whitespace-normal border-2 px-3.5 py-3 text-left text-[0.92rem] font-normal', cls)}
             >
               <span>{opt}</span>
               {endIcon ? (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.85rem', fontWeight: 700 }}>
+                <span className="inline-flex items-center gap-1.5 text-[0.85rem] font-bold">
                   {endIcon}
                   <span>{endLabel}</span>
                 </span>
               ) : null}
-            </button>
+            </Button>
           )
         })}
       </div>
 
       {confirmed && question.explanation && (
-        <div style={{ background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '10px 14px', fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: 14, lineHeight: 1.6, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Lightbulb size={15} />
+        <div className="mb-3.5 flex items-center gap-2 rounded-[var(--radius-md)] border bg-muted px-3.5 py-2.5 text-[0.85rem] leading-relaxed text-muted-foreground">
+          <Lightbulb className="h-[15px] w-[15px] shrink-0" />
           <span>{question.explanation}</span>
         </div>
       )}
 
       {!confirmed ? (
-        <button onClick={confirm} disabled={!sel} style={{ width: '100%', padding: '12px', background: sel ? 'var(--color-primary)' : 'var(--color-primary-dim)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: sel ? 'pointer' : 'default', fontSize: '0.95rem' }}>
+        <Button onClick={confirm} disabled={!sel} className="w-full p-3 text-[0.95rem] font-semibold">
           Check My Answer
-        </button>
+        </Button>
       ) : (
-        <button onClick={next} style={{ width: '100%', padding: '12px', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: 'pointer', fontSize: '0.95rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <Button onClick={next} className="inline-flex w-full items-center justify-center gap-2 p-3 text-[0.95rem] font-semibold">
           <span>{idx + 1 < questions.length ? 'Next Question' : 'See How I Did'}</span>
-          {idx + 1 < questions.length && <ArrowRight size={14} />}
-        </button>
+          {idx + 1 < questions.length && <ArrowRight className="h-3.5 w-3.5" />}
+        </Button>
       )}
     </div>
   )
@@ -199,74 +199,76 @@ export default function CoursePage() {
   }
 
   return (
-    <div style={{ padding: '24px 20px', maxWidth: 900, margin: '0 auto' }}>
+    <div className="mx-auto max-w-[900px] px-5 py-6">
       {viewing && <MaterialViewer material={viewing} onClose={() => setViewing(null)} />}
 
-      <div className="surface-card" style={{ padding: 20, marginBottom: 20 }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-          <BookOpenText size={22} weight="duotone" />
-          <h1 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0 }}>{decoded}</h1>
-        </div>
-        <p style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem', margin: '0 0 12px' }}>
-          {materials.length} reading{materials.length !== 1 ? 's' : ''} and {quizzes.length} practice quiz{quizzes.length !== 1 ? 'zes' : ''} waiting for you
-        </p>
-        {subjectMastery.length > 0 ? (
-          <div style={{ display: 'grid', gap: 8 }}>
-            {subjectMastery.map(m => {
-              const pct = Math.round(m.mastery * 100)
-              const bar = m.mastery < 0.40 ? '#FF9800' : m.mastery < 0.75 ? '#EF9F27' : '#639922'
-              return (
-                <div key={m.topic}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: 3 }}>
-                    <span style={{ color: 'var(--color-text-muted)' }}>{m.topic}</span>
-                    <span style={{ fontWeight: 600, color: bar }}>{pct}%</span>
-                  </div>
-                  <div style={{ height: 6, background: 'var(--color-border)', borderRadius: 3, overflow: 'hidden' }}>
-                    <div style={{ width: `${pct}%`, height: '100%', background: bar, borderRadius: 3, transition: 'width 0.4s' }} />
-                  </div>
-                </div>
-              )
-            })}
+      <Card className="mb-5">
+        <CardContent className="p-5">
+          <div className="mb-1.5 inline-flex items-center gap-2">
+            <BookOpenText className="h-[22px] w-[22px]" />
+            <h1 className="m-0 text-[1.35rem] font-extrabold">{decoded}</h1>
           </div>
-        ) : (
-          <div style={{ fontSize: '0.82rem', color: 'var(--color-text-hint)' }}>You have not started here yet - begin anytime you like.</div>
-        )}
-      </div>
+          <p className="mb-3 text-[0.88rem] text-muted-foreground">
+            {materials.length} reading{materials.length !== 1 ? 's' : ''} and {quizzes.length} practice quiz{quizzes.length !== 1 ? 'zes' : ''} waiting for you
+          </p>
+          {subjectMastery.length > 0 ? (
+            <div className="grid gap-2">
+              {subjectMastery.map(m => {
+                const pct = Math.round(m.mastery * 100)
+                const bar = m.mastery < 0.40 ? '#FF9800' : m.mastery < 0.75 ? '#EF9F27' : '#639922'
+                return (
+                  <div key={m.topic}>
+                    <div className="mb-[3px] flex justify-between text-[0.82rem]">
+                      <span className="text-muted-foreground">{m.topic}</span>
+                      <span className="font-semibold" style={{ color: bar }}>{pct}%</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded bg-border">
+                      <div className="h-full rounded transition-all" style={{ width: `${pct}%`, background: bar }} />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="text-[0.82rem] text-muted-foreground">You have not started here yet - begin anytime you like.</div>
+          )}
+        </CardContent>
+      </Card>
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 18, flexWrap: 'wrap' }}>
-        <button onClick={() => { setTab('materials'); setTakingQuiz(null) }} style={{ padding: '9px 14px', borderRadius: 'var(--radius-md)', fontWeight: tab === 'materials' ? 700 : 500, background: tab === 'materials' ? 'var(--color-primary)' : 'transparent', color: tab === 'materials' ? '#fff' : 'var(--color-text-muted)', border: tab === 'materials' ? 'none' : '1px solid var(--color-border)', cursor: 'pointer', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <FileText size={16} />
+      <div className="mb-[18px] flex flex-wrap gap-2">
+        <Button onClick={() => { setTab('materials'); setTakingQuiz(null) }} variant={tab === 'materials' ? 'default' : 'outline'} className="gap-2 px-3.5 py-2 text-[0.88rem]">
+          <FileText className="h-4 w-4" />
           <span>Read & Learn {!matLoad && `(${materials.length})`}</span>
-        </button>
-        <button onClick={() => { setTab('quizzes'); setTakingQuiz(null) }} style={{ padding: '9px 14px', borderRadius: 'var(--radius-md)', fontWeight: tab === 'quizzes' ? 700 : 500, background: tab === 'quizzes' ? 'var(--color-primary)' : 'transparent', color: tab === 'quizzes' ? '#fff' : 'var(--color-text-muted)', border: tab === 'quizzes' ? 'none' : '1px solid var(--color-border)', cursor: 'pointer', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <PencilSimpleLine size={16} />
+        </Button>
+        <Button onClick={() => { setTab('quizzes'); setTakingQuiz(null) }} variant={tab === 'quizzes' ? 'default' : 'outline'} className="gap-2 px-3.5 py-2 text-[0.88rem]">
+          <PencilLine className="h-4 w-4" />
           <span>Practice Quizzes {!quizLoad && `(${quizzes.length})`}</span>
-        </button>
+        </Button>
       </div>
 
       {tab === 'materials' && (
         matLoad ? (
-          <p style={{ color: 'var(--color-text-muted)' }}>Getting things ready...</p>
+          <p className="text-muted-foreground">Getting things ready...</p>
         ) : materials.length === 0 ? (
-          <div className="surface-card" style={{ padding: '36px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
-            <FileText size={34} />
-            <div style={{ marginTop: 8 }}>No readings here yet - your teacher will add some soon.</div>
-          </div>
+          <Card><CardContent className="p-9 text-center text-muted-foreground">
+            <FileText className="mx-auto h-[34px] w-[34px]" />
+            <div className="mt-2">No readings here yet - your teacher will add some soon.</div>
+          </CardContent></Card>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
             {materials.map((m) => (
-              <div key={m.id} className="surface-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                  <span style={{ fontWeight: 700, fontSize: '0.92rem', flex: 1, lineHeight: 1.4 }}>{m.title}</span>
+              <Card key={m.id} className="flex flex-col gap-2.5 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="flex-1 text-[0.92rem] font-bold leading-snug">{m.title}</span>
                   <TypeBadge path={m.file_path} />
                 </div>
-                {m.faiss_indexed ? <span style={{ fontSize: '0.72rem', color: 'var(--color-success)', display: 'inline-flex', alignItems: 'center', gap: 6 }}><CheckCircle size={13} />Ready to explore with help</span> : null}
-                <span style={{ fontSize: '0.74rem', color: 'var(--color-text-hint)' }}>{relTime(m.created_at)}</span>
-                <button onClick={() => setViewing(m)} style={{ padding: '9px', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: 'pointer', fontSize: '0.88rem', marginTop: 'auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                  <ArrowSquareOut size={14} />
+                {m.faiss_indexed ? <span className="inline-flex items-center gap-1.5 text-xs text-[hsl(var(--success))]"><CircleCheck className="h-[13px] w-[13px]" />Ready to explore with help</span> : null}
+                <span className="text-xs text-muted-foreground">{relTime(m.created_at)}</span>
+                <Button onClick={() => setViewing(m)} className="mt-auto gap-2 px-2.5 py-2 text-[0.88rem] font-semibold">
+                  <ArrowUpRight className="h-3.5 w-3.5" />
                   <span>Open</span>
-                </button>
-              </div>
+                </Button>
+              </Card>
             ))}
           </div>
         )
@@ -274,39 +276,41 @@ export default function CoursePage() {
 
       {tab === 'quizzes' && (
         takingQuiz ? (
-          <div className="surface-card" style={{ overflow: 'hidden' }}>
-            <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', gap: 12 }}>
-              <button onClick={() => setTakingQuiz(null)} style={{ background: 'none', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)', borderRadius: 'var(--radius-md)', padding: '6px 12px', cursor: 'pointer', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <X size={14} />
+          <Card className="overflow-hidden p-0">
+            <div className="flex items-center gap-3 border-b px-4 py-3.5">
+              <Button onClick={() => setTakingQuiz(null)} variant="outline" size="sm" className="gap-1.5 text-[0.85rem] text-muted-foreground">
+                <X className="h-3.5 w-3.5" />
                 <span>Back</span>
-              </button>
-              <span style={{ fontWeight: 700 }}>{takingQuiz.title}</span>
+              </Button>
+              <span className="font-bold">{takingQuiz.title}</span>
             </div>
             <QuizFlow quiz={takingQuiz} studentId={studentId} onDone={() => setTakingQuiz(null)} />
-          </div>
+          </Card>
         ) : quizLoad ? (
-          <p style={{ color: 'var(--color-text-muted)' }}>Getting things ready...</p>
+          <p className="text-muted-foreground">Getting things ready...</p>
         ) : quizzes.length === 0 ? (
-          <div className="surface-card" style={{ padding: '36px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
-            <ClipboardText size={34} />
-            <div style={{ marginTop: 8 }}>No practice here yet - check back soon for something new.</div>
-          </div>
+          <Card><CardContent className="p-9 text-center text-muted-foreground">
+            <ClipboardList className="mx-auto h-[34px] w-[34px]" />
+            <div className="mt-2">No practice here yet - check back soon for something new.</div>
+          </CardContent></Card>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="flex flex-col gap-2.5">
             {quizzes.map((q) => (
-              <div key={q.id} className="surface-card" style={{ padding: 16, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-                <PencilSimpleLine size={20} />
-                <div style={{ flex: 1, minWidth: 140 }}>
-                  <div style={{ fontWeight: 700, marginBottom: 2 }}>{q.title}</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>
-                    {q.question_count} question{q.question_count !== 1 ? 's' : ''} · {q.assigned_to === 'all' ? 'For everyone' : 'Just for you'}
+              <Card key={q.id}>
+                <CardContent className="flex flex-wrap items-center gap-3.5 p-4">
+                  <PencilLine className="h-5 w-5 shrink-0" />
+                  <div className="min-w-[140px] flex-1">
+                    <div className="mb-0.5 font-bold">{q.title}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {q.question_count} question{q.question_count !== 1 ? 's' : ''} · {q.assigned_to === 'all' ? 'For everyone' : 'Just for you'}
+                    </div>
                   </div>
-                </div>
-                <button onClick={() => setTakingQuiz(q)} style={{ padding: '9px 18px', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600, cursor: 'pointer', fontSize: '0.88rem', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                  <Play size={14} />
-                  <span>Start Practice</span>
-                </button>
-              </div>
+                  <Button onClick={() => setTakingQuiz(q)} className="shrink-0 gap-2 px-[18px] py-2 text-[0.88rem] font-semibold">
+                    <Play className="h-3.5 w-3.5" />
+                    <span>Start Practice</span>
+                  </Button>
+                </CardContent>
+              </Card>
             ))}
           </div>
         )

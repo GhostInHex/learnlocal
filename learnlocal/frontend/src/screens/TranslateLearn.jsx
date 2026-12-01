@@ -1,30 +1,37 @@
 ﻿import { useState, useEffect, useRef } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import {
-  ArrowClockwise as RotateCcw,
+  RotateCcw,
   ArrowRight,
-  ArrowsOutSimple as Maximize2,
+  Maximize2,
   BookOpen,
-  CaretLeft as ChevronLeft,
-  CaretRight as ChevronRight,
-  CheckCircle as CheckCircle2,
-  Clock as Clock3,
-  DownloadSimple as Download,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck as CheckCircle2,
+  Clock3,
+  Download,
   FileText,
   Globe,
-  Lightning as Zap,
-  MagnifyingGlass as Search,
-  SpeakerHigh as Volume2,
-  Sparkle as Sparkles,
-  StopCircle,
-  Translate as Languages,
-  UploadSimple as Upload,
-  WarningCircle as AlertCircle,
-} from '@phosphor-icons/react'
+  Zap,
+  Search,
+  Volume2,
+  Sparkles,
+  CircleStop as StopCircle,
+  Languages,
+  Upload,
+  CircleAlert as AlertCircle,
+} from 'lucide-react'
 import { feature1, saveBlobAsPdf } from '../api/client'
 import LanguageSelect from '../components/LanguageSelect'
 import FormattedText, { normalizeOutputText } from '../components/FormattedText'
 import Spinner from '../components/Spinner'
+import { Alert, AlertDescription } from '../components/ui/alert'
+import { Button } from '../components/ui/button'
+import { Card } from '../components/ui/card'
+import { Input } from '../components/ui/input'
+import { Skeleton } from '../components/ui/skeleton'
+import { Textarea } from '../components/ui/textarea'
+import { cn } from '../lib/utils'
 // -- Section --
 const C = {
   primary: 'var(--accent)',
@@ -68,11 +75,11 @@ function renderMarkdown(text, opts = {}) {
 
 function SkeletonLines() {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '16px 0' }}>
+    <div className="flex flex-col gap-2.5 px-0 py-4">
       {['100%', '85%', '95%', '60%'].map((w, i) => (
-        <div key={i} style={{ height: i % 2 === 0 ? 16 : 12, width: w, background: C.border, borderRadius: 4, animation: 'pulse 1.5s ease-in-out infinite alternate' }} />
+        <Skeleton key={i} className={cn(i % 2 === 0 ? 'h-4' : 'h-3')} style={{ width: w }} />
       ))}
-      <style>{`@keyframes pulse{from{opacity:.4}to{opacity:1}} @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}} @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}`}</style>
+      <style>{`@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}} @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}`}</style>
     </div>
   )
 }
@@ -276,12 +283,12 @@ export default function TranslateLearn() {
     return map[mainPanel][panel]
   }
 
-  function panelContainerStyle(panel) {
+  function panelClass(panel) {
     const area = gridAreaFor(panel)
-    const base = { borderRadius: 12, overflow: 'hidden', position: 'relative', transition: 'all 0.4s cubic-bezier(0.4,0,0.2,1)', gridArea: area, minHeight: 0, minWidth: 0 }
+    const base = 'relative min-h-0 min-w-0 overflow-hidden rounded-xl transition-all duration-300'
     return area === 'main'
-      ? { ...base, background: C.surface, boxShadow: '0 1px 3px rgba(0,0,0,0.12)', display: 'flex', flexDirection: 'column' }
-      : { ...base, background: C.surfaceAlt, border: `1px solid ${C.border}`, cursor: 'pointer' }
+      ? `${base} flex flex-col bg-card shadow-[0_1px_3px_rgba(0,0,0,0.12)]`
+      : `${base} cursor-pointer border bg-muted`
   }
 // -- Section --
   async function handleUpload(fileOrNull) {
@@ -631,13 +638,16 @@ export default function TranslateLearn() {
     const isPlaying = playingPanel === panelName
     const size = small ? 14 : 18
     return (
-      <button
+      <Button
+        variant="ghost"
+        size="icon"
         onClick={e => { e.stopPropagation(); speakText(text, language, panelName) }}
         disabled={!text || text.trim().length === 0}
         title={isPlaying ? 'Stop reading' : 'Listen to this'}
-        style={{ background: 'transparent', border: 'none', cursor: text ? 'pointer' : 'default', color: isPlaying ? C.primary : C.textSecondary, padding: 4, borderRadius: 6, display: 'flex', alignItems: 'center', opacity: text ? 1 : 0.4, flexShrink: 0 }}>
-        {isPlaying ? <StopCircle size={size} /> : <Volume2 size={size} />}
-      </button>
+        className={cn('h-8 w-8 shrink-0 rounded-md', isPlaying ? 'text-primary' : 'text-muted-foreground')}
+      >
+        {isPlaying ? <StopCircle style={{ width: size, height: size }} /> : <Volume2 style={{ width: size, height: size }} />}
+      </Button>
     )
   }
 // -- Section --
@@ -775,10 +785,10 @@ export default function TranslateLearn() {
         </div>
 
         {error && (
-          <div style={{ display: 'flex', gap: 8, background: C.warningSurface, border: `1px solid ${C.border}`, borderRadius: 8, padding: '10px 14px', marginBottom: 14, fontSize: 13, color: C.textPrimary, alignItems: 'flex-start' }}>
-            <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-            <span>{error}</span>
-          </div>
+          <Alert className="mb-3.5 flex items-start gap-2 border bg-accent">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <AlertDescription className="text-[13px] text-foreground">{error}</AlertDescription>
+          </Alert>
         )}
 
         {!pasteMode ? (
@@ -1115,58 +1125,45 @@ export default function TranslateLearn() {
 
   if (isCompact) {
     return (
-      <div style={{ position: 'relative', display: 'grid', gap: 10, minHeight: 'calc(100dvh - 116px)', background: C.surfaceAlt, borderRadius: 12, padding: 10, boxSizing: 'border-box' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, position: 'sticky', top: 0, zIndex: 5, background: C.surfaceAlt, paddingBottom: 2 }}>
+      <div className="relative box-border grid min-h-[calc(100dvh-116px)] gap-2.5 rounded-xl bg-muted p-2.5">
+        <div className="sticky top-0 z-[5] grid grid-cols-[repeat(3,minmax(0,1fr))] gap-1.5 bg-muted pb-0.5">
           {panelTabs.map(([key, label, Icon]) => (
-            <button
+            <Button
               key={key}
               type="button"
+              variant={mainPanel === key ? 'default' : 'outline'}
               onClick={() => setMainPanel(key)}
-              style={{
-                minHeight: 42,
-                borderRadius: 10,
-                border: `1px solid ${mainPanel === key ? C.primary : C.border}`,
-                background: mainPanel === key ? C.primaryLight : C.surface,
-                color: mainPanel === key ? C.primary : C.textSecondary,
-                fontWeight: 800,
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                padding: '8px 6px',
-                cursor: 'pointer',
-                fontSize: 12,
-              }}
+              className="min-h-[42px] gap-1.5 rounded-[10px] px-2 py-2 text-xs font-extrabold"
             >
-              <Icon size={14} />
+              <Icon className="h-3.5 w-3.5" />
               <span>{label}</span>
-            </button>
+            </Button>
           ))}
         </div>
-        <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, minHeight: 'calc(100dvh - 174px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <Card className="flex min-h-[calc(100dvh-174px)] flex-col overflow-hidden p-0">
           {mainPanel === 'upload' && renderUploadPanel()}
           {mainPanel === 'translate' && renderTranslatePanel()}
           {mainPanel === 'explain' && renderExplainPanel()}
-        </div>
+        </Card>
         {toast}
       </div>
     )
   }
 
   return (
-    <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gridTemplateRows: 'minmax(0, 1fr) minmax(0, 1fr)', gridTemplateAreas: '"topLeft main" "bottomLeft main"', height: '100%', minHeight: 0, overflow: 'hidden', gap: 10, padding: 12, boxSizing: 'border-box', background: C.surfaceAlt }}>
+    <div className="relative box-border grid h-full min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-2.5 overflow-hidden bg-muted p-3" style={{ gridTemplateAreas: '"topLeft main" "bottomLeft main"' }}>
       {/* Upload panel */}
-      <div style={panelContainerStyle('upload')} onClick={gridAreaFor('upload') !== 'main' ? () => setMainPanel('upload') : undefined}>
+      <div className={panelClass('upload')} style={{ gridArea: gridAreaFor('upload') }} onClick={gridAreaFor('upload') !== 'main' ? () => setMainPanel('upload') : undefined}>
         {renderUploadPanel()}
       </div>
 
       {/* Translate panel */}
-      <div style={panelContainerStyle('translate')} onClick={gridAreaFor('translate') !== 'main' ? () => setMainPanel('translate') : undefined}>
+      <div className={panelClass('translate')} style={{ gridArea: gridAreaFor('translate') }} onClick={gridAreaFor('translate') !== 'main' ? () => setMainPanel('translate') : undefined}>
         {renderTranslatePanel()}
       </div>
 
       {/* AI Tutor panel */}
-      <div style={panelContainerStyle('explain')} onClick={gridAreaFor('explain') !== 'main' ? () => { setMainPanel('explain'); setTimeout(() => searchInputRef.current?.focus(), 450) } : undefined}>
+      <div className={panelClass('explain')} style={{ gridArea: gridAreaFor('explain') }} onClick={gridAreaFor('explain') !== 'main' ? () => { setMainPanel('explain'); setTimeout(() => searchInputRef.current?.focus(), 450) } : undefined}>
         {renderExplainPanel()}
       </div>
 

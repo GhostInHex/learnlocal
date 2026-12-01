@@ -1,19 +1,19 @@
 import { useOutletContext } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ChartBar, CheckCircle, Gauge, GraduationCap, TrendUp } from '@phosphor-icons/react'
+import { BarChart3, CircleCheck, Gauge, GraduationCap, TrendingUp } from 'lucide-react'
 import { getStudentProgress } from '../api/client'
+import { Card, CardContent } from '../components/ui/card'
+import { Progress } from '../components/ui/progress'
 
 function MasteryRow({ topic, value }) {
   const pct = Math.round(value * 100)
   return (
-    <div style={{ display: 'grid', gap: 6 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <div style={{ fontWeight: 600 }}>{topic}</div>
-        <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>{pct}%</div>
+    <div className="grid gap-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="font-semibold">{topic}</div>
+        <div className="text-[0.82rem] text-muted-foreground">{pct}%</div>
       </div>
-      <div style={{ height: 8, borderRadius: 8, background: 'var(--accent-soft)', overflow: 'hidden' }}>
-        <div style={{ height: '100%', width: `${pct}%`, background: 'var(--accent)' }} />
-      </div>
+      <Progress value={pct} className="h-2" />
     </div>
   )
 }
@@ -30,46 +30,52 @@ export default function GradesPage() {
   const avg = mastery.length ? Math.round((mastery.reduce((acc, m) => acc + m.mastery, 0) / mastery.length) * 100) : null
 
   return (
-    <section style={{ display: 'grid', gap: 12 }}>
-      <div className="surface-card" style={{ padding: 16 }}>
-        <h1 style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: '1.2rem' }}>
-          <ChartBar size={22} weight="duotone" />
-          <span>My Progress</span>
-        </h1>
-        <div style={{ marginTop: 8, color: 'var(--text-muted)', fontSize: '0.84rem' }}>See how far you have come. This is here to guide your next steps, gently.</div>
-      </div>
+    <section className="grid gap-3">
+      <Card>
+        <CardContent className="p-4">
+          <h1 className="m-0 inline-flex items-center gap-2 text-[1.2rem]">
+            <BarChart3 className="h-[22px] w-[22px]" />
+            <span>My Progress</span>
+          </h1>
+          <div className="mt-2 text-[0.84rem] text-muted-foreground">See how far you have come. This is here to guide your next steps, gently.</div>
+        </CardContent>
+      </Card>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2.5">
         {[
           [Gauge, 'Overall', avg === null ? '—' : `${avg}%`],
           [GraduationCap, 'Subjects Explored', mastery.length],
-          [CheckCircle, 'Quizzes Tried', quizzes.length],
-          [TrendUp, 'My Level', progress?.level || '—'],
+          [CircleCheck, 'Quizzes Tried', quizzes.length],
+          [TrendingUp, 'My Level', progress?.level || '—'],
         ].map(([Icon, label, value]) => (
-          <div className="surface-card" key={label} style={{ padding: 14 }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              <span className="icon-only" style={{ width: 34, height: 34 }}>
-                <Icon size={18} weight="duotone" />
-              </span>
-              <div>
-                <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>{label}</div>
-                <div style={{ fontWeight: 800 }}>{isLoading ? '…' : value}</div>
+          <Card key={label}>
+            <CardContent className="p-3.5">
+              <div className="inline-flex items-center gap-2">
+                <span className="grid h-[34px] w-[34px] place-items-center rounded-[var(--radius-md)] border bg-muted text-muted-foreground">
+                  <Icon className="h-[18px] w-[18px]" />
+                </span>
+                <div>
+                  <div className="text-xs text-muted-foreground">{label}</div>
+                  <div className="font-extrabold">{isLoading ? '…' : value}</div>
+                </div>
               </div>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         ))}
       </div>
 
-      <div className="surface-card" style={{ padding: 16, display: 'grid', gap: 10 }}>
-        <div style={{ fontWeight: 700 }}>How each topic is growing</div>
-        {isLoading ? (
-          <div style={{ color: 'var(--text-muted)' }}>Loading your progress…</div>
-        ) : mastery.length === 0 ? (
-          <div style={{ color: 'var(--text-muted)' }}>No progress to show yet - try a quiz and watch this grow.</div>
-        ) : (
-          mastery.map((item, idx) => <MasteryRow key={`${item.topic}-${idx}`} topic={item.topic} value={item.mastery} />)
-        )}
-      </div>
+      <Card>
+        <CardContent className="grid gap-2.5 p-4">
+          <div className="font-bold">How each topic is growing</div>
+          {isLoading ? (
+            <div className="text-muted-foreground">Loading your progress…</div>
+          ) : mastery.length === 0 ? (
+            <div className="text-muted-foreground">No progress to show yet - try a quiz and watch this grow.</div>
+          ) : (
+            mastery.map((item, idx) => <MasteryRow key={`${item.topic}-${idx}`} topic={item.topic} value={item.mastery} />)
+          )}
+        </CardContent>
+      </Card>
     </section>
   )
 }

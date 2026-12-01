@@ -8,11 +8,14 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle, GameController, HourglassHigh, Medal, PencilSimple, Star, Trophy, XCircle, SignOut } from '@phosphor-icons/react'
+import { ArrowLeft, CircleCheck, CircleX, Gamepad2, Hourglass, LogOut, Medal, Pencil, Star, Trophy } from 'lucide-react'
 import { submitLiveAnswer, getLiveGameResults, getLiveGameState } from '../../api/client'
 import { useLiveQuizSocket } from '../../hooks/useLiveQuizSocket'
 import { useAuth } from '../../context/AuthContext'
 import { completeLiveParticipantGame, linkLiveParticipantStudent } from '../../api/client'
+import { Badge } from '../../components/ui/badge'
+import { Button } from '../../components/ui/button'
+import { Card, CardContent } from '../../components/ui/card'
 
 const CHOICE_STYLES = [
   { bg: '#b5542c', badge: '#b5542c', label: 'A' },
@@ -30,8 +33,8 @@ function CountdownRing({ seconds, total }) {
   const bgColor = seconds > 15 ? '#b5542c' : seconds > 10 ? '#c08a1e' : seconds > 5 ? '#5d8148' : '#a85b47'
 
   return (
-    <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-      <svg width={140} height={140} style={{ transform: 'rotate(-90deg)' }}>
+    <div className="relative inline-flex items-center justify-center">
+      <svg width={140} height={140} className="-rotate-90">
         <circle cx={70} cy={70} r={radius} fill="none" stroke="var(--border)" strokeWidth={6} opacity={0.3} />
         <circle
           cx={70} cy={70} r={radius}
@@ -44,18 +47,11 @@ function CountdownRing({ seconds, total }) {
           style={{ transition: 'stroke-dashoffset 1s linear, stroke 0.3s', filter: `drop-shadow(0 0 8px ${color}60)` }}
         />
       </svg>
-      <div style={{
-        position: 'absolute',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 4,
-      }}>
-        <div style={{ fontSize: '2.2rem', fontWeight: 900, color, textShadow: `0 0 12px ${color}40` }}>
+      <div className="absolute flex flex-col items-center justify-center gap-1">
+        <div className="text-[2.2rem] font-black" style={{ color, textShadow: `0 0 12px ${color}40` }}>
           {seconds}
         </div>
-        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        <div className="text-[0.7rem] font-bold uppercase tracking-[0.05em] text-muted-foreground">
           seconds left
         </div>
       </div>
@@ -238,76 +234,25 @@ export default function LiveQuizPlay() {
   // Show kicked modal
   if (isKicked) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        backgroundSize: 'auto, auto, var(--dot-gap) var(--dot-gap)',
-        backgroundColor: 'var(--bg)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24,
-        fontFamily: "'Inter', 'Segoe UI', sans-serif",
-      }}>
-        <div style={{
-          background: 'var(--surface)',
-          border: '1px solid var(--border)',
-          borderRadius: 20,
-          padding: '40px 32px',
-          textAlign: 'center',
-          maxWidth: 400,
-          boxShadow: '0 20px 60px rgba(0,0,0,0.15)',
-        }}>
-          <div style={{
-            width: 72,
-            height: 72,
-            margin: '0 auto 24px',
-            borderRadius: 16,
-            background: 'var(--accent-soft)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-            <SignOut size={40} weight="bold" color="var(--accent)" />
+      <div className="flex min-h-screen items-center justify-center bg-background p-6 font-[Inter,'Segoe_UI',sans-serif]">
+        <Card className="w-full max-w-[400px] rounded-[20px] p-10 px-8 text-center shadow-[0_20px_60px_rgba(0,0,0,0.15)]">
+          <div className="mx-auto mb-6 grid h-[72px] w-[72px] place-items-center rounded-2xl bg-accent text-accent-foreground">
+            <LogOut className="h-10 w-10" />
           </div>
-          <h2 style={{
-            color: 'var(--text)',
-            fontSize: '1.5rem',
-            fontWeight: 800,
-            margin: '0 0 12px',
-          }}>
+          <h2 className="mb-3 text-2xl font-extrabold text-foreground">
             Time to Head Back
           </h2>
-          <p style={{
-            color: 'var(--text-muted)',
-            fontSize: '0.95rem',
-            lineHeight: 1.6,
-            margin: '0 0 28px',
-          }}>
+          <p className="mb-7 text-[0.95rem] leading-relaxed text-muted-foreground">
             Your teacher has ended your turn in this quiz. You are welcome to join the next game with a new code.
           </p>
-          <button
+          <Button
             onClick={() => navigate('/')}
-            style={{
-              border: 'none',
-              borderRadius: 12,
-              padding: '10px 16px',
-              background: 'var(--accent)',
-              color: '#fff',
-              fontWeight: 700,
-              fontSize: '0.9rem',
-              cursor: 'pointer',
-              transition: 'all 0.2s',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-            }}
-            onMouseEnter={(e) => { e.target.style.transform = 'translateY(-2px)' }}
-            onMouseLeave={(e) => { e.target.style.transform = 'translateY(0)' }}
+            className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-[0.9rem] font-bold"
           >
-            <ArrowLeft size={16} weight="bold" />
+            <ArrowLeft className="h-4 w-4" />
             Back to Home
-          </button>
-        </div>
+          </Button>
+        </Card>
       </div>
     )
   }
@@ -315,80 +260,42 @@ export default function LiveQuizPlay() {
   // ── LOBBY SCREEN ─────────────────────────────────────────────
   if (phase === 'lobby') {
     return (
-      <div style={{
-        minHeight: '100vh',
-        backgroundSize: 'auto, auto, var(--dot-gap) var(--dot-gap)',
-        backgroundColor: 'var(--bg)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24,
-        fontFamily: "'Inter', 'Segoe UI', sans-serif",
-        position: 'relative',
-      }}>
-        <button
+      <div className="relative flex min-h-screen flex-col items-center justify-center bg-background p-6 font-[Inter,'Segoe_UI',sans-serif]">
+        <Button
+          variant="outline"
+          size="sm"
           onClick={() => navigate('/')}
-          style={{
-            position: 'absolute', top: 20, left: 20,
-            display: 'flex', alignItems: 'center', gap: 6,
-            background: 'var(--surface)', border: '1px solid var(--border)',
-            borderRadius: 10, padding: '8px 14px',
-            color: 'var(--text-muted)', cursor: 'pointer',
-            fontSize: '0.85rem', fontWeight: 600,
-          }}
+          className="absolute left-5 top-5 gap-1.5 rounded-[10px] px-3.5 py-2 text-[0.85rem] font-semibold text-muted-foreground"
         >
-          <ArrowLeft size={15} weight="bold" />
+          <ArrowLeft className="h-[15px] w-[15px]" />
           Home
-        </button>
+        </Button>
 
-        <div style={{ textAlign: 'center', maxWidth: 420 }}>
-          <div style={{ marginBottom: 32 }}>
-            <div style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: 80,
-              height: 80,
-              borderRadius: 20,
-              background: 'var(--accent-soft)',
-              marginBottom: 24,
-              boxShadow: `0 8px 24px var(--accent)20`,
-            }}>
-              <GameController size={40} weight="fill" color="var(--accent)" />
+        <div className="max-w-[420px] text-center">
+          <div className="mb-8">
+            <div className="mb-6 inline-flex h-20 w-20 items-center justify-center rounded-[20px] bg-accent text-accent-foreground shadow-[0_8px_24px_rgba(181,84,44,0.125)]">
+              <Gamepad2 className="h-10 w-10" />
             </div>
-            <h1 style={{ color: 'var(--text)', fontSize: '2.2rem', fontWeight: 900, margin: '0 0 12px', letterSpacing: '-0.02em' }}>
+            <h1 className="mb-3 text-[2.2rem] font-black tracking-[-0.02em] text-foreground">
               You Are In - Get Ready!
             </h1>
-            <p style={{ color: 'var(--text-muted)', margin: '0', fontSize: '1rem', lineHeight: 1.6 }}>
+            <p className="m-0 text-base leading-relaxed text-muted-foreground">
               Hang tight - your teacher will begin very soon…
             </p>
           </div>
 
-          <div style={{
-            background: 'var(--surface)',
-            border: '2px solid var(--accent)',
-            borderRadius: 20,
-            padding: '28px 24px',
-            display: 'inline-block',
-            boxShadow: `0 8px 24px var(--accent)20`,
-            marginBottom: 28,
-          }}>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginBottom: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+          <div className="mb-7 inline-block rounded-[20px] border-2 border-primary bg-card px-7 py-7 shadow-[0_8px_24px_rgba(181,84,44,0.125)]">
+            <div className="mb-2.5 text-[0.8rem] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
               Playing as
             </div>
-            <div style={{ color: 'var(--accent)', fontSize: '1.9rem', fontWeight: 900, letterSpacing: '0.02em' }}>
+            <div className="text-[1.9rem] font-black tracking-[0.02em] text-primary">
               {participant?.nickname || '…'}
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'center', marginTop: 16 }}>
-            <div style={{
-              width: 10, height: 10, borderRadius: '50%',
-              background: connected ? 'var(--success)' : 'var(--accent)',
-              animation: 'pulse 1.5s infinite',
-            }} />
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 500 }}>
+          <div className="mt-4 flex items-center justify-center gap-2.5">
+            <div className="h-2.5 w-2.5 rounded-full animate-pulse" style={{ background: connected ? 'hsl(var(--success))' : 'hsl(var(--primary))' }} />
+            <span className="text-[0.9rem] font-medium text-muted-foreground">
               {connected ? 'Connected - you are all set' : 'Getting you back in…'}
             </span>
           </div>
@@ -407,107 +314,60 @@ export default function LiveQuizPlay() {
     const statusIcon = answered && myAnswer !== null
       ? (answerRevealed
         ? (currentChoice?.is_correct
-          ? <CheckCircle size={44} weight="fill" />
-          : <XCircle size={44} weight="fill" />)
-        : <PencilSimple size={44} weight="fill" />)
-      : <HourglassHigh size={44} weight="fill" />
+          ? <CircleCheck className="h-11 w-11" />
+          : <CircleX className="h-11 w-11" />)
+        : <Pencil className="h-11 w-11" />)
+      : <Hourglass className="h-11 w-11" />
     const statusColor = answered && myAnswer !== null
       ? (answerRevealed
-        ? (currentChoice?.is_correct ? 'var(--success)' : 'var(--accent)')
-        : 'var(--accent)')
-      : 'var(--text-muted)'
+        ? (currentChoice?.is_correct ? 'hsl(var(--success))' : 'hsl(var(--primary))')
+        : 'hsl(var(--primary))')
+      : 'hsl(var(--muted-foreground))'
 
     return (
-      <div style={{
-        minHeight: '100vh',
-        backgroundSize: 'auto, auto, var(--dot-gap) var(--dot-gap)',
-        backgroundColor: 'var(--bg)',
-        display: 'flex',
-        flexDirection: 'column',
-        fontFamily: "'Inter', 'Segoe UI', sans-serif",
-      }}>
+      <div className="flex min-h-screen flex-col bg-background font-[Inter,'Segoe_UI',sans-serif]">
         {/* Header bar */}
-        <div style={{
-          background: 'var(--surface)',
-          borderBottom: '1px solid var(--border)',
-          padding: '12px 20px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}>
-          <button
+        <div className="flex items-center justify-between border-b bg-card px-5 py-3">
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => navigate('/')}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 6,
-              background: 'transparent', border: 'none',
-              color: 'var(--text-muted)', cursor: 'pointer',
-              fontSize: '0.85rem', fontWeight: 600, padding: '4px 8px',
-            }}
+            className="gap-1.5 px-2 py-1 text-[0.85rem] font-semibold text-muted-foreground"
           >
-            <ArrowLeft size={15} weight="bold" />
-          </button>
-          <span style={{ color: 'var(--text)', fontSize: '0.85rem', fontWeight: 600 }}>
+            <ArrowLeft className="h-[15px] w-[15px]" />
+          </Button>
+          <span className="text-[0.85rem] font-semibold text-foreground">
             {participant?.nickname}
           </span>
-          <span style={{
-            background: 'var(--accent)',
-            color: '#fff',
-            borderRadius: 20,
-            padding: '4px 14px',
-            fontWeight: 800,
-            fontSize: '0.88rem',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-          }}>
-            <Star size={16} weight="fill" />
+          <Badge className="inline-flex items-center gap-2 rounded-[20px] bg-primary px-3.5 py-1 text-[0.88rem] font-extrabold text-primary-foreground hover:bg-primary">
+            <Star className="h-4 w-4" />
             <span>{totalScore.toLocaleString()}</span>
-          </span>
+          </Badge>
         </div>
 
         {/* Question body */}
-        <div style={{
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '32px 28px',
-          gap: 32,
-          maxWidth: 900,
-          margin: '0 auto',
-          width: '100%',
-        }}>
+        <div className="mx-auto flex w-full max-w-[900px] flex-1 flex-col gap-8 px-7 py-8">
           {/* Timer + question */}
-          <div style={{ display: 'flex', gap: 36, alignItems: 'flex-start' }}>
-            <div style={{ flexShrink: 0, marginTop: 12 }}>
+          <div className="flex items-start gap-9">
+            <div className="mt-3 shrink-0">
               {!answered && !answerRevealed && (
                 <CountdownRing seconds={timeLeft} total={20} />
               )}
               {(answered || answerRevealed) && (
-                <div style={{
-                  width: 140, height: 140,
-                  display: 'grid', placeItems: 'center',
-                  color: statusColor,
-                  background: 'var(--surface)',
-                  borderRadius: 20,
-                  boxShadow: `0 8px 20px ${statusColor}20`,
-                }}>
+                <div
+                  className="grid h-[140px] w-[140px] place-items-center rounded-[20px] bg-card shadow-[0_8px_20px_rgba(0,0,0,0.08)]"
+                  style={{ color: statusColor }}
+                >
                   {statusIcon}
                 </div>
               )}
             </div>
 
-            <div style={{ flex: 1, paddingTop: 8 }}>
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginBottom: 14, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+            <div className="flex-1 pt-2">
+              <div className="mb-3.5 text-[0.8rem] font-bold uppercase tracking-[0.06em] text-muted-foreground">
                 Question {(gameInfo?.current_question_index ?? 0) + 1} of {gameInfo?.question_count ?? '?'}
               </div>
-              <h2 style={{
-                color: 'var(--text)',
-                fontSize: '1.65rem',
-                fontWeight: 800,
-                margin: 0,
-                lineHeight: 1.35,
-                letterSpacing: '-0.01em',
-              }}>
+              <h2 className="m-0 text-[1.65rem] font-extrabold leading-[1.35] tracking-[-0.01em] text-foreground">
                 {currentQ?.body || 'Getting your question…'}
               </h2>
             </div>
@@ -515,55 +375,27 @@ export default function LiveQuizPlay() {
 
           {/* Answer feedback */}
           {answered && !answerRevealed && (
-            <div style={{
-              background: 'var(--accent-soft)',
-              border: `2px solid var(--accent)`,
-              borderRadius: 16,
-              padding: '14px 20px',
-              color: 'var(--accent)',
-              fontWeight: 700,
-              textAlign: 'center',
-              fontSize: '0.95rem',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 10,
-              boxShadow: `0 6px 16px var(--accent)20`,
-              animation: 'slideUp 0.3s ease',
-            }}>
-              <CheckCircle size={20} weight="fill" />
-              <span>Got it - your answer is in. Hold on for the next moment.</span>
-            </div>
+            <Alert className="inline-flex items-center justify-center gap-2.5 border-primary bg-accent px-5 py-3.5 text-center text-[0.95rem] font-bold text-primary">
+              <CircleCheck className="h-5 w-5" />
+              <AlertDescription>Got it - your answer is in. Hold on for the next moment.</AlertDescription>
+            </Alert>
           )}
 
           {answered && answerRevealed && (
-            <div style={{
-              background: myScore > 0 ? 'rgba(44, 155, 125, 0.15)' : 'rgba(181, 84, 44, 0.15)',
-              border: `2px solid ${myScore > 0 ? 'var(--success)' : 'var(--accent)'}`,
-              borderRadius: 16,
-              padding: '14px 20px',
-              color: myScore > 0 ? 'var(--success)' : 'var(--accent)',
-              fontWeight: 800,
-              textAlign: 'center',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 10,
-              boxShadow: `0 6px 16px ${myScore > 0 ? 'var(--success)' : 'var(--accent)'}20`,
-              animation: 'slideUp 0.3s ease',
-            }}>
-              {myScore > 0 ? <><CheckCircle size={20} weight="fill" /><span>Yes! Great thinking! +{myScore} points</span></> : <><span>Not quite - great effort, let's keep going.</span></>}
-            </div>
+            <Alert
+              className="inline-flex items-center justify-center gap-2.5 px-5 py-3.5 text-center font-extrabold"
+              style={{
+                background: myScore > 0 ? 'rgba(44, 155, 125, 0.15)' : 'rgba(181, 84, 44, 0.15)',
+                borderColor: myScore > 0 ? 'hsl(var(--success))' : 'hsl(var(--primary))',
+                color: myScore > 0 ? 'hsl(var(--success))' : 'hsl(var(--primary))',
+              }}
+            >
+              {myScore > 0 ? <><CircleCheck className="h-5 w-5" /><AlertDescription>Yes! Great thinking! +{myScore} points</AlertDescription></> : <AlertDescription>Not quite - great effort, let&apos;s keep going.</AlertDescription>}
+            </Alert>
           )}
 
           {/* Choice buttons */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, 1fr)',
-            gap: 18,
-            marginTop: 'auto',
-            paddingBottom: 20,
-          }}>
+          <div className="mt-auto grid grid-cols-2 gap-[18px] pb-5">
             {choices.map((choice, i) => {
               const style = CHOICE_STYLES[i] || CHOICE_STYLES[0]
               const isMyChoice = myAnswer === i
@@ -579,54 +411,25 @@ export default function LiveQuizPlay() {
                   id={`choice-${i}`}
                   onClick={() => handleAnswer(i)}
                   disabled={answered || answerRevealed || timeLeft === 0}
+                  className="flex min-h-[92px] items-center gap-3.5 rounded-[20px] px-4 py-5 text-left text-[1.02rem] font-extrabold text-white transition-all hover:scale-[1.02]"
                   style={{
                     background: style.bg,
                     border: selectedBorder,
-                    borderRadius: 20,
-                    padding: '20px 16px',
-                    color: '#fff',
-                    fontWeight: 800,
-                    fontSize: '1.02rem',
-                    cursor: answered || answerRevealed || timeLeft === 0 ? 'default' : 'pointer',
                     opacity,
-                    transition: 'all 0.2s ease-out',
-                    textAlign: 'left',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 14,
-                    minHeight: 92,
                     boxShadow: isMyChoice ? `0 12px 28px ${style.badge}50` : 'var(--shadow)',
                     transform: isMyChoice ? 'scale(1.01)' : 'scale(1)',
                     position: 'relative',
                     overflow: 'hidden',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!answered && !answerRevealed && timeLeft > 0) {
-                      e.target.style.transform = 'scale(1.02)'
-                      e.target.style.boxShadow = `0 16px 36px ${style.badge}50`
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    e.target.style.transform = isMyChoice ? 'scale(1.01)' : 'scale(1)'
-                    e.target.style.boxShadow = isMyChoice ? `0 12px 28px ${style.badge}50` : 'var(--shadow)'
+                    cursor: answered || answerRevealed || timeLeft === 0 ? 'default' : 'pointer',
                   }}
                 >
-                  <span style={{
-                    fontWeight: 900,
-                    fontSize: '1.4rem',
-                    minWidth: 40,
-                    textAlign: 'center',
-                    background: 'rgba(255,255,255,0.25)',
-                    borderRadius: 12,
-                    padding: '6px 0',
-                    lineHeight: 1,
-                  }}>
+                  <span className="grid min-w-10 shrink-0 place-items-center rounded-xl bg-white/25 px-0 py-1.5 text-[1.4rem] font-black leading-none">
                     {style.label}
                   </span>
-                  <span style={{ lineHeight: 1.4, flex: 1 }}>{choice.text}</span>
+                  <span className="flex-1 leading-snug">{choice.text}</span>
                   {answerRevealed && isCorrect && (
-                    <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
-                      <CheckCircle size={20} weight="fill" />
+                    <span className="ml-auto flex items-center">
+                      <CircleCheck className="h-5 w-5" />
                     </span>
                   )}
                 </button>
@@ -647,195 +450,111 @@ export default function LiveQuizPlay() {
     const totalQs = results?.question_count || 0
 
     return (
-      <div style={{
-        minHeight: '100vh',
-        backgroundSize: 'auto, auto, var(--dot-gap) var(--dot-gap)',
-        backgroundColor: 'var(--bg)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        padding: '32px 20px',
-        fontFamily: "'Inter', 'Segoe UI', sans-serif",
-      }}>
-        <div style={{ width: '100%', maxWidth: 480 }}>
+      <div className="flex min-h-screen flex-col items-center bg-background px-5 py-8 font-[Inter,'Segoe_UI',sans-serif]">
+        <div className="w-full max-w-[480px]">
           {/* Back button */}
-          <div style={{ marginBottom: 24 }}>
-            <button
+          <div className="mb-6">
+            <Button
+              variant="outline"
               onClick={() => navigate('/')}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 8,
-                background: 'var(--surface)', border: '1px solid var(--border)',
-                borderRadius: 12, padding: '10px 16px',
-                color: 'var(--text)', cursor: 'pointer',
-                fontSize: '0.9rem', fontWeight: 600,
-                transition: 'all 0.2s',
-              }}
-              onMouseEnter={(e) => {
-                e.target.style.background = 'var(--accent-soft)'
-                e.target.style.color = 'var(--accent)'
-              }}
-              onMouseLeave={(e) => {
-                e.target.style.background = 'var(--surface)'
-                e.target.style.color = 'var(--text)'
-              }}
+              className="gap-2 rounded-xl px-4 py-2.5 text-[0.9rem] font-semibold"
             >
-              <ArrowLeft size={16} weight="bold" />
+              <ArrowLeft className="h-4 w-4" />
               Home
-            </button>
+            </Button>
           </div>
 
           {/* Results header */}
-          <div style={{ textAlign: 'center', marginBottom: 32 }}>
-            <div style={{ marginBottom: 16, animation: 'bounce 0.6s ease' }}>
-              <Trophy size={56} weight="fill" color="var(--accent)" />
-            </div>
-            <h1 style={{ margin: '0 0 8px', fontSize: '2.4rem', fontWeight: 900, color: 'var(--text)', letterSpacing: '-0.02em' }}>
+          <div className="mb-8 text-center">
+            <div className="mb-4 animate-bounce"><Trophy className="mx-auto h-14 w-14 text-primary" /></div>
+            <h1 className="mb-2 text-[2.4rem] font-black tracking-[-0.02em] text-foreground">
               Well Played, Everyone!
             </h1>
-            <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.95rem', fontWeight: 500 }}>
+            <p className="m-0 text-[0.95rem] font-medium text-muted-foreground">
               {gameInfo?.quiz_title || 'Class Quiz'} - {leaderboard.length} friend{leaderboard.length !== 1 ? 's' : ''} played
             </p>
           </div>
 
           {/* Your Score Card */}
           {myRank > 0 && (
-            <div style={{
-              background: 'var(--accent-soft)',
-              border: '2px solid var(--accent)',
-              borderRadius: 24,
-              padding: '28px 32px',
-              marginBottom: 28,
-              textAlign: 'center',
-              boxShadow: `0 12px 32px var(--accent)25`,
-              animation: 'slideUp 0.6s ease',
-            }}>
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: 12, letterSpacing: '0.07em' }}>
+            <Card className="mb-7 rounded-3xl border-2 border-primary bg-accent px-8 py-7 text-center shadow-[0_12px_32px_rgba(181,84,44,0.15)]">
+              <div className="mb-3 text-[0.8rem] font-extrabold uppercase tracking-[0.07em] text-muted-foreground">
                 How You Did
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, marginBottom: 16 }}>
-                <div style={{
-                  width: 64,
-                  height: 64,
-                  borderRadius: 16,
-                  background: 'var(--accent)',
-                  display: 'grid',
-                  placeItems: 'center',
-                  color: '#fff',
-                  flexShrink: 0,
-                  fontWeight: 900,
-                  fontSize: '1.6rem',
-                }}>
-                  {myRank === 1 ? <Trophy size={32} weight="fill" color="#fff" /> : myRank === 2 ? <Medal size={32} weight="fill" color="#fff" /> : myRank === 3 ? <Medal size={32} weight="bold" color="#fff" /> : myRank}
+              <div className="mb-4 flex items-center justify-center gap-4">
+                <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-primary text-[1.6rem] font-black text-primary-foreground">
+                  {myRank === 1 ? <Trophy className="h-8 w-8" /> : myRank === 2 ? <Medal className="h-8 w-8" /> : myRank === 3 ? <Medal className="h-8 w-8" /> : myRank}
                 </div>
                 <div>
-                  <div style={{ color: 'var(--text)', fontSize: '0.95rem', fontWeight: 600 }}>
+                  <div className="text-[0.95rem] font-semibold text-foreground">
                     #{myRank} {myRank === 1 ? 'Top Spot' : myRank === 2 ? 'Second Spot' : myRank === 3 ? 'Third Spot' : `Spot ${myRank}`}
                   </div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: 4 }}>
+                  <div className="mt-1 text-[0.85rem] text-muted-foreground">
                     {participant?.nickname}
                   </div>
                 </div>
               </div>
-              <div style={{
-                background: 'rgba(0, 0, 0, 0.15)',
-                borderRadius: 16,
-                padding: '16px',
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: 12,
-              }}>
+              <div className="grid grid-cols-2 gap-3 rounded-2xl bg-black/15 p-4">
                 <div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 700, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  <div className="mb-2 text-xs font-bold uppercase tracking-[0.06em] text-muted-foreground">
                     Your Points
                   </div>
-                  <div style={{ color: 'var(--text)', fontSize: '1.8rem', fontWeight: 900 }}>
+                  <div className="text-[1.8rem] font-black text-foreground">
                     {totalScore.toLocaleString()}
                   </div>
                 </div>
                 <div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 700, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  <div className="mb-2 text-xs font-bold uppercase tracking-[0.06em] text-muted-foreground">
                     Answered Well
                   </div>
-                  <div style={{ color: 'var(--text)', fontSize: '1.8rem', fontWeight: 900 }}>
+                  <div className="text-[1.8rem] font-black text-foreground">
                     {(results?.leaderboard?.find((p) => p.participant_id === participant?.participant_id)?.correct_count || 0)}/{totalQs}
                   </div>
                 </div>
               </div>
-            </div>
+            </Card>
           )}
 
           {/* Celebration Board */}
-          <div style={{
-            background: 'var(--surface)',
-            border: '1px solid var(--border)',
-            borderRadius: 20,
-            overflow: 'hidden',
-            boxShadow: 'var(--shadow)',
-          }}>
-            <div style={{
-              padding: '16px 20px',
-              borderBottom: '1px solid var(--border)',
-              color: 'var(--text-muted)',
-              fontWeight: 700,
-              fontSize: '0.85rem',
-              letterSpacing: '0.06em',
-              textTransform: 'uppercase',
-            }}>
+          <Card className="overflow-hidden rounded-[20px] p-0 shadow-lg">
+            <div className="border-b px-5 py-4 text-[0.85rem] font-bold uppercase tracking-[0.06em] text-muted-foreground">
               Celebration Board
             </div>
             {leaderboard.slice(0, 10).map((p, i) => {
               const isMe = participant && p.participant_id === participant.participant_id
-              const medalIcons = [<Trophy key={0} size={16} weight="fill" />, <Medal key={1} size={16} weight="fill" />, <Medal key={2} size={16} weight="bold" />]
+              const medalIcons = [<Trophy key={0} className="h-4 w-4" />, <Medal key={1} className="h-4 w-4" />, <Medal key={2} className="h-4 w-4" />]
               return (
                 <div
                   key={p.participant_id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 14,
-                    padding: '16px 20px',
-                    borderBottom: i < leaderboard.length - 1 ? '1px solid var(--border)' : 'none',
-                    background: isMe ? 'var(--accent-soft)' : 'transparent',
-                    transition: 'background 0.2s',
-                  }}
+                  className="flex items-center gap-3.5 border-b px-5 py-4 last:border-b-0"
+                  style={{ background: isMe ? 'var(--accent-soft)' : 'transparent' }}
                 >
-                  <div style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 12,
-                    background: i === 0 ? 'var(--accent)' : i === 1 ? '#c08a1e' : i === 2 ? '#5d8148' : 'var(--surface-soft)',
-                    display: 'grid',
-                    placeItems: 'center',
-                    fontWeight: 900,
-                    fontSize: '1rem',
-                    color: i < 3 ? '#fff' : 'var(--text-muted)',
-                    flexShrink: 0,
-                  }}>
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border text-base font-black" style={{ background: i === 0 ? 'hsl(var(--primary))' : i === 1 ? '#c08a1e' : i === 2 ? '#5d8148' : 'hsl(var(--muted))', color: i < 3 ? '#fff' : 'hsl(var(--muted-foreground))', borderColor: 'hsl(var(--border))' }}>
                     {i < 3 ? medalIcons[i] : (i + 1)}
                   </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ color: isMe ? 'var(--accent)' : 'var(--text)', fontWeight: isMe ? 800 : 600, fontSize: '0.95rem' }}>
+                  <div className="flex-1">
+                    <div className="text-[0.95rem]" style={{ color: isMe ? 'hsl(var(--primary))' : 'hsl(var(--foreground))', fontWeight: isMe ? 800 : 600 }}>
                       {p.nickname}{isMe && " (that's you!)"}
                     </div>
-                    <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                    <div className="text-[0.8rem] text-muted-foreground">
                       {p.correct_count}/{totalQs} answered well
                     </div>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
-                    <div style={{ color: 'var(--accent)', fontWeight: 800, fontSize: '0.95rem' }}>
+                  <div className="flex flex-col items-end gap-1">
+                    <div className="text-[0.95rem] font-extrabold text-primary">
                       {p.total_score.toLocaleString()}
                     </div>
-                    <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
+                    <div className="text-xs text-muted-foreground">
                       points
                     </div>
                   </div>
                 </div>
               )
             })}
-          </div>
+          </Card>
 
-          <p style={{ textAlign: 'center', color: 'var(--text-muted)', marginTop: 24, fontSize: '0.85rem', fontWeight: 500 }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><CheckCircle size={16} weight="fill" color="var(--text-muted)" />Wonderful effort today - keep exploring and growing</span>
+          <p className="mt-6 text-center text-[0.85rem] font-medium text-muted-foreground">
+            <span className="inline-flex items-center gap-2"><CircleCheck className="h-4 w-4" />Wonderful effort today - keep exploring and growing</span>
           </p>
         </div>
       </div>

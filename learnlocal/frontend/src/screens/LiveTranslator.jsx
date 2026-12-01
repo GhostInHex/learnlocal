@@ -1,19 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
 import {
-  CheckCircle as CheckCircle2,
-  DownloadSimple as Download,
+  CircleCheck as CheckCircle2,
+  Download,
   FileText,
-  Microphone as Mic,
-  SpeakerHigh as Volume2,
-  Sparkle as Sparkles,
-  StopCircle,
-  Translate as Languages,
-} from '@phosphor-icons/react'
+  Mic,
+  Volume2,
+  Sparkles,
+  CircleStop as StopCircle,
+  Languages,
+} from 'lucide-react'
 import FormattedText, { normalizeOutputText } from '../components/FormattedText'
 import Spinner from '../components/Spinner'
 import { reportLiveConfusion, saveBlobAsPdf } from '../api/client'
 import LanguageSelect from '../components/LanguageSelect'
+import { Alert, AlertDescription } from '../components/ui/alert'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { Card, CardContent } from '../components/ui/card'
+import { Label } from '../components/ui/label'
+import { Progress } from '../components/ui/progress'
+import { cn } from '../lib/utils'
 
 const C = {
   primary: 'var(--accent)',
@@ -1582,35 +1589,35 @@ export default function LiveTranslator() {
 
         {/* Active teacher sessions banner */}
         {activeSessions.length > 0 && (
-          <div style={{ marginBottom: 28 }}>
+          <div className="mb-7">
             {activeSessions.map(session => (
-              <div key={session.id} style={{ background: 'rgba(181,84,44,0.08)', border: `1.5px solid ${C.primary}`, borderRadius: 14, padding: '14px 16px', marginBottom: 10 }}>
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                      <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#16a34a', flexShrink: 0 }} />
-                      <span style={{ fontWeight: 700, fontSize: '0.97rem', color: C.textPrimary }}>{session.title}</span>
-                      <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: 700 }}>LIVE</span>
+              <Card key={session.id} className="mb-2.5 border-[1.5px] bg-accent/10 px-4 py-3.5">
+                <div className="flex flex-wrap items-start gap-2.5">
+                  <div className="flex-1">
+                    <div className="mb-1 flex items-center gap-1.5">
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-[#16a34a]" />
+                      <span className="text-[0.97rem] font-bold text-foreground">{session.title}</span>
+                      <Badge variant="outline" className="border-0 px-0 text-xs font-bold text-[#16a34a]">LIVE</Badge>
                     </div>
                     {session.teacher_display_name && (
-                      <div style={{ fontSize: '0.83rem', color: C.textSecondary, marginBottom: 6 }}>With: {session.teacher_display_name}</div>
+                      <div className="mb-1.5 text-[0.83rem] text-muted-foreground">With: {session.teacher_display_name}</div>
                     )}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '0.8rem', color: C.textSecondary }}>I want to read in:</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[0.8rem] text-muted-foreground">I want to read in:</span>
                       <LanguageSelect languages={languages} value={joinLang} onChange={e => setJoinLang(e.target.value)}
-                        style={{ border: `1px solid ${C.border}`, borderRadius: 6, padding: '4px 8px', background: C.surface, color: C.textPrimary, fontSize: '0.85rem' }} />
+                        className="rounded-md border border-input bg-card px-2 py-1 text-[0.85rem] text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring" />
                     </div>
                   </div>
-                  <button
+                  <Button
                     onClick={() => joinLiveSession(session.id)}
                     disabled={joiningId === session.id}
-                    style={{ minHeight: 40, padding: '8px 18px', border: 'none', borderRadius: 10, background: C.primary, color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: '0.9rem', flexShrink: 0, opacity: joiningId === session.id ? 0.7 : 1, display: 'flex', alignItems: 'center', gap: 6 }}
+                    className="min-h-10 shrink-0 gap-1.5 px-[18px] text-[0.9rem] font-bold"
                   >
                     {joiningId === session.id ? <Spinner size={14} color="#fff" /> : null}
                     Join
-                  </button>
+                  </Button>
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
         )}
@@ -1639,44 +1646,33 @@ export default function LiveTranslator() {
           </div>
 
           {micError && (
-            <div style={{
-              background: C.dangerLight, border: `1px solid ${C.danger}`, borderRadius: 10,
-              padding: '10px 16px', color: C.danger, fontSize: 13, marginBottom: 16, textAlign: 'left',
-            }}>
-              {micError}
-            </div>
+            <Alert variant="destructive" className="mb-4 text-left">
+              <AlertDescription className="text-[13px]">{micError}</AlertDescription>
+            </Alert>
           )}
 
           {/* Language selectors */}
-          <div style={{ display: 'inline-flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
+          <div className="inline-flex flex-col gap-3 text-left">
             <div>
-              <label style={{ fontSize: 12, color: C.textSecondary, display: 'block', marginBottom: 4 }}>
+              <Label className="mb-1 block text-xs text-muted-foreground">
                 My teacher is speaking in:
-              </label>
+              </Label>
               <LanguageSelect
                 languages={languages}
                 value={lessonLanguage}
                 onChange={e => setLessonLanguage(e.target.value)}
-                style={{
-                  padding: '8px 12px', borderRadius: 8, border: `1px solid ${C.border}`,
-                  background: C.surface, color: C.textPrimary, fontSize: 14, cursor: 'pointer',
-                  minWidth: 200, width: '100%',
-                }}
+                className="flex h-10 w-full min-w-[200px] rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
             <div>
-              <label style={{ fontSize: 12, color: C.textSecondary, display: 'block', marginBottom: 4 }}>
+              <Label className="mb-1 block text-xs text-muted-foreground">
                 I want to read in:
-              </label>
+              </Label>
               <LanguageSelect
                 languages={languages}
                 value={targetLanguage}
                 onChange={e => setTargetLanguage(e.target.value)}
-                style={{
-                  padding: '8px 12px', borderRadius: 8, border: `1px solid ${C.border}`,
-                  background: C.surface, color: C.textPrimary, fontSize: 14, cursor: 'pointer',
-                  minWidth: 200, width: '100%',
-                }}
+                className="flex h-10 w-full min-w-[200px] rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
           </div>
@@ -1685,45 +1681,39 @@ export default function LiveTranslator() {
         {/* Past sessions */}
         {(loadingPast || pastSessions.length > 0) && (
           <div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: C.textPrimary, marginBottom: 12 }}>
+            <div className="mb-3 text-[15px] font-bold text-foreground">
               Classes You Attended Before
             </div>
             {loadingPast ? (
-              <div style={{ color: C.textSecondary, fontSize: 13 }}>Loading for you…</div>
+              <div className="text-[13px] text-muted-foreground">Loading for you…</div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="flex flex-col gap-2.5">
                 {pastSessions.map(s => (
-                  <div
-                    key={s.id}
-                    style={{
-                      background: C.surface, border: `1px solid ${C.border}`,
-                      borderRadius: 12, padding: '14px 16px',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 12, color: C.textSecondary, marginBottom: 4 }}>
-                          {s.created_at ? new Date(s.created_at).toLocaleString() : 'Earlier class'}
-                          {s.notes_language ? ` · ${langName(s.notes_language)}` : ''}
-                        </div>
-                        {s.notes_preview && (
-                          <div style={{ fontSize: 13, color: C.textPrimary, lineHeight: 1.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {s.notes_preview.slice(0, 100)}
+                  <Card key={s.id}>
+                    <CardContent className="p-3.5 px-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="mb-1 text-xs text-muted-foreground">
+                            {s.created_at ? new Date(s.created_at).toLocaleString() : 'Earlier class'}
+                            {s.notes_language ? ` · ${langName(s.notes_language)}` : ''}
                           </div>
-                        )}
+                          {s.notes_preview && (
+                            <div className="truncate whitespace-nowrap text-[13px] leading-relaxed text-foreground">
+                              {s.notes_preview.slice(0, 100)}
+                            </div>
+                          )}
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openPastSession(s.id)}
+                          className="shrink-0 rounded-lg px-3.5 py-1.5 text-[13px] font-semibold text-primary hover:text-primary"
+                        >
+                          See My Notes
+                        </Button>
                       </div>
-                      <button
-                        onClick={() => openPastSession(s.id)}
-                        style={{
-                          padding: '6px 14px', borderRadius: 8, border: `1px solid ${C.primary}`,
-                          background: C.primaryLight, color: C.primary, fontSize: 13,
-                          fontWeight: 600, cursor: 'pointer', flexShrink: 0,
-                        }}
-                      >
-                        See My Notes
-                      </button>
-                    </div>
-                  </div>
+                    </CardContent>
+                  </Card>
                 ))}
               </div>
             )}
@@ -1732,41 +1722,45 @@ export default function LiveTranslator() {
 
         {/* Live Class Togetheres From Before (teacher-led sessions) */}
         {(loadingPastLive || pastLiveSessions.length > 0) && (
-          <div style={{ marginTop: 24 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: C.textPrimary, marginBottom: 12 }}>
+          <div className="mt-6">
+            <div className="mb-3 text-[15px] font-bold text-foreground">
               Live Class Togetheres From Before
             </div>
             {loadingPastLive ? (
-              <div style={{ color: C.textSecondary, fontSize: 13 }}>Loading for you…</div>
+              <div className="text-[13px] text-muted-foreground">Loading for you…</div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="flex flex-col gap-2.5">
                 {pastLiveSessions.map((s, i) => (
-                  <div key={i} style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: '14px 16px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 600, fontSize: 13, color: C.textPrimary, marginBottom: 2 }}>
-                          {s.title || 'Live Class Together'}
-                          {s.subject ? <span style={{ fontWeight: 400, color: C.textSecondary }}> · {s.subject}</span> : null}
-                        </div>
-                        <div style={{ fontSize: 12, color: C.textSecondary, marginBottom: 4 }}>
-                          {s.joined_at ? new Date(s.joined_at).toLocaleString() : ''}
-                          {s.target_language ? ` · ${langName(s.target_language)}` : ''}
-                          {s.notes_status === 'ready' ? ' · Notes are ready' : s.notes_status === 'pending' ? ' · Notes are being made…' : ''}
-                        </div>
-                        {s.notes_preview && (
-                          <div style={{ fontSize: 13, color: C.textPrimary, lineHeight: 1.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {s.notes_preview.slice(0, 100)}
+                  <Card key={i}>
+                    <CardContent className="p-3.5 px-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="mb-0.5 text-[13px] font-semibold text-foreground">
+                            {s.title || 'Live Class Together'}
+                            {s.subject ? <span className="font-normal text-muted-foreground"> · {s.subject}</span> : null}
                           </div>
-                        )}
+                          <div className="mb-1 text-xs text-muted-foreground">
+                            {s.joined_at ? new Date(s.joined_at).toLocaleString() : ''}
+                            {s.target_language ? ` · ${langName(s.target_language)}` : ''}
+                            {s.notes_status === 'ready' ? ' · Notes are ready' : s.notes_status === 'pending' ? ' · Notes are being made…' : ''}
+                          </div>
+                          {s.notes_preview && (
+                            <div className="truncate whitespace-nowrap text-[13px] leading-relaxed text-foreground">
+                              {s.notes_preview.slice(0, 100)}
+                            </div>
+                          )}
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => loadPastLiveSession(s.session_id, s.target_language || 'en')}
+                          className="shrink-0 rounded-lg px-3.5 py-1.5 text-[13px] font-semibold text-primary hover:text-primary"
+                        >
+                          See My Notes
+                        </Button>
                       </div>
-                      <button
-                        onClick={() => loadPastLiveSession(s.session_id, s.target_language || 'en')}
-                        style={{ padding: '6px 14px', borderRadius: 8, border: `1px solid ${C.primary}`, background: C.primaryLight, color: C.primary, fontSize: 13, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}
-                      >
-                        See My Notes
-                      </button>
-                    </div>
-                  </div>
+                    </CardContent>
+                  </Card>
                 ))}
               </div>
             )}
@@ -1786,13 +1780,13 @@ export default function LiveTranslator() {
         `}</style>
 
         {isCompact && (
-          <div style={compactTabsStyle}>
-            <button type="button" onClick={() => setRecordingTab('translation')} style={compactTabButtonStyle(recordingTab === 'translation')}>
+          <div className="sticky top-0 z-[3] grid grid-cols-2 gap-2 bg-muted px-2.5 pt-2.5">
+            <Button type="button" variant={recordingTab === 'translation' ? 'default' : 'outline'} onClick={() => setRecordingTab('translation')} className="min-h-[42px] rounded-xl text-[13px] font-bold">
               Translation
-            </button>
-            <button type="button" onClick={() => setRecordingTab('original')} style={compactTabButtonStyle(recordingTab === 'original')}>
+            </Button>
+            <Button type="button" variant={recordingTab === 'original' ? 'default' : 'outline'} onClick={() => setRecordingTab('original')} className="min-h-[42px] rounded-xl text-[13px] font-bold">
               Original
-            </button>
+            </Button>
           </div>
         )}
 
@@ -1864,30 +1858,17 @@ export default function LiveTranslator() {
         </div>
 
         {isFinalizing && (
-          <div style={{
-            background: C.surface, border: `1px solid ${C.border}`,
-            borderRadius: 8, margin: '8px 10px 0',
-            padding: '10px 14px 12px', flexShrink: 0, minHeight: 62,
-            display: 'flex', flexDirection: 'column', justifyContent: 'center',
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 7, minWidth: 0 }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: C.textPrimary, minWidth: 0, lineHeight: 1.35 }}>
+          <Card className="mx-2.5 mb-0 mt-2 rounded-lg p-2.5 px-3.5">
+            <div className="mb-[7px] flex min-w-0 items-start justify-between gap-3">
+              <span className="min-w-0 text-[13px] font-bold leading-snug text-foreground">
                 {translationStatusText || 'Turning your class into your language'}
               </span>
-              <span style={{ fontSize: 13, color: C.textSecondary, fontWeight: 600, flexShrink: 0 }}>
+              <span className="shrink-0 text-[13px] font-semibold text-muted-foreground">
                 {translationProgress}%
               </span>
             </div>
-            <div style={{
-              height: 8, borderRadius: 999, background: C.primaryLight,
-              overflow: 'hidden', border: `1px solid ${C.border}`,
-            }}>
-              <div style={{
-                height: '100%', width: `${Math.max(0, Math.min(100, translationProgress))}%`,
-                background: C.primary, transition: 'width .25s ease',
-              }} />
-            </div>
-          </div>
+            <Progress value={Math.max(0, Math.min(100, translationProgress))} className="h-2 border" />
+          </Card>
         )}
 
         {/* Bottom bar */}
@@ -1920,18 +1901,14 @@ export default function LiveTranslator() {
 
           {/* Finish button */}
           {isFinalizing ? null : (
-            <button
+            <Button
               onClick={stopListeningAndTranslate}
-              style={{
-                height: 44, padding: '0 18px', borderRadius: 12, border: 'none',
-                background: C.primary, color: '#fff', fontSize: 14, fontWeight: 700,
-                cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8,
-                justifyContent: 'center', width: isCompact ? '100%' : 'auto',
-              }}
+              className="h-11 gap-2 px-[18px] text-sm font-bold"
+              style={{ width: isCompact ? '100%' : 'auto' }}
             >
-              <StopCircle size={18} />
+              <StopCircle className="h-[18px] w-[18px]" />
               Finish and Make My Notes
-            </button>
+            </Button>
           )}
         </div>
       </div>

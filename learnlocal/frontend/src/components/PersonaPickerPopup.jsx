@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { Users, X, Waveform } from '@phosphor-icons/react'
+import { Users, X, AudioWaveform } from 'lucide-react'
 import { getPersonas } from '../api/client'
 import { PERSONA_ICON_KEYS, PersonaAvatarIcon } from '../utils/personaIcons'
+import { Button } from './ui/button'
+import { Card, CardContent } from './ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog'
+import { cn } from '../lib/utils'
 
 export default function PersonaPickerPopup({ onSelect, onDismiss }) {
   const [personas, setPersonas] = useState([])
   const [loading, setLoading] = useState(true)
-  const overlayRef = useRef(null)
 
   useEffect(() => {
     getPersonas()
@@ -15,65 +18,25 @@ export default function PersonaPickerPopup({ onSelect, onDismiss }) {
       .finally(() => setLoading(false))
   }, [])
 
-  function handleOverlayClick(e) {
-    if (e.target === overlayRef.current) onDismiss()
-  }
-
   return (
-    <div
-      ref={overlayRef}
-      onClick={handleOverlayClick}
-      style={{
-        position: 'fixed', inset: 0,
-        background: 'rgba(0,0,0,0.55)',
-        
-        zIndex: 1000,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: 16,
-      }}
-    >
-      <div style={{
-        background: 'var(--surface)',
-        border: '1px solid var(--border)',
-        borderRadius: 20,
-        width: '100%', maxWidth: 520,
-        padding: '24px 20px',
-        position: 'relative',
-        boxShadow: '0 24px 64px rgba(0,0,0,0.35)',
-      }}>
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label="Close this window"
-          style={{
-            position: 'absolute', top: 14, right: 14,
-            background: 'none', border: 'none',
-            color: 'var(--text-muted)', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            width: 32, height: 32, borderRadius: '50%',
-          }}
-        >
-          <X size={20} weight="bold" />
-        </button>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-          <Waveform size={24} weight="duotone" color="var(--accent)" />
-          <span style={{ fontWeight: 800, fontSize: '1.12rem' }}>Chat with a study buddy</span>
-        </div>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginBottom: 20, lineHeight: 1.5 }}>
-          Pick a buddy to talk things through with. They listen, walk through ideas with you, and speak your language.
-        </p>
+    <Dialog open onOpenChange={(open) => { if (!open) onDismiss() }}>
+      <DialogContent className="w-full max-w-[520px] p-6 pt-5">
+        <DialogHeader>
+          <div className="mb-1.5 flex items-center gap-2.5">
+            <AudioWaveform className="h-6 w-6 text-primary" />
+            <DialogTitle className="text-[1.12rem] font-extrabold">Chat with a study buddy</DialogTitle>
+          </div>
+          <DialogDescription className="text-[0.88rem] leading-relaxed">
+            Pick a buddy to talk things through with. They listen, walk through ideas with you, and speak your language.
+          </DialogDescription>
+        </DialogHeader>
 
         {loading ? (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: 32, color: 'var(--text-muted)' }}>
+          <div className="flex justify-center p-8 text-muted-foreground">
             Finding your buddies…
           </div>
         ) : (
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: 10,
-          }}>
+          <div className="grid grid-cols-3 gap-2.5">
             {personas.map((p, i) => (
               <PersonaCard
                 key={p.id}
@@ -85,20 +48,12 @@ export default function PersonaPickerPopup({ onSelect, onDismiss }) {
           </div>
         )}
 
-        <div style={{
-          marginTop: 18,
-          padding: '10px 14px',
-          background: 'var(--surface-soft)',
-          borderRadius: 12,
-          border: '1px solid var(--border)',
-          display: 'flex', alignItems: 'center', gap: 8,
-          fontSize: '0.82rem', color: 'var(--text-muted)',
-        }}>
-          <Users size={16} weight="duotone" />
+        <div className="mt-1 flex items-center gap-2 rounded-xl border bg-muted p-2.5 px-3.5 text-[0.82rem] text-muted-foreground">
+          <Users className="h-4 w-4 shrink-0" />
           <span>What you share here stays between you and your buddy.</span>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -111,33 +66,21 @@ function PersonaCard({ persona, fallbackIconKey, onSelect }) {
       onClick={onSelect}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      style={{
-        background: hovered ? 'var(--accent-soft)' : 'var(--surface-soft)',
-        border: `2px solid ${hovered ? 'var(--accent)' : 'var(--border)'}`,
-        borderRadius: 16,
-        padding: '16px 12px',
-        cursor: 'pointer',
-        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
-        transition: 'all 0.15s ease',
-        textAlign: 'center',
-      }}
+      className={cn(
+        'flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 px-3 py-4 text-center transition-all',
+        hovered ? 'border-primary bg-accent' : 'border-border bg-muted'
+      )}
     >
-      <div style={{
-        width: 52, height: 52, borderRadius: '50%',
-        background: persona.color || 'var(--accent)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        flexShrink: 0,
-      }}>
+      <div
+        className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full text-white"
+        style={{ background: persona.color || 'hsl(var(--primary))' }}
+      >
         <PersonaAvatarIcon iconKey={persona.icon || fallbackIconKey} size={24} color="#fff" />
       </div>
-      <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text)' }}>
+      <div className="text-[0.92rem] font-bold text-foreground">
         {persona.name}
       </div>
-      <div style={{
-        fontSize: '0.75rem', color: 'var(--text-muted)', lineHeight: 1.4,
-        display: '-webkit-box', WebkitLineClamp: 3,
-        WebkitBoxOrient: 'vertical', overflow: 'hidden',
-      }}>
+      <div className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">
         {persona.style}
       </div>
     </button>
