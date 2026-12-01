@@ -20,6 +20,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from app.core.grades import VALID_GRADE_LEVELS
+from app.core.text_formatting import sanitize_display_name
 from app.services import db
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -358,7 +359,7 @@ async def student_signup(body: StudentSignupRequest) -> dict:
     if not await _username_available_for_student(username):
         raise HTTPException(status_code=409, detail="Username is already in use.")
     student = await db.create_registered_student(
-        name=body.name,
+        name=sanitize_display_name(body.name),
         username=username,
         pin_hash=_hash_secret(body.pin),
         pin_visible=body.pin,
@@ -426,7 +427,7 @@ async def admin_create_student(
     if not await _username_available_for_student(username):
         raise HTTPException(status_code=409, detail="Username is already in use.")
     student = await db.create_registered_student(
-        name=body.name,
+        name=sanitize_display_name(body.name),
         username=username,
         pin_hash=_hash_secret(body.pin),
         pin_visible=body.pin,
