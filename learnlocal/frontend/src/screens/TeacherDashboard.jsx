@@ -1453,7 +1453,7 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
   async function handleSignOut() {
     try { await logoutTeacher() } catch (_) {}
     clearTeacher()
-    navigate('/', { replace: true })
+    navigate('/login', { replace: true })
   }
 
   async function sendChatMessage() {

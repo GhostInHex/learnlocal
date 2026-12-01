@@ -65,9 +65,13 @@ export default function HomeScreen() {
 
   const sessionMessage = useMemo(() => {
     const params = new URLSearchParams(location.search)
-    return params.get('reason') === 'session_expired'
-      ? 'Your session has ended. Please sign in again to continue.'
-      : ''
+    if (params.get('reason') === 'session_expired') {
+      return 'Your session has ended. Please sign in again to continue.'
+    }
+    if (params.get('next')) {
+      return 'Please sign in to open that feature.'
+    }
+    return ''
   }, [location.search])
 
   useEffect(() => {

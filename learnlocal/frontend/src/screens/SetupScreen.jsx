@@ -81,7 +81,7 @@ export default function SetupScreen() {
   }
 
   if (checking) return <div className="app-shell" style={{ minHeight: '100vh' }} />
-  if (!required) return <Navigate to="/" replace />
+  if (!required) return <Navigate to="/login" replace />
 
   if (showHotspotStep) {
     const steps = [

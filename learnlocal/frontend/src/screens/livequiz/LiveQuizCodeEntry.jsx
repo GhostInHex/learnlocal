@@ -58,7 +58,7 @@ export default function LiveQuizCodeEntry() {
       position: 'relative',
     }}>
       <button
-        onClick={() => navigate('/')}
+        onClick={() => navigate('/login')}
         style={{
           position: 'absolute', top: 20, left: 20,
           display: 'flex', alignItems: 'center', gap: 6,

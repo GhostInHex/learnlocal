@@ -11,6 +11,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from '
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import HomeScreen from './screens/HomeScreen'
+import LandingScreen from './screens/LandingScreen'
 import SetupScreen from './screens/SetupScreen'
 import StudentLayout from './components/StudentLayout'
 import StudentHome from './screens/StudentHome'
@@ -81,7 +82,7 @@ function TeacherRoute({ children }) {
 
   if (state === 'checking') return <div className="page-shell" style={{ minHeight: '100vh' }} />
   if (state === 'ready') return children
-  return <Navigate to={`/${state === 'expired' ? '?reason=session_expired' : ''}`} replace state={{ from: location.pathname }} />
+  return <Navigate to={`/login${state === 'expired' ? '?reason=session_expired' : ''}`} replace state={{ from: location.pathname }} />
 }
 
 function StudentRoute({ children }) {
@@ -89,7 +90,7 @@ function StudentRoute({ children }) {
   const { studentId: storedStudentId } = useAuth()
   const activeId = storedStudentId
 
-  if (!activeId) return <Navigate to="/" replace />
+  if (!activeId) return <Navigate to="/login" replace />
   if (studentId && studentId !== activeId) return <Navigate to={`/student/${activeId}`} replace />
   return children
 }
@@ -251,7 +252,8 @@ export default function App() {
           <NetworkGate>
           <Suspense fallback={_TeacherShell}>
           <Routes>
-            <Route path="/" element={<HomeScreen />} />
+            <Route path="/" element={<LandingScreen />} />
+            <Route path="/login" element={<HomeScreen />} />
             <Route path="/setup" element={<SetupScreen />} />
             <Route path="/session/:studentId" element={<LegacySessionRedirect />} />
 
