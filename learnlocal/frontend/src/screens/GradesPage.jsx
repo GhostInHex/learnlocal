@@ -32,7 +32,7 @@ export default function GradesPage() {
   return (
     <section style={{ display: 'grid', gap: 'var(--space-3)' }}>
       <div className="surface-card" style={{ padding: 16 }}>
-        <h1 style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 20, lineHeight: 24, fontWeight: 500 }}>
+        <h1 style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 20, lineHeight: 1.2, fontWeight: 500 }}>
           <ChartBar size={22} weight="duotone" />
           <span>My Progress</span>
         </h1>

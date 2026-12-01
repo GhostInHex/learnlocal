@@ -205,7 +205,7 @@ export default function CoursePage() {
       <div className="surface-card" style={{ padding: 20, marginBottom: 20 }}>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 6 }}>
           <BookOpenText size={22} weight="duotone" />
-          <h1 style={{ fontSize: 20, lineHeight: 24, fontWeight: 500, margin: 0 }}>{decoded}</h1>
+          <h1 style={{ fontSize: 20, lineHeight: 1.2, fontWeight: 500, margin: 0 }}>{decoded}</h1>
         </div>
         <p style={{ color: 'var(--text-2)', fontSize: '0.88rem', margin: '0 0 var(--space-3)' }}>
           {materials.length} reading{materials.length !== 1 ? 's' : ''} and {quizzes.length} practice quiz{quizzes.length !== 1 ? 'zes' : ''} waiting for you
