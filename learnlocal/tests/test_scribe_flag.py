@@ -69,10 +69,13 @@ def test_transcribe_chunk_calls_scribe_when_flag_true(monkeypatch):
         calls.append((len(audio_bytes), language))
         return "scribe-text"
 
-    from app.services import model_client
+    async def fake_reachable():
+        return True
 
     monkeypatch.setattr(scribe_client, "transcribe", fake_scribe)
-    monkeypatch.setattr(model_client, "_is_force_offline", lambda: False)
+    monkeypatch.setattr(
+        "app.services.elevenlabs_client.elevenlabs_reachable", fake_reachable
+    )
 
     try:
         result = asyncio.run(whisper_client.transcribe_chunk(b"fakewav", "hi"))
@@ -84,9 +87,11 @@ def test_transcribe_chunk_calls_scribe_when_flag_true(monkeypatch):
     assert result == "scribe-text"
 
 
-def test_transcribe_chunk_skips_scribe_when_force_offline(monkeypatch):
+def test_transcribe_chunk_skips_scribe_when_unreachable(monkeypatch):
     original = settings.STT_USE_SCRIBE
     settings.STT_USE_SCRIBE = True
+    original_key = settings.ELEVENLABS_API_KEY
+    settings.ELEVENLABS_API_KEY = "test-key"
 
     calls: list = []
 
@@ -97,22 +102,60 @@ def test_transcribe_chunk_skips_scribe_when_force_offline(monkeypatch):
     async def fake_transformers(audio_bytes, language=None):
         return "transformers-text"
 
-    from app.services import model_client
+    async def fake_unreachable():
+        return False
 
     monkeypatch.setattr(scribe_client, "transcribe", fake_scribe)
     monkeypatch.setattr(
         whisper_client, "_transcribe_with_transformers", fake_transformers
     )
     monkeypatch.setattr(Path, "exists", lambda self: False)
-    monkeypatch.setattr(model_client, "_is_force_offline", lambda: True)
+    monkeypatch.setattr(
+        "app.services.elevenlabs_client.elevenlabs_reachable", fake_unreachable
+    )
 
     try:
         result = asyncio.run(whisper_client.transcribe_chunk(b"fakewav", "hi"))
     finally:
         _restore_flag(original)
+        settings.ELEVENLABS_API_KEY = original_key
 
     assert calls == []
     assert result == "transformers-text"
+
+
+def test_transcribe_chunk_uses_scribe_when_force_offline_but_reachable(monkeypatch):
+    """Deployment behavior: flag + key + internet is enough, no mode toggle."""
+    original = settings.STT_USE_SCRIBE
+    settings.STT_USE_SCRIBE = True
+    original_key = settings.ELEVENLABS_API_KEY
+    settings.ELEVENLABS_API_KEY = "test-key"
+
+    calls: list = []
+
+    async def fake_scribe(audio_bytes, language=None):
+        calls.append((len(audio_bytes), language))
+        return "scribe-text"
+
+    async def fake_reachable():
+        return True
+
+    from app.services import model_client
+
+    monkeypatch.setattr(scribe_client, "transcribe", fake_scribe)
+    monkeypatch.setattr(model_client, "_is_force_offline", lambda: True)
+    monkeypatch.setattr(
+        "app.services.elevenlabs_client.elevenlabs_reachable", fake_reachable
+    )
+
+    try:
+        result = asyncio.run(whisper_client.transcribe_chunk(b"fakewav", "hi"))
+    finally:
+        _restore_flag(original)
+        settings.ELEVENLABS_API_KEY = original_key
+
+    assert calls == [(7, "hi")]
+    assert result == "scribe-text"
 
 
 def test_transcribe_chunk_falls_back_when_scribe_empty(monkeypatch):

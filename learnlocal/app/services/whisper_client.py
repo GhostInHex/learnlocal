@@ -105,9 +105,9 @@ async def transcribe_chunk(audio_bytes: bytes, hint_language: str | None = None)
 
     if settings.STT_USE_SCRIBE:
         from app.services import scribe_client
-        from app.services.model_client import _is_force_offline
+        from app.services.elevenlabs_client import elevenlabs_reachable
 
-        if not _is_force_offline() and settings.ELEVENLABS_API_KEY:
+        if settings.ELEVENLABS_API_KEY and await elevenlabs_reachable():
             scribe_text = await scribe_client.transcribe(audio_bytes, hint_language)
             if scribe_text:
                 return scribe_text

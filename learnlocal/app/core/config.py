@@ -81,19 +81,24 @@ class Settings(BaseSettings):
     ELEVENLABS_MODEL_ID: str = "eleven_multilingual_v2"
     ELEVENLABS_CACHE_DIR: str = "./data/voices/elevenlabs_cache"
     ELEVENLABS_SDK_ENABLED: bool = True
+    # Verified 2026-12-01 against the ElevenLabs account behind ELEVENLABS_API_KEY:
+    # en/hi/kn/ta/te are dedicated workspace voices for that language. The rest
+    # are valid multilingual-capable workspace voices (eleven_multilingual_v2
+    # renders any language with any voice) acting as placeholders — swap them
+    # for native shared voices (see .env.example) when voice slots allow.
     ELEVENLABS_VOICES_BY_LANGUAGE: dict[str, str] = {
-        "en": "21m00Tcm4TlvDq8ikWAM",
-        "hi": "GvvDMEpFtKJF9BzmGlsY",
-        "kn": "3k3x98IEKnGzcnFAUsKm",
-        "ta": "y8EKWyEONkvRXZb7bXlGN",
-        "bn": "3kfRnrArlHmmGuI1eRy0",
-        "mr": "x4i8JAC8Vt9nwBuvyDhX",
-        "ml": "0NrhFS2fJ5gPa0Iclso0",
-        "te": "6yK2lubzcER0B55WVj1xS",
-        "gu": "24eGlHRQI1p9MzjathuL",
-        "pa": "MRLncDPss3oKNcDKrNHq",
-        "ur": "t4iu327wZMdSWAuGICs6",
-        "ar": "qoN0kxzOBSLnxEoSautM",
+        "en": "21m00Tcm4TlvDq8ikWAM",  # Rachel — verified
+        "hi": "1qEiC6qsybMkmnNdVMbK",  # Monika-Hindi — verified
+        "kn": "h6z04PyD8k6aHkYgXLyJ",  # KrishnaPriya-Kannada — verified
+        "ta": "gqFUMFHCD2nbbcYVtPGB",  # Nila-Tamil — verified
+        "bn": "Xb7hH8MSUJpSbSDYk0k2",  # Alice (placeholder, multilingual)
+        "mr": "onwK4e9ZLuTAKqWW03F9",  # Daniel (placeholder, multilingual)
+        "ml": "XrExE9yKIg1WjnnlVkGX",  # Matilda (placeholder, multilingual)
+        "te": "mIVQVyTUp0kTvgxJaNOc",  # Seeta-Telugu — verified
+        "gu": "cjVigY5qzO86Huf0OWal",  # Eric (placeholder, multilingual)
+        "pa": "JBFqnCBsd6RMkjVDRZzb",  # George (placeholder, multilingual)
+        "ur": "EXAVITQu4vr4xnSDxMaL",  # Sarah (placeholder, multilingual)
+        "ar": "IKne3meq5aSn9XLyUdCD",  # Charlie (placeholder, multilingual)
     }
 
     # AWS S3 & Offline Sync Hub (optional cloud sync — falls back to local folder/USB hub)

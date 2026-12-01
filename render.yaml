@@ -12,3 +12,10 @@ services:
         value: 3.12.10
       - key: PYTHONUNBUFFERED
         value: "1"
+      # Set the real value in the Render dashboard (never commit it).
+      # Pydantic-settings gives real env vars precedence over the .env file.
+      # The key alone activates cloud voices: TTS/Scribe gate on key plus
+      # actual reachability, not on USE_LOCAL_OLLAMA, so no mode toggle or
+      # restart is needed after deploy.
+      - key: ELEVENLABS_API_KEY
+        sync: false
