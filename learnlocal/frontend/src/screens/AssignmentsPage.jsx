@@ -8,27 +8,27 @@ import Spinner from '../components/Spinner'
 
 function QuizTile({ quiz, completed, score, onStart }) {
   return (
-    <article className="surface-card" style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+    <article className="surface-card" style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
       <span className="icon-only" style={{ width: 34, height: 34, flexShrink: 0 }}>
         {completed ? <CheckCircle size={18} weight="duotone" /> : <ClipboardText size={18} weight="duotone" />}
       </span>
       <div style={{ flex: 1, minWidth: 140 }}>
-        <div style={{ fontWeight: 700 }}>{quiz.title}</div>
-        <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+        <div style={{ fontWeight: 500 }}>{quiz.title}</div>
+        <div style={{ color: 'var(--text-2)', fontSize: '0.8rem' }}>
           {quiz.subject || 'All topics'} · {quiz.question_count ?? (quiz.questions?.length ?? 0)} questions to explore
         </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexShrink: 0 }}>
         {completed && (
-          <span style={{ fontSize: '0.82rem', color: 'var(--success)', fontWeight: 700 }}>{score}%</span>
+          <span style={{ fontSize: '0.82rem', color: 'var(--success)', fontWeight: 500 }}>{score}%</span>
         )}
         <button
           onClick={onStart}
           style={{
-            padding: '9px 18px', background: 'var(--color-primary)', color: 'var(--text-inverse)',
-            border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600,
+            minHeight: 32, padding: '0 var(--space-4)', background: 'var(--button-primary)', color: 'var(--text-inverse)',
+            border: 'none', borderRadius: 'var(--radius-soft)', fontWeight: 500,
             cursor: 'pointer', fontSize: '0.88rem',
-            display: 'inline-flex', alignItems: 'center', gap: 8,
+            display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)',
           }}
         >
           <Play size={14} />
@@ -102,16 +102,16 @@ export default function AssignmentsPage() {
 
   if (activeQuiz) {
     return (
-      <section style={{ display: 'grid', gap: 12 }}>
+      <section style={{ display: 'grid', gap: 'var(--space-3)' }}>
         <div className="surface-card" style={{ overflow: 'hidden' }}>
-          <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ padding: 'var(--space-4) var(--space-4)', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
             <button
                 onClick={() => setActiveQuiz(null)}
-              style={{ background: 'none', border: '1px solid var(--border)', color: 'var(--text-muted)', borderRadius: 'var(--radius-md)', padding: '6px 12px', cursor: 'pointer', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              style={{ background: 'none', border: '1px solid var(--border)', color: 'var(--text-2)', borderRadius: 'var(--radius-soft)', padding: 'var(--space-2) var(--space-3)', cursor: 'pointer', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}
             >
               <X size={14} /> Back
             </button>
-              <span style={{ fontWeight: 700 }}>{activeQuiz.title}</span>
+              <span style={{ fontWeight: 500 }}>{activeQuiz.title}</span>
           </div>
             <QuizFlow
               quiz={activeQuiz}
@@ -127,17 +127,17 @@ export default function AssignmentsPage() {
   }
 
   return (
-    <section style={{ display: 'grid', gap: 12 }}>
-      <div className="surface-card" style={{ padding: 16, display: 'grid', gap: 8 }}>
-        <h1 style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: '1.2rem' }}>
+    <section style={{ display: 'grid', gap: 'var(--space-3)' }}>
+      <div className="surface-card" style={{ padding: 16, display: 'grid', gap: 'var(--space-2)' }}>
+        <h1 style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 20, lineHeight: 24, fontWeight: 500 }}>
           <ListChecks size={22} weight="duotone" />
           <span>My Tasks</span>
         </h1>
-        <div style={{ color: 'var(--text-muted)', fontSize: '0.84rem' }}>Choose one task and take it step by step - there is no rush.</div>
+        <div style={{ color: 'var(--text-2)', fontSize: '0.84rem' }}>Choose one task and take it step by step - there is no rush.</div>
         <div className="tid-banner">Take a break anytime. We save your place for you.</div>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
         {[
           ['all', `Everything ${rows.length}`],
           ['pending', `To Do ${rows.filter((x) => !x.completed).length}`],
@@ -148,9 +148,9 @@ export default function AssignmentsPage() {
             className="pill-button"
             onClick={() => setFilter(key)}
             style={{
-              background: filter === key ? 'var(--accent-soft)' : 'var(--surface)',
+              background: filter === key ? 'var(--surface-selected)' : 'var(--surface)',
               borderColor: filter === key ? 'var(--accent)' : 'var(--border)',
-              fontWeight: filter === key ? 700 : 500,
+              fontWeight: 500,
             }}
           >
             <FunnelSimple size={16} weight="duotone" />
@@ -164,12 +164,12 @@ export default function AssignmentsPage() {
           <Spinner />
         </div>
       ) : visible.length === 0 ? (
-        <div className="surface-card" style={{ padding: 24, color: 'var(--text-muted)', textAlign: 'center' }}>
+        <div className="surface-card" style={{ padding: 24, color: 'var(--text-2)', textAlign: 'center' }}>
           <Timer size={30} weight="duotone" />
           <div style={{ marginTop: 8 }}>Nothing in this group right now. Try another group above.</div>
         </div>
       ) : (
-        <div style={{ display: 'grid', gap: 8 }}>
+        <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
           {visible.map(({ quiz, completed, score }) => (
             <QuizTile key={quiz.id} quiz={quiz} completed={completed} score={score} onStart={() => setActiveQuiz(quiz)} />
           ))}

@@ -53,10 +53,10 @@ function SectionTitle({ children }) {
     <div
       style={{
         fontSize: '0.72rem',
-        fontWeight: 700,
+        fontWeight: 500,
         letterSpacing: '0.09em',
         textTransform: 'uppercase',
-        color: 'var(--text-muted)',
+        color: 'var(--text-2)',
         marginBottom: 4,
       }}
     >
@@ -67,14 +67,14 @@ function SectionTitle({ children }) {
 
 function SummaryCell({ label, value }) {
   return (
-    <div style={{ background: 'var(--surface)', padding: '16px 18px' }}>
+    <div style={{ background: 'var(--surface)', padding: 'var(--space-4) var(--space-4)' }}>
       <div
         style={{
           fontSize: '0.7rem',
-          fontWeight: 700,
+          fontWeight: 500,
           letterSpacing: '0.08em',
           textTransform: 'uppercase',
-          color: 'var(--text-muted)',
+          color: 'var(--text-2)',
         }}
       >
         {label}
@@ -82,7 +82,7 @@ function SummaryCell({ label, value }) {
       <div
         style={{
           fontFamily: 'var(--font-display)',
-          fontWeight: 700,
+          fontWeight: 500,
           fontSize: '1.55rem',
           lineHeight: 1.15,
           marginTop: 4,
@@ -97,12 +97,12 @@ function SummaryCell({ label, value }) {
 function MasteryRow({ topic, value }) {
   const pct = Math.round(value * 100)
   return (
-    <div style={{ display: 'grid', gap: 6 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <div style={{ fontWeight: 600 }}>{topic}</div>
-        <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>{pct}%</div>
+    <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)' }}>
+        <div style={{ fontWeight: 500 }}>{topic}</div>
+        <div style={{ color: 'var(--text-2)', fontSize: '0.82rem' }}>{pct}%</div>
       </div>
-      <div style={{ height: 8, borderRadius: 8, background: 'var(--accent-soft)', overflow: 'hidden' }}>
+      <div style={{ height: 8, borderRadius: 'var(--radius-soft)', background: 'var(--surface-selected)', overflow: 'hidden' }}>
         <div style={{ height: '100%', width: `${pct}%`, background: 'var(--accent)' }} />
       </div>
     </div>
@@ -111,27 +111,27 @@ function MasteryRow({ topic, value }) {
 
 function QuizTile({ quiz, completed, score, onStart }) {
   return (
-    <article className="surface-card" style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+    <article className="surface-card" style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
       <span className="icon-only" style={{ width: 34, height: 34, flexShrink: 0 }}>
         {completed ? <CheckCircle size={18} weight="duotone" /> : <ListChecks size={18} weight="duotone" />}
       </span>
       <div style={{ flex: 1, minWidth: 140 }}>
-        <div style={{ fontWeight: 700 }}>{quiz.title}</div>
-        <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+        <div style={{ fontWeight: 500 }}>{quiz.title}</div>
+        <div style={{ color: 'var(--text-2)', fontSize: '0.8rem' }}>
           {quiz.subject || 'All topics'} · {quiz.question_count ?? (quiz.questions?.length || 0)} questions to explore
         </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexShrink: 0 }}>
         {completed && (
-          <span style={{ fontSize: '0.82rem', color: 'var(--success)', fontWeight: 700 }}>{score}%</span>
+          <span style={{ fontSize: '0.82rem', color: 'var(--success)', fontWeight: 500 }}>{score}%</span>
         )}
         <button
           onClick={onStart}
           style={{
-            padding: '9px 18px', background: 'var(--color-primary)', color: '#fff',
-            border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600,
+            minHeight: 32, padding: '0 var(--space-4)', background: 'var(--button-primary)', color: 'var(--text-inverse)',
+            border: 'none', borderRadius: 'var(--radius-soft)', fontWeight: 500,
             cursor: 'pointer', fontSize: '0.88rem',
-            display: 'inline-flex', alignItems: 'center', gap: 8,
+            display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)',
           }}
         >
           <Play size={14} />
@@ -198,16 +198,16 @@ export default function StudentHome() {
 
   if (activeQuiz) {
     return (
-      <section style={{ display: 'grid', gap: 12 }}>
+      <section style={{ display: 'grid', gap: 'var(--space-3)' }}>
         <div className="surface-card" style={{ overflow: 'hidden' }}>
-          <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ padding: 'var(--space-4) var(--space-4)', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
             <button
               onClick={() => setActiveQuiz(null)}
-              style={{ background: 'none', border: '1px solid var(--border)', color: 'var(--text-muted)', borderRadius: 'var(--radius-md)', padding: '6px 12px', cursor: 'pointer', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              style={{ background: 'none', border: '1px solid var(--border)', color: 'var(--text-2)', borderRadius: 'var(--radius-soft)', padding: 'var(--space-2) var(--space-3)', cursor: 'pointer', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}
             >
               ← Back
             </button>
-            <span style={{ fontWeight: 700 }}>{activeQuiz.title}</span>
+            <span style={{ fontWeight: 500 }}>{activeQuiz.title}</span>
           </div>
           <QuizFlow
             quiz={activeQuiz}
@@ -226,14 +226,14 @@ export default function StudentHome() {
   const weakTopics = daily?.weak_topics || []
 
   return (
-    <section style={{ display: 'grid', gap: 30 }}>
-      <header style={{ display: 'grid', gap: 14 }}>
+    <section style={{ display: 'grid', gap: 'var(--space-8)' }}>
+      <header style={{ display: 'grid', gap: 'var(--space-4)' }}>
         <div
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'flex-end',
-            gap: 16,
+            gap: 'var(--space-4)',
             flexWrap: 'wrap',
           }}
         >
@@ -241,31 +241,31 @@ export default function StudentHome() {
             <div
               style={{
                 fontSize: '0.72rem',
-                fontWeight: 700,
+                fontWeight: 500,
                 letterSpacing: '0.09em',
                 textTransform: 'uppercase',
                 color: 'var(--accent)',
                 display: 'flex',
                 alignItems: 'center',
-                gap: 6,
+                gap: 'var(--space-2)',
               }}
             >
               <Sparkle size={14} weight="fill" />
               Your learning space
             </div>
-            <h1 style={{ margin: '8px 0 6px', fontSize: '2rem', lineHeight: 1.1 }}>
+            <h1 style={{ margin: 'var(--space-2) 0 var(--space-2)', fontSize: 20, lineHeight: 24, fontWeight: 500, color: 'var(--text-1)' }}>
               {student?.name || 'Learner'}
             </h1>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.92rem', maxWidth: 460 }}>
+            <div style={{ color: 'var(--text-2)', fontSize: '0.92rem', maxWidth: 460 }}>
               Everything for today is right here - practise, courses, work, and how you are growing.
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button type="button" onClick={tour.start} className="pill-button" style={{ fontWeight: 700 }}>
+          <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+            <button type="button" onClick={tour.start} className="pill-button" style={{ fontWeight: 500 }}>
               <Sparkle size={18} weight="duotone" />
               <span>Replay tour</span>
             </button>
-            <Link to={`/session/${studentId}`} className="pill-button" style={{ fontWeight: 700 }}>
+            <Link to={`/session/${studentId}`} className="pill-button" style={{ fontWeight: 500 }}>
               <ChatsCircle size={18} weight="duotone" />
               <span>Ask the AI Tutor</span>
             </Link>
@@ -279,7 +279,7 @@ export default function StudentHome() {
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-          gap: 1,
+          gap: 'var(--space-1)',
           background: 'var(--border)',
           overflow: 'hidden',
           padding: 0,
@@ -294,21 +294,21 @@ export default function StudentHome() {
       {/* ── Today's Practice ── */}
       <div data-tour="student-learn">
         <SectionTitle>Today&apos;s Practice</SectionTitle>
-        <div className="surface-card" style={{ padding: 16, display: 'grid', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span className="icon-only" style={{ width: 44, height: 44, background: 'var(--accent-soft)', borderColor: 'transparent', color: 'var(--accent-strong)' }}>
+        <div className="surface-card" style={{ padding: 16, display: 'grid', gap: 'var(--space-3)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+            <span className="icon-only" style={{ width: 44, height: 44, background: 'var(--surface-selected)', borderColor: 'transparent', color: 'var(--accent-strong)' }}>
               <Flame size={20} weight="duotone" />
             </span>
             <div style={{ flex: 1, minWidth: 160 }}>
-              <div style={{ fontWeight: 700, fontSize: '0.98rem' }}>
+              <div style={{ fontWeight: 500, fontSize: '0.98rem' }}>
                 {daily ? `${practiceQuestions.length} questions picked for you` : 'Warming up your practice set…'}
               </div>
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.83rem' }}>
+              <div style={{ color: 'var(--text-2)', fontSize: '0.83rem' }}>
                 {daily?.streak_days > 0 ? `${daily.streak_days}-day streak — keep it going. ` : ''}
                 {weakTopics.length > 0 ? `Focus today: ${weakTopics.slice(0, 2).join(', ')}.` : 'Fresh questions at your level.'}
               </div>
             </div>
-            <Link to={`/student/${studentId}/practice`} className="pill-button primary" style={{ fontWeight: 700, flexShrink: 0 }}>
+            <Link to={`/student/${studentId}/practice`} className="pill-button primary" style={{ fontWeight: 500, flexShrink: 0 }}>
               <ListChecks size={18} weight="duotone" />
               <span>Start Practising</span>
             </Link>
@@ -320,11 +320,11 @@ export default function StudentHome() {
       <div data-tour="student-courses">
         <SectionTitle>My Courses</SectionTitle>
         {subjects.length === 0 ? (
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem', paddingTop: 8 }}>
+          <div style={{ color: 'var(--text-2)', fontSize: '0.88rem', paddingTop: 8 }}>
             Nothing here yet. Your teacher will add topics for you soon.
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 'var(--space-2)' }}>
             {subjects.slice(0, 6).map((subject) => {
               const mastery = masteryList.find((item) => item.topic?.toLowerCase().includes(subject.toLowerCase()))?.mastery
               const percent = mastery === undefined ? null : Math.round(mastery * 100)
@@ -333,13 +333,13 @@ export default function StudentHome() {
                   key={subject}
                   to={`/student/${studentId}/course/${encodeURIComponent(subject)}`}
                   className="surface-card"
-                  style={{ textDecoration: 'none', padding: 14, display: 'grid', gap: 10 }}
+                  style={{ textDecoration: 'none', padding: 14, display: 'grid', gap: 'var(--space-2)' }}
                 >
-                  <span className="icon-only" style={{ width: 44, height: 44, background: 'var(--accent-soft)', borderColor: 'transparent', color: 'var(--accent-strong)' }}>
+                  <span className="icon-only" style={{ width: 44, height: 44, background: 'var(--surface-selected)', borderColor: 'transparent', color: 'var(--accent-strong)' }}>
                     <BookOpen size={20} weight="duotone" />
                   </span>
-                  <div style={{ fontWeight: 700 }}>{subject}</div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+                  <div style={{ fontWeight: 500 }}>{subject}</div>
+                  <div style={{ color: 'var(--text-2)', fontSize: '0.82rem' }}>
                     {percent === null ? 'Ready when you are' : `${percent}% explored — tap to keep going`}
                   </div>
                 </Link>
@@ -350,13 +350,13 @@ export default function StudentHome() {
       </div>
 
       {/* ── My Progress + My Work side by side ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 22, alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 'var(--space-6)', alignItems: 'start' }}>
       {/* ── My Progress (left) ── */}
       <div>
         <SectionTitle>My Progress</SectionTitle>
-        <div className="surface-card" style={{ padding: 16, display: 'grid', gap: 10 }}>
+        <div className="surface-card" style={{ padding: 16, display: 'grid', gap: 'var(--space-2)' }}>
           {masteryList.length === 0 ? (
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+            <div style={{ color: 'var(--text-2)', fontSize: '0.88rem' }}>
               No progress to show yet — try a quiz and watch this grow.
             </div>
           ) : (
@@ -370,20 +370,20 @@ export default function StudentHome() {
       <div>
         <SectionTitle>My Work</SectionTitle>
         {quizzes.length === 0 ? (
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+          <div style={{ color: 'var(--text-2)', fontSize: '0.88rem' }}>
             No tasks assigned yet — check back soon.
           </div>
         ) : (
-          <div style={{ display: 'grid', gap: 8 }}>
+          <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
             {pendingRows.map(({ quiz }) => (
               <QuizTile key={quiz.id} quiz={quiz} completed={false} score={null} onStart={() => setActiveQuiz(quiz)} />
             ))}
             {doneRows.length > 0 && (
               <details>
-                <summary style={{ cursor: 'pointer', color: 'var(--text-muted)', fontSize: '0.86rem', fontWeight: 600, padding: '6px 0' }}>
+                <summary style={{ cursor: 'pointer', color: 'var(--text-2)', fontSize: '0.86rem', fontWeight: 500, padding: 'var(--space-2) 0' }}>
                   Finished ({doneRows.length}) — tap to look back
                 </summary>
-                <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
+                <div style={{ display: 'grid', gap: 'var(--space-2)', marginTop: 8 }}>
                   {doneRows.map(({ quiz, score }) => (
                     <QuizTile key={quiz.id} quiz={quiz} completed score={score} onStart={() => setActiveQuiz(quiz)} />
                   ))}

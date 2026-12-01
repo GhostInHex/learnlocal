@@ -215,21 +215,21 @@ export default function DailyPracticePage() {
   }
 
   return (
-    <section style={{ display: 'grid', gap: 20 }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+    <section style={{ display: 'grid', gap: 'var(--space-5)' }}>
+      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: '1.65rem' }}>Today&apos;s Practice</h1>
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+          <h1 style={{ margin: 0, fontSize: 20, lineHeight: 24, fontWeight: 500 }}>Today&apos;s Practice</h1>
+          <div style={{ color: 'var(--text-2)', fontSize: '0.9rem' }}>
             Personalized 10-question set &amp; Reading Fluency Coach
           </div>
         </div>
-        <div className="pill-button" style={{ fontWeight: 700 }}>
+        <div className="pill-button" style={{ fontWeight: 500 }}>
           <Fire size={18} weight="fill" style={{ color: 'var(--accent)' }} />
           <span>{practice?.streak_days || 0} day streak</span>
         </div>
       </header>
 
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
         <button
           type="button"
           className={`pill-button ${tab === 'practice' ? 'primary' : ''}`}
@@ -247,18 +247,18 @@ export default function DailyPracticePage() {
       </div>
 
       {tab === 'practice' && (
-        <div className="surface-card" style={{ padding: 20, display: 'grid', gap: 16 }}>
+        <div className="surface-card" style={{ padding: 20, display: 'grid', gap: 'var(--space-4)' }}>
           {isLoading ? (
             <div>Loading your personalized practice set...</div>
           ) : result ? (
-            <div style={{ display: 'grid', gap: 12, textAlign: 'center', padding: 12 }}>
+            <div style={{ display: 'grid', gap: 'var(--space-3)', textAlign: 'center', padding: 12 }}>
               <CheckCircle size={40} weight="duotone" style={{ margin: '0 auto', color: 'var(--accent)' }} />
-              <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>
+              <div style={{ fontSize: '1.5rem', fontWeight: 500 }}>
                 {result.offline_queued
                   ? 'Saved Offline!'
                   : `${result.correct_count} / ${result.total} Correct`}
               </div>
-              <div style={{ color: 'var(--text-muted)' }}>
+              <div style={{ color: 'var(--text-2)' }}>
                 {result.offline_queued
                   ? 'Your answers are queued on this device and will sync automatically on classroom Wi-Fi.'
                   : `Your mastery and ${result.streak_days}-day streak have been updated.`}
@@ -269,15 +269,15 @@ export default function DailyPracticePage() {
             </div>
           ) : currentQ ? (
             <>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: 'var(--text-2)' }}>
                 <span>Question {idx + 1} of {questions.length} · {currentQ.topic}</span>
                 <span>{currentQ.difficulty}</span>
               </div>
-              <div style={{ height: 6, borderRadius: 999, background: 'var(--border)', overflow: 'hidden' }}>
+              <div style={{ height: 6, borderRadius: 'var(--radius-full)', background: 'var(--border)', overflow: 'hidden' }}>
                 <div style={{ width: `${Math.round(((idx + 1) / Math.max(1, questions.length)) * 100)}%`, height: '100%', background: 'var(--accent)', transition: 'width 180ms ease' }} />
               </div>
-              <div style={{ fontSize: '1.15rem', fontWeight: 700 }}>{currentQ.question}</div>
-              <div style={{ display: 'grid', gap: 10 }}>
+              <div style={{ fontSize: '1.15rem', fontWeight: 500 }}>{currentQ.question}</div>
+              <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
                 {(currentQ.options || []).map((opt) => {
                   const selected = answers[currentQ.id]?.answer === opt
                   return (
@@ -290,10 +290,10 @@ export default function DailyPracticePage() {
                       }))}
                       style={{
                         textAlign: 'left',
-                        padding: '14px 16px',
-                        borderRadius: 12,
-                        border: selected ? '2px solid var(--accent)' : '1px solid var(--border)',
-                        background: selected ? 'var(--accent-soft)' : 'var(--surface)',
+                        padding: 'var(--space-4) var(--space-4)',
+                        borderRadius: 'var(--radius-frame)',
+                        border: selected ? '1px solid var(--accent)' : '1px solid var(--border)',
+                        background: selected ? 'var(--surface-selected)' : 'var(--surface)',
                         fontWeight: selected ? 700 : 500,
                         cursor: 'pointer',
                       }}
@@ -304,7 +304,7 @@ export default function DailyPracticePage() {
                 })}
               </div>
 
-              <div style={{ display: 'grid', gap: 8 }}>
+              <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
                 <button
                   type="button"
                   className="pill-button"
@@ -323,13 +323,13 @@ export default function DailyPracticePage() {
                   </span>
                 </button>
                 {hintText && (
-                  <div style={{ padding: 12, borderRadius: 12, background: 'var(--accent-soft)', fontSize: '0.92rem' }}>
+                  <div style={{ padding: 12, borderRadius: 'var(--radius-frame)', background: 'var(--surface-selected)', fontSize: '0.92rem' }}>
                     {hintText}
                   </div>
                 )}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
                 <button type="button" className="pill-button" disabled={idx === 0} onClick={() => setIdx((i) => i - 1)}>
                   Previous
                 </button>
@@ -351,8 +351,8 @@ export default function DailyPracticePage() {
       )}
 
       {tab === 'fluency' && (
-        <div className="surface-card" style={{ padding: 20, display: 'grid', gap: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+        <div className="surface-card" style={{ padding: 20, display: 'grid', gap: 'var(--space-4)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
             <strong>Read this passage aloud:</strong>
             <button
               type="button"
@@ -362,11 +362,11 @@ export default function DailyPracticePage() {
               Switch Passage
             </button>
           </div>
-          <div style={{ padding: 16, borderRadius: 12, background: 'var(--bg)', fontSize: '1.1rem', lineHeight: 1.65 }}>
+          <div style={{ padding: 16, borderRadius: 'var(--radius-frame)', background: 'var(--bg)', fontSize: '1.1rem', lineHeight: 1.65 }}>
             {FLUENCY_PASSAGES[passageIdx]}
           </div>
 
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
             {!recording ? (
               <button type="button" className="pill-button primary" onClick={startRecording}>
                 <Microphone size={18} weight="fill" />
@@ -380,8 +380,8 @@ export default function DailyPracticePage() {
             )}
           </div>
 
-          <div style={{ display: 'grid', gap: 6 }}>
-            <label style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+          <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
+            <label style={{ fontSize: '0.82rem', color: 'var(--text-2)' }}>
               Or type/edit what was read (great for quiet classrooms):
             </label>
             <textarea
@@ -389,7 +389,7 @@ export default function DailyPracticePage() {
               value={spokenText}
               onChange={(e) => setSpokenText(e.target.value)}
               placeholder="Type or paste reading transcript..."
-              style={{ width: '100%', padding: 10, borderRadius: 10, border: '1px solid var(--border)' }}
+              style={{ width: '100%', padding: 10, borderRadius: 'var(--radius-frame)', border: '1px solid var(--border)' }}
             />
             <button type="button" className="pill-button" disabled={fluencyLoading || !spokenText.trim()} onClick={handleTextFluency}>
               {fluencyLoading ? 'Scoring...' : 'Check Reading Fluency'}
@@ -397,15 +397,15 @@ export default function DailyPracticePage() {
           </div>
 
           {fluencyResult && (
-            <div style={{ padding: 14, borderRadius: 12, background: 'var(--accent-soft)', display: 'grid', gap: 6 }}>
+            <div style={{ padding: 14, borderRadius: 'var(--radius-frame)', background: 'var(--surface-selected)', display: 'grid', gap: 'var(--space-2)' }}>
               {typeof fluencyResult.wpm === 'number' && (
-                <div style={{ fontWeight: 700 }}>
+                <div style={{ fontWeight: 500 }}>
                   Speed: {fluencyResult.wpm} WPM · Accuracy: {Math.round((fluencyResult.accuracy || 0) * 100)}%
                 </div>
               )}
               <div>{fluencyResult.coaching}</div>
               {fluencyResult.missed_words?.length > 0 && (
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-2)' }}>
                   Practice words: {fluencyResult.missed_words.join(', ')}
                 </div>
               )}

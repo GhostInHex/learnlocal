@@ -40,42 +40,42 @@ function EventDetailModal({ event, onClose }) {
   return (
     <div style={{ position:'fixed', inset:0, background:'var(--surface-overlay)', zIndex:200, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}
       onMouseDown={e => e.target === e.currentTarget && onClose()}>
-      <div style={{ background:'var(--bg)', borderRadius:16, padding:28, maxWidth:420, width:'100%', boxShadow:'0 8px 32px var(--elev-overlay)', border:'1px solid var(--border)' }}>
+      <div style={{ background:'var(--bg)', borderRadius: 'var(--radius-frame)', padding:28, maxWidth:420, width:'100%', boxShadow:'0 8px 32px var(--elev-overlay)', border:'1px solid var(--border)' }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:16 }}>
-          <div style={{ display:'inline-flex', alignItems:'center', gap:10 }}>
+          <div style={{ display:'inline-flex', alignItems:'center', gap: 'var(--space-2)' }}>
             <span className="icon-only" style={{ width:40, height:40, background:'var(--accent-wash)', color:'var(--accent)' }}>
               <CalendarDots size={20} weight="duotone" />
             </span>
-            <span style={{ fontWeight:800, fontSize:'1.1rem' }}>{event.title}</span>
+            <span style={{ fontWeight: 500, fontSize:'1.1rem' }}>{event.title}</span>
           </div>
-          <button onClick={onClose} style={{ border:'none', background:'none', cursor:'pointer', color:'var(--text-muted)', padding:4, display:'flex' }}>
+          <button onClick={onClose} style={{ border:'none', background:'none', cursor:'pointer', color:'var(--text-2)', padding:4, display:'flex' }}>
             <X size={20} />
           </button>
         </div>
 
         {event.subject && (
-          <div style={{ display:'inline-block', background:'var(--accent-wash)', color:'var(--accent)', fontWeight:700, fontSize:'0.82rem', padding:'3px 10px', borderRadius:99, marginBottom:14 }}>
+          <div style={{ display:'inline-block', background:'var(--accent-wash)', color:'var(--accent)', fontWeight: 500, fontSize:'0.82rem', padding: 'var(--space-1) var(--space-2)', borderRadius: 'var(--radius-full)', marginBottom:14 }}>
             {event.subject}
           </div>
         )}
 
-        <div style={{ display:'grid', gap:10, fontSize:'0.9rem', color:'var(--text)' }}>
-          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-            <CalendarDots size={16} color="var(--text-muted)" />
+        <div style={{ display:'grid', gap: 'var(--space-2)', fontSize:'0.9rem', color:'var(--text-1)' }}>
+          <div style={{ display:'flex', alignItems:'center', gap: 'var(--space-2)' }}>
+            <CalendarDots size={16} color="var(--text-2)" />
             <span>{fmtDate(event.start_datetime)}</span>
           </div>
-          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-            <Clock size={16} color="var(--text-muted)" />
+          <div style={{ display:'flex', alignItems:'center', gap: 'var(--space-2)' }}>
+            <Clock size={16} color="var(--text-2)" />
             <span>{fmtTime(event.start_datetime)}{event.end_datetime ? ` — ${fmtTime(event.end_datetime)}` : ''}</span>
           </div>
           {event.description && (
-            <div style={{ marginTop:6, padding:'12px 14px', background:'var(--surface)', borderRadius:10, border:'1px solid var(--border)', lineHeight:1.6, color:'var(--text-muted)', fontSize:'0.88rem' }}>
+            <div style={{ marginTop:6, padding: 'var(--space-3) var(--space-4)', background:'var(--surface)', borderRadius: 'var(--radius-frame)', border:'1px solid var(--border)', lineHeight:1.6, color:'var(--text-2)', fontSize:'0.88rem' }}>
               {event.description}
             </div>
           )}
         </div>
 
-        <button onClick={onClose} style={{ marginTop:20, width:'100%', padding:'11px', background:'var(--accent)', color:'var(--text-inverse)', border:'none', borderRadius:10, fontWeight:700, cursor:'pointer', fontSize:'0.95rem' }}>
+        <button onClick={onClose} style={{ marginTop:20, width:'100%', padding: 'var(--space-3)', background:'var(--accent)', color:'var(--text-inverse)', border:'none', borderRadius: 'var(--radius-frame)', fontWeight: 500, cursor:'pointer', fontSize:'0.95rem' }}>
           Sounds Good
         </button>
       </div>
@@ -131,17 +131,17 @@ export default function CalendarPage() {
 
   if (activeQuiz) {
     return (
-      <section style={{ display: 'grid', gap: 12 }}>
+      <section style={{ display: 'grid', gap: 'var(--space-3)' }}>
         {viewingMaterial && <MaterialViewer material={viewingMaterial} onClose={() => setViewingMaterial(null)} />}
         <div className="surface-card" style={{ overflow: 'hidden' }}>
-          <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ padding: 'var(--space-4) var(--space-4)', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
             <button
               onClick={() => setActiveQuiz(null)}
-              style={{ background: 'none', border: '1px solid var(--border)', color: 'var(--text-muted)', borderRadius: 'var(--radius-md)', padding: '6px 12px', cursor: 'pointer', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              style={{ background: 'none', border: '1px solid var(--border)', color: 'var(--text-2)', borderRadius: 'var(--radius-soft)', padding: 'var(--space-2) var(--space-3)', cursor: 'pointer', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}
             >
               <X size={14} /> Back to My Week
             </button>
-            <span style={{ fontWeight: 700, minWidth: 0 }}>{activeQuiz.title}</span>
+            <span style={{ fontWeight: 500, minWidth: 0 }}>{activeQuiz.title}</span>
           </div>
           <QuizFlow quiz={activeQuiz} studentId={studentId} onDone={() => setActiveQuiz(null)} />
         </div>
@@ -150,16 +150,16 @@ export default function CalendarPage() {
   }
 
   return (
-    <section style={{ display:'grid', gap:12 }}>
+    <section style={{ display:'grid', gap: 'var(--space-3)' }}>
       {selected && <EventDetailModal event={selected} onClose={() => setSelected(null)} />}
       {viewingMaterial && <MaterialViewer material={viewingMaterial} onClose={() => setViewingMaterial(null)} />}
 
       <div className="surface-card" style={{ padding:16 }}>
-        <h1 style={{ margin:0, display:'inline-flex', alignItems:'center', gap:8, fontSize:'1.2rem' }}>
+        <h1 style={{ margin:0, display:'inline-flex', alignItems:'center', gap: 'var(--space-2)', fontSize:20, lineHeight:24, fontWeight:500 }}>
           <CalendarDots size={22} weight="duotone" />
           <span>My Timetable</span>
         </h1>
-        <div style={{ marginTop:8, color:'var(--text-muted)', fontSize:'0.84rem' }}>
+        <div style={{ marginTop:8, color:'var(--text-2)', fontSize:'0.84rem' }}>
           Here is what your teacher has planned. Tap any class to see more.
         </div>
         <div className="tid-banner" style={{ marginTop:10 }}>
@@ -173,36 +173,36 @@ export default function CalendarPage() {
         <div className="surface-card" style={{ padding:16 }}>
           {/* Month nav */}
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:12 }}>
-            <button onClick={prev} className="pill-button" style={{ padding:'6px 14px' }}>←</button>
-            <span style={{ fontWeight:700 }}>{MONTH_NAMES[current.month]} {current.year}</span>
-            <button onClick={next} className="pill-button" style={{ padding:'6px 14px' }}>→</button>
+            <button onClick={prev} className="pill-button" style={{ padding: 'var(--space-2) var(--space-4)' }}>←</button>
+            <span style={{ fontWeight: 500 }}>{MONTH_NAMES[current.month]} {current.year}</span>
+            <button onClick={next} className="pill-button" style={{ padding: 'var(--space-2) var(--space-4)' }}>→</button>
           </div>
 
           {/* Day headers */}
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', gap:2, marginBottom:4 }}>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', gap: 'var(--space-0-5)', marginBottom:4 }}>
             {DAY_NAMES.map(d => (
-              <div key={d} style={{ textAlign:'center', fontSize:'0.72rem', color:'var(--text-muted)', fontWeight:600, padding:'4px 0' }}>{d}</div>
+              <div key={d} style={{ textAlign:'center', fontSize:'0.72rem', color:'var(--text-2)', fontWeight: 500, padding: 'var(--space-1) 0' }}>{d}</div>
             ))}
           </div>
 
           {/* Calendar grid */}
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', gap:2 }}>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', gap: 'var(--space-0-5)' }}>
             {calDays.map((day, i) => {
               if (!day) return <div key={`e${i}`} />
               const isToday = day.toDateString()===today.toDateString()
               const dayEvs = eventsForDay(events, day)
               return (
                 <div key={i} style={{
-                  minHeight:54, padding:'4px 4px 2px',
-                  borderRadius:6,
+                  minHeight:54, padding: 'var(--space-1) var(--space-1) var(--space-0-5)',
+                  borderRadius: 'var(--radius-soft)',
                   background: isToday ? 'var(--accent-wash)' : 'transparent',
                   border: `1px solid ${isToday ? 'var(--accent)' : 'var(--border)'}`,
                 }}>
-                  <div style={{ fontSize:'0.75rem', fontWeight:isToday?700:400, color:isToday?'var(--accent)':'var(--text-muted)', marginBottom:2 }}>{day.getDate()}</div>
+                  <div style={{ fontSize:'0.75rem', fontWeight:isToday?500:500, color:isToday?'var(--accent)':'var(--text-2)', marginBottom:2 }}>{day.getDate()}</div>
                   {dayEvs.slice(0,2).map((ev,ei) => (
                     <button key={ei} onClick={() => setSelected(ev)} title={ev.title} style={{
-                      width:'100%', background:'var(--accent)', color:'var(--text-inverse)', fontSize:'0.62rem', fontWeight:600,
-                      borderRadius:3, padding:'2px 4px', marginBottom:1, border:'none', cursor:'pointer',
+                      width:'100%', background:'var(--accent)', color:'var(--text-inverse)', fontSize:'0.62rem', fontWeight: 500,
+                      borderRadius: 'var(--radius-inner)', padding: 'var(--space-0-5) var(--space-1)', marginBottom:1, border:'none', cursor:'pointer',
                       overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', textAlign:'left',
                       display:'block',
                     }}>
@@ -210,7 +210,7 @@ export default function CalendarPage() {
                     </button>
                   ))}
                   {dayEvs.length>2 && (
-                    <button onClick={() => setSelected(dayEvs[2])} style={{ background:'none', border:'none', fontSize:'0.6rem', color:'var(--text-muted)', cursor:'pointer', padding:0 }}>
+                    <button onClick={() => setSelected(dayEvs[2])} style={{ background:'none', border:'none', fontSize:'0.6rem', color:'var(--text-2)', cursor:'pointer', padding:0 }}>
                       +{dayEvs.length-2} more to see
                     </button>
                   )}
@@ -223,17 +223,17 @@ export default function CalendarPage() {
 
       {/* Upcoming */}
       <div className="surface-card" style={{ padding:16 }}>
-        <div style={{ fontWeight:700, marginBottom:10, fontSize:'0.95rem' }}>Coming Up This Week</div>
+        <div style={{ fontWeight: 500, marginBottom:10, fontSize:'0.95rem' }}>Coming Up This Week</div>
         {upcoming.length===0 ? (
-          <div style={{ color:'var(--text-muted)', textAlign:'center', padding:'16px 0', fontSize:'0.9rem' }}>
-            <Sparkle size={24} weight="duotone" style={{ display:'block', margin:'0 auto 8px' }} />
+          <div style={{ color:'var(--text-2)', textAlign:'center', padding: 'var(--space-4) 0', fontSize:'0.9rem' }}>
+            <Sparkle size={24} weight="duotone" style={{ display:'block', margin:'0 auto var(--space-2)' }} />
             No classes in the next 7 days - enjoy the quiet week ahead.
           </div>
         ) : upcoming.map(ev => (
           <button key={ev.id} onClick={() => setSelected(ev)} style={{
-            width:'100%', display:'flex', gap:10, padding:'12px 8px',
+            width:'100%', display:'flex', gap: 'var(--space-2)', padding: 'var(--space-3) var(--space-2)',
             borderBottom:'1px solid var(--border)', background:'none', border:'none',
-            cursor:'pointer', textAlign:'left', borderRadius:8, transition:'background 0.1s',
+            cursor:'pointer', textAlign:'left', borderRadius: 'var(--radius-soft)', transition:'background 0.1s',
           }}
           onMouseEnter={e => e.currentTarget.style.background='var(--surface)'}
           onMouseLeave={e => e.currentTarget.style.background='none'}
@@ -242,13 +242,13 @@ export default function CalendarPage() {
               <CalendarDots size={18} weight="duotone" />
             </span>
             <div style={{ flex:1, minWidth:0 }}>
-              <div style={{ fontWeight:700, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', color:'var(--text)' }}>{ev.title}</div>
-              {ev.subject && <div style={{ fontSize:'0.78rem', color:'var(--accent)', fontWeight:600 }}>{ev.subject}</div>}
-              {ev.description && <div style={{ fontSize:'0.78rem', color:'var(--text-muted)', marginTop:2, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{ev.description}</div>}
+              <div style={{ fontWeight: 500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', color:'var(--text-1)' }}>{ev.title}</div>
+              {ev.subject && <div style={{ fontSize:'0.78rem', color:'var(--accent)', fontWeight: 500 }}>{ev.subject}</div>}
+              {ev.description && <div style={{ fontSize:'0.78rem', color:'var(--text-2)', marginTop:2, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{ev.description}</div>}
             </div>
-            <div style={{ fontSize:'0.78rem', color:'var(--text-muted)', textAlign:'right', flexShrink:0 }}>
+            <div style={{ fontSize:'0.78rem', color:'var(--text-2)', textAlign:'right', flexShrink:0 }}>
               <div>{new Date(ev.start_datetime).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}</div>
-              <div style={{ display:'flex', alignItems:'center', gap:4, justifyContent:'flex-end', marginTop:2 }}>
+              <div style={{ display:'flex', alignItems:'center', gap: 'var(--space-1)', justifyContent:'flex-end', marginTop:2 }}>
                 <Clock size={11} /> {fmtTime(ev.start_datetime)}
               </div>
             </div>
@@ -258,41 +258,41 @@ export default function CalendarPage() {
 
       {/* Class News (merged from News & Notes) */}
       <div className="surface-card" style={{ padding:16 }}>
-        <div style={{ fontWeight:700, marginBottom:4, fontSize:'0.95rem' }}>Class News</div>
-        <div style={{ color:'var(--text-muted)', fontSize:'0.82rem', marginBottom:10 }}>Fresh tasks and readings from your teacher, alongside your week.</div>
+        <div style={{ fontWeight: 500, marginBottom:4, fontSize:'0.95rem' }}>Class News</div>
+        <div style={{ color:'var(--text-2)', fontSize:'0.82rem', marginBottom:10 }}>Fresh tasks and readings from your teacher, alongside your week.</div>
         {qLoading || mLoading ? (
-          <div style={{ color:'var(--text-muted)', fontSize:'0.88rem' }}>Loading your updates…</div>
+          <div style={{ color:'var(--text-2)', fontSize:'0.88rem' }}>Loading your updates…</div>
         ) : notes.length === 0 ? (
-          <div style={{ color:'var(--text-muted)', textAlign:'center', padding:'12px 0', fontSize:'0.9rem' }}>
-            <BellSimple size={24} weight="duotone" style={{ display:'block', margin:'0 auto 8px' }} />
+          <div style={{ color:'var(--text-2)', textAlign:'center', padding: 'var(--space-3) 0', fontSize:'0.9rem' }}>
+            <BellSimple size={24} weight="duotone" style={{ display:'block', margin:'0 auto var(--space-2)' }} />
             All quiet for now - new updates will show up here.
           </div>
         ) : (
-          <div style={{ display:'grid', gap:8 }}>
+          <div style={{ display:'grid', gap: 'var(--space-2)' }}>
             {notes.slice(0, 8).map((note) => {
               const Icon = note.icon
               return (
-                <article key={note.id} style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap', padding:'10px 2px', borderBottom:'1px solid var(--border)' }}>
+                <article key={note.id} style={{ display:'flex', alignItems:'center', gap: 'var(--space-2)', flexWrap:'wrap', padding: 'var(--space-2) var(--space-0-5)', borderBottom:'1px solid var(--border)' }}>
                   <span className="icon-only" style={{ width:34, height:34, flexShrink:0 }}>
                     <Icon size={18} weight="duotone" />
                   </span>
                   <div style={{ flex:'1 1 160px', minWidth:0 }}>
-                    <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
-                      <span style={{ fontWeight:700 }}>{note.title}</span>
-                      <span style={{ color:'var(--text-muted)', fontSize:'0.76rem' }}>{note.kind}</span>
+                    <div style={{ display:'flex', alignItems:'center', gap: 'var(--space-2)', flexWrap:'wrap' }}>
+                      <span style={{ fontWeight: 500 }}>{note.title}</span>
+                      <span style={{ color:'var(--text-2)', fontSize:'0.76rem' }}>{note.kind}</span>
                       {isNew(note.timestamp) && (
-                        <span style={{ background:'rgba(79, 188, 153, 0.16)', color:'var(--success)', fontSize:'0.7rem', padding:'2px 8px', borderRadius:999 }}>New</span>
+                        <span style={{ background: 'var(--hue-5-wash)', color:'var(--success)', fontSize:'0.7rem', padding: 'var(--space-0-5) var(--space-2)', borderRadius: 'var(--radius-full)' }}>New</span>
                       )}
                     </div>
-                    <div style={{ color:'var(--text-muted)', fontSize:'0.78rem' }}>{note.meta}</div>
+                    <div style={{ color:'var(--text-2)', fontSize:'0.78rem' }}>{note.meta}</div>
                   </div>
                   {note.kind === 'Assignment' ? (
-                    <button type="button" onClick={() => setActiveQuiz(note.resource)} className="pill-button primary" style={{ minHeight:36, fontWeight:700, flexShrink:0 }}>
+                    <button type="button" onClick={() => setActiveQuiz(note.resource)} className="pill-button primary" style={{ minHeight:36, fontWeight: 500, flexShrink:0 }}>
                       <Play size={14} weight="bold" />
                       <span>Start</span>
                     </button>
                   ) : (
-                    <button type="button" onClick={() => setViewingMaterial(note.resource)} className="pill-button" style={{ minHeight:36, fontWeight:700, flexShrink:0 }}>
+                    <button type="button" onClick={() => setViewingMaterial(note.resource)} className="pill-button" style={{ minHeight:36, fontWeight: 500, flexShrink:0 }}>
                       <ArrowSquareOut size={14} weight="bold" />
                       <span>Read</span>
                     </button>

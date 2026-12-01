@@ -91,7 +91,7 @@ const css = `
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
-  color: var(--text);
+  color: var(--text-1);
   padding: 0 12px;
   font: inherit;
   outline: none;
@@ -102,7 +102,7 @@ const css = `
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
-  color: var(--text-muted);
+  color: var(--text-2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -116,8 +116,8 @@ const css = `
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 10px 12px;
-  background: var(--surface-soft);
-  color: var(--text);
+  background: var(--surface-card);
+  color: var(--text-1);
   font: inherit;
   line-height: 1.5;
   outline: none;
@@ -141,8 +141,8 @@ const css = `
 .saved-chat {
   width: 100%;
   border: 1px solid var(--border);
-  background: var(--surface-soft);
-  color: var(--text);
+  background: var(--surface-card);
+  color: var(--text-1);
   border-radius: 12px;
   padding: 10px;
   text-align: left;
@@ -548,12 +548,12 @@ export default function StudentSession() {
     return (
       <section className="surface-card tutor-panel">
         <div className="tutor-toolbar">
-          <span className="icon-only" aria-hidden style={{ width: 42, height: 42, borderRadius: 14 }}>
+          <span className="icon-only" aria-hidden style={{ width: 42, height: 42, borderRadius: 'var(--radius-frame)' }}>
             <Sparkle size={21} weight="duotone" />
           </span>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontWeight: 800, fontSize: '1.08rem' }}>Your Tutor</div>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+            <div style={{ fontWeight: 500, fontSize: '1.08rem' }}>Your Tutor</div>
+            <div style={{ color: 'var(--text-2)', fontSize: '0.82rem' }}>
               LearnLocal Tutor · {languageName}
             </div>
           </div>
@@ -565,15 +565,15 @@ export default function StudentSession() {
               onClick={() => setShowPersonaPicker(true)}
               disabled={personaLoading}
               title="Chat with a learning companion"
-              style={{ gap: 6, paddingInline: 12, minWidth: 'auto', borderColor: 'var(--accent)', color: 'var(--accent)' }}
+              style={{ gap: 'var(--space-2)', paddingInline: 12, minWidth: 'auto', borderColor: 'var(--accent)', color: 'var(--accent)' }}
             >
               {personaLoading
                 ? <span style={{ fontSize: '0.78rem' }}>Joining…</span>
-                : <><ChatCircleText size={18} weight="duotone" /><span style={{ fontSize: '0.78rem', fontWeight: 700 }}>Chat</span></>
+                : <><ChatCircleText size={18} weight="duotone" /><span style={{ fontSize: '0.78rem', fontWeight: 500 }}>Chat</span></>
               }
             </button>
           )}
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', color: 'var(--text-2)', fontSize: '0.86rem' }}>
             <Translate size={18} weight="duotone" />
             <select
               className="tutor-select"
@@ -594,10 +594,10 @@ export default function StudentSession() {
 
         {activeToolNotice && (
           <div style={{
-            padding: '8px 16px',
+            padding: 'var(--space-2) var(--space-4)',
             borderBottom: '1px solid var(--border)',
-            color: 'var(--text-muted)',
-            background: 'var(--surface-soft)',
+            color: 'var(--text-2)',
+            background: 'var(--surface-card)',
             fontSize: '0.84rem',
           }}>
             {activeToolNotice}
@@ -606,15 +606,15 @@ export default function StudentSession() {
 
         {visibleUiMessage && (
           <div style={{
-            margin: '12px 16px 0',
+            margin: 'var(--space-3) var(--space-4) 0',
             display: 'flex',
-            gap: 8,
+            gap: 'var(--space-2)',
             alignItems: 'flex-start',
             border: '1px solid var(--border)',
-            borderRadius: 12,
-            background: 'var(--accent-soft)',
-            color: 'var(--text)',
-            padding: '10px 12px',
+            borderRadius: 'var(--radius-frame)',
+            background: 'var(--surface-selected)',
+            color: 'var(--text-1)',
+            padding: 'var(--space-2) var(--space-3)',
             fontSize: '0.9rem',
           }}>
             <WarningCircle size={18} weight="duotone" />
@@ -622,20 +622,20 @@ export default function StudentSession() {
           </div>
         )}
 
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 12px' }}>
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 'var(--space-4) var(--space-3)' }}>
           {tutorPreparing && (
             <div style={{
-              margin: '0 4px 12px',
+              margin: '0 var(--space-1) var(--space-3)',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 8,
+              gap: 'var(--space-2)',
               border: '1px solid var(--border)',
-              borderRadius: 14,
-              background: 'var(--surface-soft)',
-              color: 'var(--text-muted)',
-              padding: '10px 12px',
+              borderRadius: 'var(--radius-frame)',
+              background: 'var(--surface-card)',
+              color: 'var(--text-2)',
+              padding: 'var(--space-2) var(--space-3)',
               fontSize: '0.9rem',
-              fontWeight: 700,
+              fontWeight: 500,
             }}>
               <Spinner size={16} color="var(--accent)" />
               <span>Getting your tutor ready...</span>
@@ -649,12 +649,12 @@ export default function StudentSession() {
 
         {(imageAttachment || isUploadingImage) && (
           <div style={{
-            padding: '10px 16px',
+            padding: 'var(--space-2) var(--space-4)',
             borderTop: '1px solid var(--border)',
             display: 'flex',
             alignItems: 'center',
-            gap: 10,
-            background: 'var(--surface-soft)',
+            gap: 'var(--space-2)',
+            background: 'var(--surface-card)',
           }}>
             {imageAttachment?.preview && (
               <img
@@ -663,20 +663,20 @@ export default function StudentSession() {
                 style={{
                   width: 42,
                   height: 42,
-                  borderRadius: 10,
+                  borderRadius: 'var(--radius-frame)',
                   objectFit: 'cover',
                   border: '1px solid var(--border)',
                   background: 'var(--surface)',
                 }}
               />
             )}
-            <span style={{ color: 'var(--text)', display: 'grid', gap: 2, minWidth: 0, flex: 1, fontSize: '0.88rem' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 800 }}>
+            <span style={{ color: 'var(--text-1)', display: 'grid', gap: 'var(--space-0-5)', minWidth: 0, flex: 1, fontSize: '0.88rem' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', fontWeight: 500 }}>
                 {isUploadingImage ? <Spinner size={16} color="var(--accent)" /> : <CheckCircle size={18} weight="fill" color="var(--accent)" />}
                 {isUploadingImage ? 'Adding your photo...' : 'Photo ready'}
               </span>
               {imageAttachment?.name && (
-                <span style={{ color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span style={{ color: 'var(--text-2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {imageAttachment.name}
                 </span>
               )}
@@ -698,7 +698,7 @@ export default function StudentSession() {
           borderTop: '1px solid var(--border)',
           display: 'flex',
           alignItems: 'flex-end',
-          gap: 8,
+          gap: 'var(--space-2)',
           background: 'var(--surface)',
         }}>
           <input
@@ -731,9 +731,9 @@ export default function StudentSession() {
   function renderSavedChats() {
     return (
       <aside className="surface-card tutor-panel" style={{ padding: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 12 }}>
           <ClockCounterClockwise size={20} weight="duotone" color="var(--accent)" />
-          <div style={{ fontWeight: 800, flex: 1 }}>Your Past Chats</div>
+          <div style={{ fontWeight: 500, flex: 1 }}>Your Past Chats</div>
           {savedChatsLoading && <Spinner size={18} color="var(--accent)" />}
         </div>
         <button
@@ -745,26 +745,26 @@ export default function StudentSession() {
           <Plus size={18} weight="bold" />
           <span>Start a New Chat</span>
         </button>
-        <div style={{ display: 'grid', gap: 8, overflowY: 'auto', minHeight: 0, paddingRight: 2 }}>
+        <div style={{ display: 'grid', gap: 'var(--space-2)', overflowY: 'auto', minHeight: 0, paddingRight: 2 }}>
           {!savedChatsLoading && savedChats.length === 0 && (
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.5, padding: 8 }}>
+            <div style={{ color: 'var(--text-2)', fontSize: '0.9rem', lineHeight: 1.5, padding: 8 }}>
               Chats you have had will live here, ready to pick up again.
             </div>
           )}
           {savedChats.map(chat => (
             <button key={chat.id} type="button" className="saved-chat" onClick={() => openSavedChat(chat)} disabled={!!openingChatId}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <ChatCircleText size={18} weight="duotone" color="var(--accent)" />
-                <span style={{ fontWeight: 700, fontSize: '0.86rem', flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <span style={{ fontWeight: 500, fontSize: '0.86rem', flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {sessionDateLabel(chat.last_message_at || chat.started_at)}
                 </span>
                 {openingChatId === chat.id ? (
                   <Spinner size={16} color="var(--accent)" />
                 ) : (
-                  <CaretRight size={16} weight="bold" color="var(--text-muted)" />
+                  <CaretRight size={16} weight="bold" color="var(--text-2)" />
                 )}
               </div>
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem', lineHeight: 1.45, marginTop: 6 }}>
+              <div style={{ color: 'var(--text-2)', fontSize: '0.82rem', lineHeight: 1.45, marginTop: 6 }}>
                 {previewText(chat.preview)}
               </div>
             </button>
@@ -784,12 +784,12 @@ export default function StudentSession() {
         <section className="surface-card tutor-panel" style={{ padding: 22 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
             <div>
-              <div style={{ fontWeight: 800, fontSize: '1.08rem' }}>Show What You Know</div>
-              {currentTopic && <div style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>{currentTopic}</div>}
+              <div style={{ fontWeight: 500, fontSize: '1.08rem' }}>Show What You Know</div>
+              {currentTopic && <div style={{ color: 'var(--text-2)', fontSize: '0.86rem' }}>{currentTopic}</div>}
             </div>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>{quizIndex + 1} of {total}</span>
+            <span style={{ color: 'var(--text-2)', fontSize: '0.86rem' }}>{quizIndex + 1} of {total}</span>
           </div>
-          <div style={{ height: 6, background: 'var(--surface-soft)', border: '1px solid var(--border)', borderRadius: 999, overflow: 'hidden', marginBottom: 24 }}>
+          <div style={{ height: 6, background: 'var(--surface-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-full)', overflow: 'hidden', marginBottom: 24 }}>
             <div style={{ height: '100%', width: `${((quizIndex + 1) / total) * 100}%`, background: 'var(--accent)' }} />
           </div>
           <QuizCard
@@ -815,21 +815,21 @@ export default function StudentSession() {
       <div className="tutor-workspace">
         <style>{css}</style>
         <section className="surface-card tutor-panel" style={{ padding: 24, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-          <div style={{ fontSize: '3rem', fontWeight: 800, color: 'var(--accent)', marginBottom: 8 }}>
+          <div style={{ fontSize: '3rem', fontWeight: 500, color: 'var(--accent)', marginBottom: 8 }}>
             {correct} / {total}
           </div>
-          <p style={{ color: 'var(--text-muted)', marginBottom: 24 }}>all done - nice work finishing</p>
+          <p style={{ color: 'var(--text-2)', marginBottom: 24 }}>all done - nice work finishing</p>
           {levelChanged && (
-            <div style={{ background: 'var(--accent-soft)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 20px', marginBottom: 20, fontWeight: 700 }}>
+            <div style={{ background: 'var(--surface-selected)', color: 'var(--text-1)', border: '1px solid var(--border)', borderRadius: 'var(--radius-frame)', padding: 'var(--space-3) var(--space-5)', marginBottom: 20, fontWeight: 500 }}>
               You have grown to {quizResult.new_level.charAt(0).toUpperCase() + quizResult.new_level.slice(1)} - well done!
             </div>
           )}
           <div style={{ width: '100%', maxWidth: 420, marginBottom: 24 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: '0.86rem', marginBottom: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-2)', fontSize: '0.86rem', marginBottom: 6 }}>
               <span>Understanding: {currentTopic || 'this topic'}</span>
               <span>{Math.round(quizResult.mastery * 100)}%</span>
             </div>
-            <div style={{ height: 10, background: 'var(--surface-soft)', border: '1px solid var(--border)', borderRadius: 999, overflow: 'hidden' }}>
+            <div style={{ height: 10, background: 'var(--surface-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
               <div style={{ height: '100%', width: `${quizResult.mastery * 100}%`, background: 'var(--accent)' }} />
             </div>
           </div>
