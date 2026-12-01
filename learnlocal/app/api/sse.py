@@ -1,4 +1,5 @@
 """Shared SSE formatting helper used across all streaming route modules."""
+
 import json
 
 

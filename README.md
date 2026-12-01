@@ -224,9 +224,9 @@ LearnLocal is licensed under the Creative Commons Attribution 4.0 International 
 - LICENSE
 - PROBLEM_STATEMENT.md
 - README.md
+- pyproject.toml
 - render.yaml
 - run-electron.bat
-- tools/whackiest/classifier.py
 
 ## Architecture
 

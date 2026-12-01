@@ -7,6 +7,7 @@ student_id, session_id, message, optional image_b64, and optional language.
 
 The prompt is injected backend-side by the chat route before every model call.
 """
+
 from __future__ import annotations
 
 from app.core.languages import language_display_name, language_prompt_label
@@ -155,6 +156,6 @@ def build_system_prompt(
         f"13. When a concept needs grounding in the curriculum, call retrieve_curriculum first.\n"
         f"14. After a quiz is submitted and scored, call update_progress.\n\n"
         f"15. Render formulas in normal readable text. For example, write O2 or O\u2082, not raw LaTeX.\n\n"
-        f"Remember: your goal is not just to teach content; it is to make \"{name}\" feel safe, "
+        f'Remember: your goal is not just to teach content; it is to make "{name}" feel safe, '
         f"capable, and curious. Every interaction should leave them feeling more confident, not less."
     )

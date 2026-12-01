@@ -5,13 +5,14 @@ When the teacher runs LearnLocal as administrator, DNS port 53 can bind and all
 student DNS lookups resolve to the teacher laptop. Without administrator rights
 the QR/manual URL flow still works.
 """
+
 from __future__ import annotations
 
 import socket
 import threading
 import time
 
-from dnslib import A, DNSRecord, QTYPE, RR
+from dnslib import QTYPE, RR, A, DNSRecord
 from loguru import logger
 
 
@@ -81,7 +82,7 @@ class CaptivePortalDNS:
                         args=(conn, addr),
                         daemon=True,
                     ).start()
-                except socket.timeout:
+                except TimeoutError:
                     continue
                 except OSError:
                     break
@@ -116,7 +117,7 @@ class CaptivePortalDNS:
                         args=(data, addr, self._sock),
                         daemon=True,
                     ).start()
-                except socket.timeout:
+                except TimeoutError:
                     continue
                 except OSError:
                     break

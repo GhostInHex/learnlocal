@@ -23,6 +23,7 @@ uses /api/generate because it needs a flat prompt for structured JSON output.
 26B path uses google-genai SDK for online translation, notes, and admin tasks.
 Whisper transcription stays local and is not routed through the API.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -32,9 +33,10 @@ import re
 import subprocess
 import sys
 import time
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, AsyncGenerator
+from typing import Any
 
 import httpx
 from loguru import logger
@@ -139,6 +141,7 @@ _OLLAMA_TIMEOUT_MSG = (
     "LearnLocal is keeping the classroom server stable; please try again in a moment."
 )
 
+
 # ──────────────────────────────────────────────────────────────
 # Connectivity + model selection helpers
 # ──────────────────────────────────────────────────────────────
@@ -184,7 +187,7 @@ async def _pick_available_groq_model(
     failed_model: str,
 ) -> str | None:
     """Query Groq /models and pick the best accessible chat model when the configured one is 404."""
-    global _groq_resolved_model  # noqa: PLW0603
+    global _groq_resolved_model
     try:
         r = await client.get(f"{_GROQ_BASE_URL}/models", headers=headers, timeout=10.0)
         if r.status_code != 200:
@@ -241,32 +244,34 @@ async def pull_model(model_name: str) -> bool:
     """Pull a model from Ollama registry. Streams progress to logs. Returns success."""
     logger.info("Pulling Ollama model {} (not present locally)…", model_name)
     try:
-        async with httpx.AsyncClient(
-            timeout=httpx.Timeout(connect=10.0, read=1800.0, write=30.0, pool=10.0)
-        ) as client:
-            async with client.stream(
+        async with (
+            httpx.AsyncClient(
+                timeout=httpx.Timeout(connect=10.0, read=1800.0, write=30.0, pool=10.0)
+            ) as client,
+            client.stream(
                 "POST",
                 f"{settings.OLLAMA_HOST}/api/pull",
                 json={"name": model_name, "stream": True},
-            ) as response:
-                if response.status_code != 200:
-                    logger.error("Ollama pull failed: status={}", response.status_code)
-                    return False
-                async for raw in response.aiter_lines():
-                    if not raw.strip():
-                        continue
-                    try:
-                        chunk = json.loads(raw)
-                    except json.JSONDecodeError:
-                        continue
-                    status = chunk.get("status", "")
-                    total = chunk.get("total", 0)
-                    completed = chunk.get("completed", 0)
-                    if total and completed:
-                        pct = int(completed / total * 100)
-                        logger.info("Pulling {}: {}% ({})", model_name, pct, status)
-                    elif status:
-                        logger.info("Pulling {}: {}", model_name, status)
+            ) as response,
+        ):
+            if response.status_code != 200:
+                logger.error("Ollama pull failed: status={}", response.status_code)
+                return False
+            async for raw in response.aiter_lines():
+                if not raw.strip():
+                    continue
+                try:
+                    chunk = json.loads(raw)
+                except json.JSONDecodeError:
+                    continue
+                status = chunk.get("status", "")
+                total = chunk.get("total", 0)
+                completed = chunk.get("completed", 0)
+                if total and completed:
+                    pct = int(completed / total * 100)
+                    logger.info("Pulling {}: {}% ({})", model_name, pct, status)
+                elif status:
+                    logger.info("Pulling {}: {}", model_name, status)
         logger.info("Ollama model {} ready", model_name)
         return True
     except Exception as exc:
@@ -286,9 +291,13 @@ async def ensure_ollama_model(model_name: str) -> bool:
         logger.info("Ollama model {} found locally", model_name)
         return True
     if _is_force_offline():
-        logger.warning("Model {} not found — pulling (offline mode requires it)", model_name)
+        logger.warning(
+            "Model {} not found — pulling (offline mode requires it)", model_name
+        )
         return await pull_model(model_name)
-    logger.info("Model {} not in Ollama — skipping pull (online/auto mode active)", model_name)
+    logger.info(
+        "Model {} not in Ollama — skipping pull (online/auto mode active)", model_name
+    )
     return False
 
 
@@ -303,7 +312,7 @@ def get_tutor_model_status() -> dict[str, Any]:
 
 def start_tutor_model_warmup() -> dict[str, Any]:
     """Start tutor model warmup in the current event loop if needed."""
-    global _tutor_warmup_task  # noqa: PLW0603
+    global _tutor_warmup_task
     if _tutor_model_ready:
         return get_tutor_model_status()
     if _tutor_warmup_task is None or _tutor_warmup_task.done():
@@ -314,7 +323,7 @@ def start_tutor_model_warmup() -> dict[str, Any]:
 
 async def warmup_tutor_model() -> dict[str, Any]:
     """Load the local tutor model into Ollama memory before the first student chat."""
-    global _tutor_model_ready, _tutor_model_loading, _tutor_model_error  # noqa: PLW0603
+    global _tutor_model_ready, _tutor_model_loading, _tutor_model_error
     if _tutor_model_ready:
         return get_tutor_model_status()
 
@@ -333,12 +342,17 @@ async def warmup_tutor_model() -> dict[str, Any]:
         try:
             present = await ensure_ollama_model(model_name)
             if not present:
-                raise RuntimeError(f"Tutor model is not available in Ollama: {model_name}")
+                raise RuntimeError(
+                    f"Tutor model is not available in Ollama: {model_name}"
+                )
 
             payload = {
                 "model": model_name,
                 "messages": [
-                    {"role": "system", "content": "You are LearnLocal. Reply with one short word."},
+                    {
+                        "role": "system",
+                        "content": "You are LearnLocal. Reply with one short word.",
+                    },
                     {"role": "user", "content": "ready"},
                 ],
                 "stream": False,
@@ -351,7 +365,9 @@ async def warmup_tutor_model() -> dict[str, Any]:
             async with httpx.AsyncClient(
                 timeout=httpx.Timeout(connect=5.0, read=120.0, write=10.0, pool=5.0)
             ) as client:
-                response = await client.post(f"{settings.OLLAMA_HOST}/api/chat", json=payload)
+                response = await client.post(
+                    f"{settings.OLLAMA_HOST}/api/chat", json=payload
+                )
             response.raise_for_status()
             _tutor_model_ready = True
             logger.info("Tutor model warmup ready: {}", model_name)
@@ -370,7 +386,7 @@ def load_user_network_settings() -> None:
     persists across restarts. .env sets the default only when no saved
     preference exists.
     """
-    global _runtime_network_mode  # noqa: PLW0603
+    global _runtime_network_mode
     try:
         if not _USER_SETTINGS_PATH.exists():
             # No saved preference — fall back to .env default
@@ -409,7 +425,7 @@ def has_26b_api_key() -> bool:
 
 def set_network_mode(mode: str) -> dict:
     """Persist runtime network mode and invalidate the routing cache."""
-    global _runtime_network_mode  # noqa: PLW0603
+    global _runtime_network_mode
     if mode not in {"auto", "offline"}:
         raise ValueError("mode must be 'auto' or 'offline'")
     _runtime_network_mode = mode
@@ -431,18 +447,40 @@ async def check_network_status() -> dict:
     """
     # Runtime toggle always wins over .env default
     if _is_force_offline():
-        return {"connected": True, "latency_ms": None, "use_26b": False, "cloud_provider": None}
+        return {
+            "connected": True,
+            "latency_ms": None,
+            "use_26b": False,
+            "cloud_provider": None,
+        }
 
     # Groq is the hosted deployment's primary online backend. Prefer it when
     # configured so features do not silently fall through to local Ollama.
-    provider = "groq" if _has_groq_api_key() else "gemini" if _has_26b_api_key() else None
+    provider = (
+        "groq" if _has_groq_api_key() else "gemini" if _has_26b_api_key() else None
+    )
     if provider is None:
-        return {"connected": True, "latency_ms": None, "use_26b": False, "cloud_provider": None}
+        return {
+            "connected": True,
+            "latency_ms": None,
+            "use_26b": False,
+            "cloud_provider": None,
+        }
     # Auto mode: measure latency and decide
     latency = await _measure_network_latency()
     if latency is None:
-        return {"connected": False, "latency_ms": None, "use_26b": False, "cloud_provider": None}
-    return {"connected": True, "latency_ms": latency, "use_26b": True, "cloud_provider": provider}
+        return {
+            "connected": False,
+            "latency_ms": None,
+            "use_26b": False,
+            "cloud_provider": None,
+        }
+    return {
+        "connected": True,
+        "latency_ms": latency,
+        "use_26b": True,
+        "cloud_provider": provider,
+    }
 
 
 async def _measure_network_latency() -> int | None:
@@ -475,12 +513,18 @@ async def _measure_network_latency() -> int | None:
 
 def _ping_latency_ms() -> int | None:
     """Best-effort fallback for networks where HTTPS probes are blocked."""
-    command = ["ping", "-n" if sys.platform.startswith("win") else "-c", "1", "google.com"]
+    command = [
+        "ping",
+        "-n" if sys.platform.startswith("win") else "-c",
+        "1",
+        "google.com",
+    ]
     try:
         result = subprocess.run(
             command,
             capture_output=True,
             text=True,
+            check=False,
             timeout=5,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
@@ -503,7 +547,7 @@ def _ping_latency_ms() -> int | None:
 
 
 async def get_network_status() -> dict:
-    global _network_status_cache, _network_status_timestamp  # noqa: PLW0603
+    global _network_status_cache, _network_status_timestamp
     now = time.monotonic()
     if (
         _network_status_cache is None
@@ -515,11 +559,13 @@ async def get_network_status() -> dict:
 
 
 def invalidate_network_cache() -> None:
-    global _network_status_cache  # noqa: PLW0603
+    global _network_status_cache
     _network_status_cache = None
 
 
-def resolve_model_profile(profile: str | None = None, route_type: str = ROUTE_TUTOR) -> ModelProfile:
+def resolve_model_profile(
+    profile: str | None = None, route_type: str = ROUTE_TUTOR
+) -> ModelProfile:
     if profile and profile in MODEL_PROFILES:
         return MODEL_PROFILES[profile]
     route = (route_type or ROUTE_TUTOR).upper()
@@ -563,6 +609,7 @@ async def stream_26b(
 ) -> AsyncGenerator[str, None]:
     """Stream tokens from Gemma 4 26B via Google Generative AI API."""
     import base64
+
     from google.genai import types as genai_types
 
     client = _get_26b_client()
@@ -629,10 +676,21 @@ async def stream_26b(
             return
         except Exception as exc:
             msg = str(exc)
-            is_transient = "500" in msg or "INTERNAL" in msg or "503" in msg or "UNAVAILABLE" in msg
+            is_transient = (
+                "500" in msg
+                or "INTERNAL" in msg
+                or "503" in msg
+                or "UNAVAILABLE" in msg
+            )
             if is_transient and attempt < _API_MAX_RETRIES - 1:
                 delay = _API_RETRY_DELAY[attempt] * (0.75 + random.random() * 0.5)
-                logger.warning("26B transient error (attempt {}/{}), retrying in {:.1f}s: {}", attempt + 1, _API_MAX_RETRIES, delay, exc)
+                logger.warning(
+                    "26B transient error (attempt {}/{}), retrying in {:.1f}s: {}",
+                    attempt + 1,
+                    _API_MAX_RETRIES,
+                    delay,
+                    exc,
+                )
                 await asyncio.sleep(delay)
                 continue
             logger.error("26B API stream error: {}", exc)
@@ -669,40 +727,55 @@ async def _ollama_stream(
         body["think"] = think
     if image_b64:
         body["images"] = [image_b64]
+
     async def request_stream() -> AsyncGenerator[str, None]:
         try:
-            async with httpx.AsyncClient(timeout=_OLLAMA_TIMEOUT) as client:
-                async with client.stream("POST", f"{settings.OLLAMA_HOST}/api/generate", json=body) as response:
-                    response.raise_for_status()
-                    buffer = ""
-                    async for raw in response.aiter_lines():
-                        if not raw.strip():
-                            continue
-                        try:
-                            chunk = json.loads(raw)
-                        except json.JSONDecodeError:
-                            continue
-                        token = chunk.get("response", "")
-                        thinking = chunk.get("thinking", "")
-                        if thinking and enable_thinking and not token:
-                            continue
-                        if token:
-                            buffer += token
-                            if enable_thinking:
-                                clean = _strip_thinking(buffer)
-                                prev_clean = _strip_thinking(buffer[:-len(token)])
-                                new_portion = clean[len(prev_clean):]
-                                if new_portion:
-                                    yield new_portion
-                            else:
-                                yield token
-                        if chunk.get("done"):
-                            break
-        except (httpx.ConnectError, httpx.ConnectTimeout, ConnectionRefusedError) as exc:
-            logger.error("Ollama not reachable at {} (routed stream): {}", settings.OLLAMA_HOST, exc)
+            async with (
+                httpx.AsyncClient(timeout=_OLLAMA_TIMEOUT) as client,
+                client.stream(
+                    "POST", f"{settings.OLLAMA_HOST}/api/generate", json=body
+                ) as response,
+            ):
+                response.raise_for_status()
+                buffer = ""
+                async for raw in response.aiter_lines():
+                    if not raw.strip():
+                        continue
+                    try:
+                        chunk = json.loads(raw)
+                    except json.JSONDecodeError:
+                        continue
+                    token = chunk.get("response", "")
+                    thinking = chunk.get("thinking", "")
+                    if thinking and enable_thinking and not token:
+                        continue
+                    if token:
+                        buffer += token
+                        if enable_thinking:
+                            clean = _strip_thinking(buffer)
+                            prev_clean = _strip_thinking(buffer[: -len(token)])
+                            new_portion = clean[len(prev_clean) :]
+                            if new_portion:
+                                yield new_portion
+                        else:
+                            yield token
+                    if chunk.get("done"):
+                        break
+        except (
+            httpx.ConnectError,
+            httpx.ConnectTimeout,
+            ConnectionRefusedError,
+        ) as exc:
+            logger.error(
+                "Ollama not reachable at {} (routed stream): {}",
+                settings.OLLAMA_HOST,
+                exc,
+            )
             raise RuntimeError(_OLLAMA_DOWN_MSG) from exc
         except httpx.TimeoutException as exc:
-            logger.error("Ollama routed stream timed out at {}: {}", settings.OLLAMA_HOST, exc)
+            logger.error(
+                "Ollama routed stream timed out at {}: {}", settings.OLLAMA_HOST, exc
+            )
             raise RuntimeError(_OLLAMA_TIMEOUT_MSG) from exc
 
     try:
@@ -716,10 +789,14 @@ async def _ollama_stream(
         ):
             yield token
     except (httpx.ConnectError, httpx.ConnectTimeout, ConnectionRefusedError) as exc:
-        logger.error("Ollama not reachable at {} (routed stream): {}", settings.OLLAMA_HOST, exc)
+        logger.error(
+            "Ollama not reachable at {} (routed stream): {}", settings.OLLAMA_HOST, exc
+        )
         raise RuntimeError(_OLLAMA_DOWN_MSG) from exc
     except httpx.TimeoutException as exc:
-        logger.error("Ollama routed stream timed out at {}: {}", settings.OLLAMA_HOST, exc)
+        logger.error(
+            "Ollama routed stream timed out at {}: {}", settings.OLLAMA_HOST, exc
+        )
         raise RuntimeError(_OLLAMA_TIMEOUT_MSG) from exc
 
 
@@ -747,7 +824,12 @@ async def route_generate(
     lane_name = lane or model_profile.lane
     if route_type == ROUTE_TUTOR:
         local_model = _profile_local_model(model_profile)
-        logger.info("MODEL ROUTE: {} -> local profile={} ({})", route_type, model_profile.name, local_model)
+        logger.info(
+            "MODEL ROUTE: {} -> local profile={} ({})",
+            route_type,
+            model_profile.name,
+            local_model,
+        )
         async for token in _ollama_stream(
             prompt,
             local_model,
@@ -777,7 +859,11 @@ async def route_generate(
             )
             async for token in model_client._groq_stream(
                 [
-                    *([{"role": "system", "content": system_prompt}] if system_prompt else []),
+                    *(
+                        [{"role": "system", "content": system_prompt}]
+                        if system_prompt
+                        else []
+                    ),
                     {"role": "user", "content": prompt},
                 ],
                 ollama_options,
@@ -793,6 +879,7 @@ async def route_generate(
             settings.GEMMA_26B_MODEL,
             status["latency_ms"],
         )
+
         async def api_stream() -> AsyncGenerator[str, None]:
             async for piece in stream_26b(
                 prompt,
@@ -815,7 +902,12 @@ async def route_generate(
 
     # Vision bypass: local E2B cannot reliably extract dense text from images.
     # Only bypasses when in auto mode (not when teacher has set offline mode).
-    if image_b64 and _has_26b_api_key() and model_profile.use_cloud_when_auto and not _is_force_offline():
+    if (
+        image_b64
+        and _has_26b_api_key()
+        and model_profile.use_cloud_when_auto
+        and not _is_force_offline()
+    ):
         actually_connected = await check_connectivity()
         if actually_connected:
             logger.info(
@@ -823,6 +915,7 @@ async def route_generate(
                 route_type,
                 settings.GEMMA_26B_MODEL,
             )
+
             async def vision_api_stream() -> AsyncGenerator[str, None]:
                 async for piece in stream_26b(
                     prompt,
@@ -892,7 +985,11 @@ async def route_generate_with_fallback(
     model_profile = resolve_model_profile(profile, route_type)
     lane_name = lane or model_profile.lane
     status = await get_network_status()
-    if not status["use_26b"] or route_type == ROUTE_TUTOR or not model_profile.use_cloud_when_auto:
+    if (
+        not status["use_26b"]
+        or route_type == ROUTE_TUTOR
+        or not model_profile.use_cloud_when_auto
+    ):
         if route_type != ROUTE_TUTOR:
             reason = (
                 "manual override"
@@ -929,13 +1026,20 @@ async def route_generate_with_fallback(
         remaining = int(_26b_open_until - time.time())
         logger.warning(
             "MODEL ROUTE: {} -> local profile={} ({}) reason=26B circuit open ({}s remaining)",
-            route_type, model_profile.name, _profile_local_model(model_profile), remaining,
+            route_type,
+            model_profile.name,
+            _profile_local_model(model_profile),
+            remaining,
         )
         async for token in _ollama_stream(
-            prompt, _profile_local_model(model_profile),
-            system_prompt=system_prompt, enable_thinking=enable_thinking,
-            extra_options=ollama_options, image_b64=image_b64,
-            lane=lane_name, feature=feature_name,
+            prompt,
+            _profile_local_model(model_profile),
+            system_prompt=system_prompt,
+            enable_thinking=enable_thinking,
+            extra_options=ollama_options,
+            image_b64=image_b64,
+            lane=lane_name,
+            feature=feature_name,
         ):
             yield token
         return
@@ -949,10 +1053,15 @@ async def route_generate_with_fallback(
                 settings.GROQ_MODEL,
                 status["latency_ms"],
             )
+
             async def api_stream() -> AsyncGenerator[str, None]:
                 async for piece in model_client._groq_stream(
                     [
-                        *([{"role": "system", "content": system_prompt}] if system_prompt else []),
+                        *(
+                            [{"role": "system", "content": system_prompt}]
+                            if system_prompt
+                            else []
+                        ),
                         {"role": "user", "content": prompt},
                     ],
                     ollama_options,
@@ -969,6 +1078,7 @@ async def route_generate_with_fallback(
                 settings.GEMMA_26B_MODEL,
                 status["latency_ms"],
             )
+
             async def api_stream() -> AsyncGenerator[str, None]:
                 async for piece in stream_26b(
                     prompt,
@@ -996,7 +1106,8 @@ async def route_generate_with_fallback(
             _26b_open_until = time.time() + _26B_COOLDOWN
             logger.warning(
                 "26B circuit breaker OPEN after {} consecutive failures — skipping for {}s",
-                _26b_consecutive_failures, int(_26B_COOLDOWN),
+                _26b_consecutive_failures,
+                int(_26B_COOLDOWN),
             )
             _26b_consecutive_failures = 0
         logger.warning("26B stream failed after tokens={}: {}", got_tokens, exc)
@@ -1031,8 +1142,12 @@ async def route_generate_with_fallback(
 async def get_active_model(preferred: str = "fast") -> str:
     if preferred == "deep":
         try:
-            result = subprocess.run(
-                ["ollama", "list"], capture_output=True, text=True, timeout=5,
+            result = await asyncio.to_thread(
+                subprocess.run,
+                ["ollama", "list"],
+                capture_output=True,
+                text=True,
+                timeout=5,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
             if settings.OLLAMA_MODEL_DEEP in result.stdout:
@@ -1074,7 +1189,9 @@ def _messages_to_prompt(messages: list[dict]) -> tuple[str, str]:
 
 def _strip_thinking(text: str) -> str:
     """Remove <|channel>thought ... <channel|> blocks from model output."""
-    return re.sub(r"<\|channel>thought.*?<channel\|>", "", text, flags=re.DOTALL).strip()
+    return re.sub(
+        r"<\|channel>thought.*?<channel\|>", "", text, flags=re.DOTALL
+    ).strip()
 
 
 # ──────────────────────────────────────────────────────────────
@@ -1127,8 +1244,12 @@ def _to_genai_tool_config(tools: list[dict]) -> Any:
 
 def _map_type(type_str: str) -> str:
     return {
-        "string": "STRING", "integer": "INTEGER", "number": "NUMBER",
-        "boolean": "BOOLEAN", "array": "ARRAY", "object": "OBJECT",
+        "string": "STRING",
+        "integer": "INTEGER",
+        "number": "NUMBER",
+        "boolean": "BOOLEAN",
+        "array": "ARRAY",
+        "object": "OBJECT",
     }.get(type_str.lower(), "STRING")
 
 
@@ -1144,8 +1265,11 @@ class ModelClient:
     def _init_gemini(self) -> None:
         try:
             from google import genai
+
             self._genai_client = genai.Client(api_key=settings.GEMMA_API_KEY)
-            logger.info("ModelClient: Gemini client initialised model={}", settings.GEMINI_MODEL)
+            logger.info(
+                "ModelClient: Gemini client initialised model={}", settings.GEMINI_MODEL
+            )
         except Exception as exc:
             logger.warning("Gemini client init failed: {} — Ollama only", exc)
 
@@ -1202,7 +1326,7 @@ class ModelClient:
         feature: str = "chat.complete",
         cache_status: str = "miss",
         profile: str | None = "tutor_fast",
-    ) -> "ToolCallEvent | str":
+    ) -> ToolCallEvent | str:
         model_profile = resolve_model_profile(profile, ROUTE_TUTOR)
         lane_name = lane or model_profile.lane
         if _groq_enabled(force_local):
@@ -1249,7 +1373,11 @@ class ModelClient:
         yielding to the client.
         """
         model_profile = resolve_model_profile(profile, ROUTE_TUTOR)
-        model_name = await get_active_model("deep") if preferred == "deep" else _profile_local_model(model_profile)
+        model_name = (
+            await get_active_model("deep")
+            if preferred == "deep"
+            else _profile_local_model(model_profile)
+        )
 
         # Normalise role names: /api/chat expects 'assistant' not 'model'
         normalised: list[dict] = []
@@ -1282,40 +1410,46 @@ class ModelClient:
                     break
 
         url = f"{settings.OLLAMA_HOST}/api/chat"
-        logger.info("Ollama /api/chat stream → model={} thinking={}", model_name, enable_thinking)
+        logger.info(
+            "Ollama /api/chat stream → model={} thinking={}",
+            model_name,
+            enable_thinking,
+        )
 
         async def request_stream() -> AsyncGenerator[str, None]:
             try:
-                async with httpx.AsyncClient(timeout=_OLLAMA_TIMEOUT) as client:
-                    async with client.stream("POST", url, json=body) as response:
-                        if response.is_error:
-                            await response.aread()
-                        response.raise_for_status()
-                        buffer = ""
-                        async for raw in response.aiter_lines():
-                            if not raw.strip():
-                                continue
-                            try:
-                                chunk = json.loads(raw)
-                            except json.JSONDecodeError:
-                                continue
-                            # /api/chat response format: chunk["message"]["content"]
-                            token = chunk.get("message", {}).get("content", "")
-                            thinking = chunk.get("message", {}).get("thinking", "")
-                            if thinking and enable_thinking and not token:
-                                continue
-                            if token:
-                                buffer += token
-                                if enable_thinking:
-                                    clean = _strip_thinking(buffer)
-                                    prev_clean = _strip_thinking(buffer[: -len(token)])
-                                    new_portion = clean[len(prev_clean):]
-                                    if new_portion:
-                                        yield new_portion
-                                else:
-                                    yield token
-                            if chunk.get("done"):
-                                break
+                async with (
+                    httpx.AsyncClient(timeout=_OLLAMA_TIMEOUT) as client,
+                    client.stream("POST", url, json=body) as response,
+                ):
+                    if response.is_error:
+                        await response.aread()
+                    response.raise_for_status()
+                    buffer = ""
+                    async for raw in response.aiter_lines():
+                        if not raw.strip():
+                            continue
+                        try:
+                            chunk = json.loads(raw)
+                        except json.JSONDecodeError:
+                            continue
+                        # /api/chat response format: chunk["message"]["content"]
+                        token = chunk.get("message", {}).get("content", "")
+                        thinking = chunk.get("message", {}).get("thinking", "")
+                        if thinking and enable_thinking and not token:
+                            continue
+                        if token:
+                            buffer += token
+                            if enable_thinking:
+                                clean = _strip_thinking(buffer)
+                                prev_clean = _strip_thinking(buffer[: -len(token)])
+                                new_portion = clean[len(prev_clean) :]
+                                if new_portion:
+                                    yield new_portion
+                            else:
+                                yield token
+                        if chunk.get("done"):
+                            break
             except httpx.HTTPStatusError as exc:
                 logger.error(
                     "Ollama /api/chat HTTP {} — body={}",
@@ -1324,10 +1458,14 @@ class ModelClient:
                 )
                 raise RuntimeError(_OLLAMA_DOWN_MSG) from exc
             except (httpx.ConnectError, httpx.ConnectTimeout, ConnectionRefusedError):
-                logger.error("Ollama not reachable at {} (stream)", settings.OLLAMA_HOST)
+                logger.error(
+                    "Ollama not reachable at {} (stream)", settings.OLLAMA_HOST
+                )
                 raise RuntimeError(_OLLAMA_DOWN_MSG)
             except httpx.TimeoutException as exc:
-                logger.error("Ollama stream timed out at {}: {}", settings.OLLAMA_HOST, exc)
+                logger.error(
+                    "Ollama stream timed out at {}: {}", settings.OLLAMA_HOST, exc
+                )
                 raise RuntimeError(_OLLAMA_TIMEOUT_MSG) from exc
 
         try:
@@ -1357,9 +1495,13 @@ class ModelClient:
         feature: str = "chat.complete",
         cache_status: str = "miss",
         profile: str | None = "tutor_fast",
-    ) -> "ToolCallEvent | str":
+    ) -> ToolCallEvent | str:
         model_profile = resolve_model_profile(profile, ROUTE_TUTOR)
-        model_name = await get_active_model("deep") if preferred == "deep" else _profile_local_model(model_profile)
+        model_name = (
+            await get_active_model("deep")
+            if preferred == "deep"
+            else _profile_local_model(model_profile)
+        )
         system_text, prompt = _messages_to_prompt(messages)
 
         opts: dict[str, Any] = {"temperature": 1.0, "top_p": 0.95, "top_k": 64}
@@ -1382,18 +1524,28 @@ class ModelClient:
         url = f"{settings.OLLAMA_HOST}/api/generate"
         logger.info("Ollama /api/generate complete → model={}", model_name)
 
-        async def call() -> "ToolCallEvent | str":
+        async def call() -> ToolCallEvent | str:
             try:
                 async with httpx.AsyncClient(timeout=_OLLAMA_TIMEOUT) as client:
                     response = await client.post(url, json=body)
                     response.raise_for_status()
                     data = response.json()
                     return _strip_thinking(data.get("response", ""))
-            except (httpx.ConnectError, httpx.ConnectTimeout, ConnectionRefusedError) as exc:
-                logger.error("Ollama not reachable at {} (complete): {}", settings.OLLAMA_HOST, exc)
+            except (
+                httpx.ConnectError,
+                httpx.ConnectTimeout,
+                ConnectionRefusedError,
+            ) as exc:
+                logger.error(
+                    "Ollama not reachable at {} (complete): {}",
+                    settings.OLLAMA_HOST,
+                    exc,
+                )
                 raise RuntimeError(_OLLAMA_DOWN_MSG) from exc
             except httpx.TimeoutException as exc:
-                logger.error("Ollama complete timed out at {}: {}", settings.OLLAMA_HOST, exc)
+                logger.error(
+                    "Ollama complete timed out at {}: {}", settings.OLLAMA_HOST, exc
+                )
                 raise RuntimeError(_OLLAMA_TIMEOUT_MSG) from exc
 
         try:
@@ -1459,7 +1611,9 @@ class ModelClient:
             try:
                 async with httpx.AsyncClient(timeout=_OLLAMA_TIMEOUT) as client:
                     for attempt in range(2):
-                        async with client.stream("POST", url, json=body, headers=headers) as response:
+                        async with client.stream(
+                            "POST", url, json=body, headers=headers
+                        ) as response:
                             if response.is_error:
                                 await response.aread()
                                 if (
@@ -1492,7 +1646,9 @@ class ModelClient:
                                 choices = chunk.get("choices") or []
                                 if not choices:
                                     continue
-                                token = (choices[0].get("delta") or {}).get("content", "")
+                                token = (choices[0].get("delta") or {}).get(
+                                    "content", ""
+                                )
                                 if token:
                                     yield token
                             return
@@ -1503,7 +1659,11 @@ class ModelClient:
                     exc.response.text[:500],
                 )
                 raise RuntimeError(_CLOUD_DOWN_MSG) from exc
-            except (httpx.ConnectError, httpx.ConnectTimeout, ConnectionRefusedError) as exc:
+            except (
+                httpx.ConnectError,
+                httpx.ConnectTimeout,
+                ConnectionRefusedError,
+            ) as exc:
                 logger.error("Groq not reachable (stream): {}", exc)
                 raise RuntimeError(_CLOUD_DOWN_MSG) from exc
             except httpx.TimeoutException as exc:
@@ -1532,7 +1692,7 @@ class ModelClient:
         lane: str | None = None,
         feature: str = "chat.complete",
         cache_status: str = "miss",
-    ) -> "ToolCallEvent | str":
+    ) -> ToolCallEvent | str:
         """Non-streaming Groq completion. Mirrors the Ollama complete contract:
         returns the reply text (tool dispatch is handled by the caller)."""
         normalised: list[dict] = []
@@ -1564,12 +1724,17 @@ class ModelClient:
         url = f"{_GROQ_BASE_URL}/chat/completions"
         logger.info("Groq /chat/completions complete -> model={}", active_model)
 
-        async def call() -> "ToolCallEvent | str":
+        async def call() -> ToolCallEvent | str:
             try:
                 async with httpx.AsyncClient(timeout=_OLLAMA_TIMEOUT) as client:
                     response = await client.post(url, json=body, headers=headers)
-                    if response.status_code == 404 and "model_not_found" in response.text:
-                        fallback = await _pick_available_groq_model(client, headers, body["model"])
+                    if (
+                        response.status_code == 404
+                        and "model_not_found" in response.text
+                    ):
+                        fallback = await _pick_available_groq_model(
+                            client, headers, body["model"]
+                        )
                         if fallback:
                             logger.warning(
                                 "Groq model '{}' unavailable; retrying with '{}'",
@@ -1577,7 +1742,9 @@ class ModelClient:
                                 fallback,
                             )
                             body["model"] = fallback
-                            response = await client.post(url, json=body, headers=headers)
+                            response = await client.post(
+                                url, json=body, headers=headers
+                            )
                     response.raise_for_status()
                     data = response.json()
                     choices = data.get("choices") or []
@@ -1592,7 +1759,11 @@ class ModelClient:
                     exc.response.text[:500],
                 )
                 raise RuntimeError(_CLOUD_DOWN_MSG) from exc
-            except (httpx.ConnectError, httpx.ConnectTimeout, ConnectionRefusedError) as exc:
+            except (
+                httpx.ConnectError,
+                httpx.ConnectTimeout,
+                ConnectionRefusedError,
+            ) as exc:
                 logger.error("Groq not reachable (complete): {}", exc)
                 raise RuntimeError(_CLOUD_DOWN_MSG) from exc
             except httpx.TimeoutException as exc:
@@ -1613,6 +1784,7 @@ class ModelClient:
         self, messages: list[dict], image_b64: str | None
     ) -> tuple[str | None, list[Any]]:
         import base64
+
         from google.genai import types as genai_types
 
         system_instruction: str | None = None
@@ -1626,14 +1798,22 @@ class ModelClient:
                 system_instruction = text
                 continue
             if role in ("assistant", "model"):
-                contents.append(genai_types.Content(role="model", parts=[genai_types.Part(text=text)]))
+                contents.append(
+                    genai_types.Content(
+                        role="model", parts=[genai_types.Part(text=text)]
+                    )
+                )
                 continue
             parts: list[Any] = [genai_types.Part(text=text)]
             if image_b64 and not image_attached:
                 img_bytes = base64.b64decode(image_b64)
-                parts.append(genai_types.Part(
-                    inline_data=genai_types.Blob(mime_type="image/jpeg", data=img_bytes)
-                ))
+                parts.append(
+                    genai_types.Part(
+                        inline_data=genai_types.Blob(
+                            mime_type="image/jpeg", data=img_bytes
+                        )
+                    )
+                )
                 image_attached = True
             contents.append(genai_types.Content(role="user", parts=parts))
 
@@ -1644,7 +1824,7 @@ class ModelClient:
         messages: list[dict],
         tools: list[dict],
         image_b64: str | None,
-    ) -> "ToolCallEvent | str":
+    ) -> ToolCallEvent | str:
         from google.genai import types as genai_types
 
         if not self._genai_client:
@@ -1656,12 +1836,19 @@ class ModelClient:
             config_kwargs["system_instruction"] = system_instruction
         if tools:
             config_kwargs["tools"] = _to_genai_tool_config(tools)
-        config = genai_types.GenerateContentConfig(**config_kwargs) if config_kwargs else None
+        config = (
+            genai_types.GenerateContentConfig(**config_kwargs)
+            if config_kwargs
+            else None
+        )
 
         loop = asyncio.get_event_loop()
 
         def _call() -> Any:
-            kwargs: dict[str, Any] = {"model": settings.GEMINI_MODEL, "contents": contents}
+            kwargs: dict[str, Any] = {
+                "model": settings.GEMINI_MODEL,
+                "contents": contents,
+            }
             if config:
                 kwargs["config"] = config
             return self._genai_client.models.generate_content(**kwargs)
@@ -1675,17 +1862,31 @@ class ModelClient:
                             continue
                         if part.function_call:
                             fn = part.function_call
-                            return ToolCallEvent(tool_name=fn.name, arguments=dict(fn.args) if fn.args else {})
+                            return ToolCallEvent(
+                                tool_name=fn.name,
+                                arguments=dict(fn.args) if fn.args else {},
+                            )
                 text = response.text or ""
                 return _strip_thinking(text)
             except ToolCallEvent:
                 raise
             except Exception as exc:
                 msg = str(exc)
-                is_transient = "500" in msg or "INTERNAL" in msg or "503" in msg or "UNAVAILABLE" in msg
+                is_transient = (
+                    "500" in msg
+                    or "INTERNAL" in msg
+                    or "503" in msg
+                    or "UNAVAILABLE" in msg
+                )
                 if is_transient and attempt < _API_MAX_RETRIES - 1:
                     delay = _API_RETRY_DELAY[attempt] * (0.75 + random.random() * 0.5)
-                    logger.warning("Gemini transient error (attempt {}/{}), retrying in {:.1f}s: {}", attempt + 1, _API_MAX_RETRIES, delay, exc)
+                    logger.warning(
+                        "Gemini transient error (attempt {}/{}), retrying in {:.1f}s: {}",
+                        attempt + 1,
+                        _API_MAX_RETRIES,
+                        delay,
+                        exc,
+                    )
                     await asyncio.sleep(delay)
                     continue
                 raise
@@ -1708,18 +1909,28 @@ class ModelClient:
             config_kwargs["system_instruction"] = system_instruction
         if tools:
             config_kwargs["tools"] = _to_genai_tool_config(tools)
-        config = genai_types.GenerateContentConfig(**config_kwargs) if config_kwargs else None
+        config = (
+            genai_types.GenerateContentConfig(**config_kwargs)
+            if config_kwargs
+            else None
+        )
 
         loop = asyncio.get_event_loop()
 
         def _call() -> Any:
-            kwargs: dict[str, Any] = {"model": settings.GEMINI_MODEL, "contents": contents}
+            kwargs: dict[str, Any] = {
+                "model": settings.GEMINI_MODEL,
+                "contents": contents,
+            }
             if config:
                 kwargs["config"] = config
             return self._genai_client.models.generate_content_stream(**kwargs)
 
         def _call_non_stream() -> Any:
-            kwargs: dict[str, Any] = {"model": settings.GEMINI_MODEL, "contents": contents}
+            kwargs: dict[str, Any] = {
+                "model": settings.GEMINI_MODEL,
+                "contents": contents,
+            }
             if config:
                 kwargs["config"] = config
             return self._genai_client.models.generate_content(**kwargs)
@@ -1736,7 +1947,10 @@ class ModelClient:
                     for part in candidate.content.parts:
                         if part.function_call:
                             fn = part.function_call
-                            raise ToolCallEvent(tool_name=fn.name, arguments=dict(fn.args) if fn.args else {})
+                            raise ToolCallEvent(
+                                tool_name=fn.name,
+                                arguments=dict(fn.args) if fn.args else {},
+                            )
                         if getattr(part, "thought", False):
                             continue
                         if part.text:
@@ -1746,10 +1960,21 @@ class ModelClient:
                 raise
             except Exception as exc:
                 msg = str(exc)
-                is_transient = "500" in msg or "INTERNAL" in msg or "503" in msg or "UNAVAILABLE" in msg
+                is_transient = (
+                    "500" in msg
+                    or "INTERNAL" in msg
+                    or "503" in msg
+                    or "UNAVAILABLE" in msg
+                )
                 if is_transient and attempt < _API_MAX_RETRIES - 1:
                     delay = _API_RETRY_DELAY[attempt] * (0.75 + random.random() * 0.5)
-                    logger.warning("Gemini transient error (attempt {}/{}), retrying in {:.1f}s: {}", attempt + 1, _API_MAX_RETRIES, delay, exc)
+                    logger.warning(
+                        "Gemini transient error (attempt {}/{}), retrying in {:.1f}s: {}",
+                        attempt + 1,
+                        _API_MAX_RETRIES,
+                        delay,
+                        exc,
+                    )
                     await asyncio.sleep(delay)
                     continue
                 raise

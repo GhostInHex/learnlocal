@@ -5,6 +5,7 @@ The model should never have to infer a language from a short code such as
 "ps" or "si". Prompt builders use these helpers to spell out the language,
 native name, and expected script in a form that survives future model swaps.
 """
+
 from __future__ import annotations
 
 import re
@@ -212,11 +213,42 @@ _LANGUAGE_ALIASES: dict[str, str] = {
 }
 
 _SCRIPT_CHECKS: dict[str, tuple[str, list[str]]] = {
-    "si": (r"[\u0D80-\u0DFF]", [r"[\u0B80-\u0BFF]", r"[\u0600-\u06FF]", r"[\u0400-\u04FF]"]),
-    "ta": (r"[\u0B80-\u0BFF]", [r"[\u0D80-\u0DFF]", r"[\u0600-\u06FF]", r"[\u0400-\u04FF]"]),
-    "uk": (r"[\u0400-\u04FF]", [r"[\u0600-\u06FF]", r"[\u0D80-\u0DFF]", r"[\u0B80-\u0BFF]", r"[\u4E00-\u9FFF]"]),
-    "ps": (r"[\u0600-\u06FF]", [r"[\u0400-\u04FF]", r"[\u0D80-\u0DFF]", r"[\u0B80-\u0BFF]", r"[\u0900-\u097F]", r"[\u4E00-\u9FFF]"]),
-    "ru": (r"[\u0400-\u04FF]", [r"[\u0600-\u06FF]", r"[\u0D80-\u0DFF]", r"[\u0B80-\u0BFF]", r"[\u4E00-\u9FFF]"]),
+    "si": (
+        r"[\u0D80-\u0DFF]",
+        [r"[\u0B80-\u0BFF]", r"[\u0600-\u06FF]", r"[\u0400-\u04FF]"],
+    ),
+    "ta": (
+        r"[\u0B80-\u0BFF]",
+        [r"[\u0D80-\u0DFF]", r"[\u0600-\u06FF]", r"[\u0400-\u04FF]"],
+    ),
+    "uk": (
+        r"[\u0400-\u04FF]",
+        [
+            r"[\u0600-\u06FF]",
+            r"[\u0D80-\u0DFF]",
+            r"[\u0B80-\u0BFF]",
+            r"[\u4E00-\u9FFF]",
+        ],
+    ),
+    "ps": (
+        r"[\u0600-\u06FF]",
+        [
+            r"[\u0400-\u04FF]",
+            r"[\u0D80-\u0DFF]",
+            r"[\u0B80-\u0BFF]",
+            r"[\u0900-\u097F]",
+            r"[\u4E00-\u9FFF]",
+        ],
+    ),
+    "ru": (
+        r"[\u0400-\u04FF]",
+        [
+            r"[\u0600-\u06FF]",
+            r"[\u0D80-\u0DFF]",
+            r"[\u0B80-\u0BFF]",
+            r"[\u4E00-\u9FFF]",
+        ],
+    ),
 }
 
 
@@ -272,7 +304,9 @@ def language_output_issue(text: str | None, language: str | None) -> str:
     formula_light = re.sub(r"\b\d+(?:\.\d+)?\b", " ", formula_light)
     if not re.search(required_pattern, formula_light):
         return f"the output does not contain the expected script for {language_display_name(code)}"
-    if code in {"si", "ta", "uk", "ps", "ru"} and re.search(r"\b[a-z]{3,}\b", formula_light):
+    if code in {"si", "ta", "uk", "ps", "ru"} and re.search(
+        r"\b[a-z]{3,}\b", formula_light
+    ):
         return f"the output contains English or Latin-script words for {language_display_name(code)}"
     for pattern in disallowed_patterns:
         if re.search(pattern, formula_light):

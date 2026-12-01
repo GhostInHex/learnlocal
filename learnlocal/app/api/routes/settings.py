@@ -12,6 +12,7 @@ API keys can be updated at runtime via POST /api/settings/api-keys. Changes
 are written to the active .env file and applied immediately to the live
 settings object without requiring a server restart.
 """
+
 from __future__ import annotations
 
 import os
@@ -82,7 +83,9 @@ async def get_api_keys_route(_teacher: dict = Depends(get_current_teacher)) -> d
         "elevenlabs_api_key_set": bool(settings.ELEVENLABS_API_KEY),
         "elevenlabs_voice_id": settings.ELEVENLABS_VOICE_ID,
         "aws_configured": bool(
-            settings.AWS_ACCESS_KEY_ID and settings.AWS_SECRET_ACCESS_KEY and settings.AWS_S3_BUCKET
+            settings.AWS_ACCESS_KEY_ID
+            and settings.AWS_SECRET_ACCESS_KEY
+            and settings.AWS_S3_BUCKET
         ),
         "aws_region": settings.AWS_REGION,
         "aws_s3_bucket": settings.AWS_S3_BUCKET,
@@ -151,7 +154,9 @@ async def set_api_keys_route(
         env_path.parent.mkdir(parents=True, exist_ok=True)
         env_path.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
     except OSError as exc:
-        raise HTTPException(status_code=500, detail=f"Could not write .env: {exc}") from exc
+        raise HTTPException(
+            status_code=500, detail=f"Could not write .env: {exc}"
+        ) from exc
 
     # Apply immediately to the live settings singleton
     if body.gemma_api_key is not None:
@@ -185,7 +190,9 @@ async def set_api_keys_route(
         "elevenlabs_api_key_set": bool(settings.ELEVENLABS_API_KEY),
         "elevenlabs_voice_id": settings.ELEVENLABS_VOICE_ID,
         "aws_configured": bool(
-            settings.AWS_ACCESS_KEY_ID and settings.AWS_SECRET_ACCESS_KEY and settings.AWS_S3_BUCKET
+            settings.AWS_ACCESS_KEY_ID
+            and settings.AWS_SECRET_ACCESS_KEY
+            and settings.AWS_S3_BUCKET
         ),
         "aws_region": settings.AWS_REGION,
         "aws_s3_bucket": settings.AWS_S3_BUCKET,

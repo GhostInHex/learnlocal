@@ -5,6 +5,7 @@ The teacher laptop is expected to be the server. We prefer the Windows
 Mobile Hotspot subnet, then other active private LAN addresses, and finally
 fall back to the usual Windows hotspot gateway.
 """
+
 from __future__ import annotations
 
 import ipaddress
@@ -121,7 +122,7 @@ def _interface_score(iface: str, ip: str, default_route_ip: str | None = None) -
         score += 200
     elif any(hint in name for hint in _PREFERRED_INTERFACE_HINTS):
         score += 100
-    if ip.startswith("10.") or ip.startswith("192.168.") or ip.startswith("172."):
+    if ip.startswith(("10.", "192.168.", "172.")):
         score += 10
     return score
 
@@ -148,7 +149,9 @@ def get_hotspot_ip() -> str:
                 ip = getattr(addr, "address", "")
                 if not _is_ipv4_private_candidate(ip):
                     continue
-                candidates.append((_interface_score(iface, ip, default_route_ip), ip, iface))
+                candidates.append(
+                    (_interface_score(iface, ip, default_route_ip), ip, iface)
+                )
     except Exception as exc:
         logger.warning("IP detection could not complete: {}", exc)
 
@@ -182,13 +185,23 @@ def ensure_windows_firewall_ports(ports: list[int]) -> None:
     """Best-effort: add Windows Firewall allow rules for LAN student access (Public+Private)."""
     if sys.platform != "win32":
         return
-    flags = subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0
+    flags = (
+        subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0
+    )
     for port in ports:
         rule_name = f"LearnLocal TCP {port}"
         try:
             check = subprocess.run(
-                ["netsh", "advfirewall", "firewall", "show", "rule", f"name={rule_name}"],
+                [
+                    "netsh",
+                    "advfirewall",
+                    "firewall",
+                    "show",
+                    "rule",
+                    f"name={rule_name}",
+                ],
                 capture_output=True,
+                check=False,
                 timeout=3,
                 creationflags=flags,
             )
@@ -209,6 +222,7 @@ def ensure_windows_firewall_ports(ports: list[int]) -> None:
                     "profile=any",
                 ],
                 capture_output=True,
+                check=False,
                 timeout=3,
                 creationflags=flags,
             )
@@ -232,8 +246,11 @@ def get_arp_clients() -> list[str]:
             ["arp", "-a"],
             capture_output=True,
             text=True,
+            check=False,
             timeout=3,
-            creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
+            creationflags=subprocess.CREATE_NO_WINDOW
+            if hasattr(subprocess, "CREATE_NO_WINDOW")
+            else 0,
         )
     except Exception as exc:
         logger.debug("ARP client scan unavailable: {}", exc)

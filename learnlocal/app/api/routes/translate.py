@@ -10,6 +10,7 @@ Routes:
     GET  /api/translate/{session_id}          — return completed session data
     POST /api/translate/export-notes          — PDF export (notes or transcript)
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -17,9 +18,9 @@ import html
 import json
 import re
 import uuid
+from collections.abc import AsyncGenerator
 from datetime import datetime
 from pathlib import Path
-from typing import AsyncGenerator
 from urllib.parse import quote
 
 import aiosqlite
@@ -29,14 +30,24 @@ from fastapi.responses import Response, StreamingResponse
 from loguru import logger
 from pydantic import BaseModel
 
+from app.api.sse import sse as _sse
 from app.core.config import settings
 from app.core.grades import normalize_grade_level
-from app.core.languages import language_display_name, language_output_issue, language_prompt_label
+from app.core.languages import (
+    language_display_name,
+    language_output_issue,
+    language_prompt_label,
+)
 from app.core.prompts import LEARNLOCAL_26B_SYSTEM_PROMPT
 from app.core.text_formatting import normalize_ai_output, sanitize_display_name
-from app.api.sse import sse as _sse
 from app.services import db, faiss_store, generated_cache, job_manager
-from app.services.model_client import MODEL_SWITCH_TOKEN, ensure_ollama_model, has_26b_api_key, is_force_offline, route_generate_with_fallback
+from app.services.model_client import (
+    MODEL_SWITCH_TOKEN,
+    ensure_ollama_model,
+    has_26b_api_key,
+    is_force_offline,
+    route_generate_with_fallback,
+)
 from app.services.whisper_client import (
     get_transcriber_status,
     transcribe_chunk,
@@ -88,7 +99,10 @@ def _live_translation_status() -> dict:
 
 
 async def warmup_translation_model() -> dict:
-    global _translation_model_error, _translation_model_loading, _translation_model_ready  # noqa: PLW0603
+    global \
+        _translation_model_error, \
+        _translation_model_loading, \
+        _translation_model_ready
     if not is_force_offline() and has_26b_api_key():
         _translation_model_ready = True
         _translation_model_error = ""
@@ -117,11 +131,17 @@ async def warmup_translation_model() -> dict:
                 async with httpx.AsyncClient(
                     timeout=httpx.Timeout(connect=5.0, read=90.0, write=10.0, pool=5.0)
                 ) as client:
-                    response = await client.post(f"{settings.OLLAMA_HOST}/api/generate", json=payload)
+                    response = await client.post(
+                        f"{settings.OLLAMA_HOST}/api/generate", json=payload
+                    )
                 if response.status_code != 200:
-                    raise RuntimeError(f"Ollama warmup failed with status {response.status_code}")
+                    raise RuntimeError(
+                        f"Ollama warmup failed with status {response.status_code}"
+                    )
                 _translation_model_ready = True
-                logger.info("Live translation text model ready: {}", settings.OLLAMA_MODEL_FAST)
+                logger.info(
+                    "Live translation text model ready: {}", settings.OLLAMA_MODEL_FAST
+                )
         except Exception as exc:
             _translation_model_error = repr(exc)
             logger.error("Live translation text model warmup error: {!r}", exc)
@@ -140,7 +160,7 @@ async def warmup_live_translation_models() -> dict:
 
 
 def _start_live_translation_warmup() -> None:
-    global _live_warmup_task  # noqa: PLW0603
+    global _live_warmup_task
     if _live_warmup_task and not _live_warmup_task.done():
         return
     if _live_translation_status()["ready"]:
@@ -168,9 +188,11 @@ async def translate_warmup() -> dict:
 def _build_lang_map() -> dict[str, str]:
     try:
         from app.api.routes.feature1 import _LANG_NAME
+
         return dict(_LANG_NAME)
     except Exception:
         return {}
+
 
 _LANG_NAME: dict[str, str] = {}
 
@@ -333,7 +355,9 @@ async def _call_ollama_translation(
     async with httpx.AsyncClient(
         timeout=httpx.Timeout(connect=10.0, read=120.0, write=10.0, pool=5.0)
     ) as client:
-        response = await client.post(f"{settings.OLLAMA_HOST}/api/generate", json=payload)
+        response = await client.post(
+            f"{settings.OLLAMA_HOST}/api/generate", json=payload
+        )
     if response.status_code != 200:
         logger.error("Ollama text translation failed: status={}", response.status_code)
         return ""
@@ -441,7 +465,9 @@ async def _translate_text_sse(
 ) -> AsyncGenerator[tuple[str, str], None]:
     if not transcript.strip():
         return
-    translated, switched = await _translate_text(transcript, target_language, grade_level, age)
+    translated, switched = await _translate_text(
+        transcript, target_language, grade_level, age
+    )
     if switched:
         yield "model_switch", ""
     if translated:
@@ -460,7 +486,11 @@ def _upsert_chunk(chunks: list[dict], chunk: dict) -> list[dict]:
 
 
 def _full_original_text(chunks: list[dict]) -> str:
-    return "\n\n".join(c.get("original", "").strip() for c in _sort_chunks(chunks) if c.get("original", "").strip())
+    return "\n\n".join(
+        c.get("original", "").strip()
+        for c in _sort_chunks(chunks)
+        if c.get("original", "").strip()
+    )
 
 
 def _full_translated_text(chunks: list[dict]) -> str:
@@ -483,14 +513,24 @@ def _build_translation_groups(chunks: list[dict]) -> list[dict]:
         if not original:
             continue
         if current and current_chars + len(original) > _TRANSCRIPT_GROUP_MAX_CHARS:
-            groups.append({"chunks": current, "text": " ".join(c["original"].strip() for c in current)})
+            groups.append(
+                {
+                    "chunks": current,
+                    "text": " ".join(c["original"].strip() for c in current),
+                }
+            )
             current = []
             current_chars = 0
         current.append(chunk)
         current_chars += len(original) + 1
 
     if current:
-        groups.append({"chunks": current, "text": " ".join(c["original"].strip() for c in current)})
+        groups.append(
+            {
+                "chunks": current,
+                "text": " ".join(c["original"].strip() for c in current),
+            }
+        )
     return groups
 
 
@@ -507,27 +547,39 @@ async def _gemini_audio_chunk(
         lang_display = _lang_prompt(target_language)
         client = genai.Client(api_key=settings.GEMMA_API_KEY)
         contents = [
-            genai_types.Content(role="user", parts=[
-                genai_types.Part(
-                    text=_AUDIO_PROMPT.format(lang=lang_display, grade=grade_level, age=age)
-                ),
-                genai_types.Part(
-                    inline_data=genai_types.Blob(mime_type="audio/wav", data=audio_bytes)
-                ),
-            ])
+            genai_types.Content(
+                role="user",
+                parts=[
+                    genai_types.Part(
+                        text=_AUDIO_PROMPT.format(
+                            lang=lang_display, grade=grade_level, age=age
+                        )
+                    ),
+                    genai_types.Part(
+                        inline_data=genai_types.Blob(
+                            mime_type="audio/wav", data=audio_bytes
+                        )
+                    ),
+                ],
+            )
         ]
         loop = asyncio.get_event_loop()
         response = await loop.run_in_executor(
             None,
-            lambda: client.models.generate_content(model=settings.GEMINI_MODEL, contents=contents),
+            lambda: client.models.generate_content(
+                model=settings.GEMINI_MODEL, contents=contents
+            ),
         )
         response_text = (response.text or "").strip()
         if not response_text:
             logger.error("Gemini returned empty for audio chunk")
             return "", ""
         original, translated = _parse_audio_response(response_text)
-        logger.info("Gemini audio: original={!r} translated={!r}",
-                    original[:50], translated[:50])
+        logger.info(
+            "Gemini audio: original={!r} translated={!r}",
+            original[:50],
+            translated[:50],
+        )
         return original, translated
     except Exception as exc:
         logger.error("Gemini audio chunk error: {}", exc)
@@ -592,8 +644,10 @@ def _fallback_notes(transcript: str) -> str:
 
     lines = ["## Complete lesson notes"]
     group_size = 4
-    for group_index, start in enumerate(range(0, min(len(sentences), 28), group_size), start=1):
-        group = sentences[start:start + group_size]
+    for group_index, start in enumerate(
+        range(0, min(len(sentences), 28), group_size), start=1
+    ):
+        group = sentences[start : start + group_size]
         heading_words = group[0].split()[:8]
         heading = " ".join(heading_words).strip(" .,:;") or f"Concept {group_index}"
         lines.append("")
@@ -651,7 +705,7 @@ async def _generate_notes(
             "- Base notes only on the transcript; do not invent facts, examples, dates, formulas, or conclusions\n"
             "- Preserve names, numbers, units, formulas, and cause/effect relationships accurately\n"
             "- Bullet points for key facts under each heading\n"
-            "- End with \"In summary:\" section with 3-5 key takeaways\n"
+            '- End with "In summary:" section with 3-5 key takeaways\n'
             "- Grade-appropriate vocabulary\n"
             "- Warm, encouraging tone\n"
             "- Use supportive wording and avoid discouraging labels\n"
@@ -678,10 +732,14 @@ async def _generate_notes(
             notes = await _ollama_generate_notes(prompt, num_ctx)
 
             if not notes.strip():
-                logger.warning("generate_notes: using fallback notes for session {}", session_id)
+                logger.warning(
+                    "generate_notes: using fallback notes for session {}", session_id
+                )
                 notes = _fallback_notes(full_transcript_translated)
             elif _notes_need_more_coverage(notes, full_transcript_translated):
-                logger.warning("generate_notes: expanding thin notes for session {}", session_id)
+                logger.warning(
+                    "generate_notes: expanding thin notes for session {}", session_id
+                )
                 coverage_notes = _fallback_notes(full_transcript_translated)
                 notes = f"{notes.strip()}\n\n{coverage_notes}".strip()
             notes = normalize_ai_output(notes)
@@ -713,7 +771,8 @@ async def _generate_notes(
         # Index into FAISS after notes are already visible in the UI.
         try:
             paragraphs = [
-                p.strip() for p in notes.split("\n\n")
+                p.strip()
+                for p in notes.split("\n\n")
                 if p.strip() and len(p.strip()) > 20
             ]
             if paragraphs:
@@ -783,7 +842,9 @@ async def translate_start(body: StartRequest) -> dict:
     _notes_ready[session_id] = asyncio.Event()
     logger.info(
         "Translate session started id={} student={} lang={}",
-        session_id, body.student_id, body.target_language,
+        session_id,
+        body.student_id,
+        body.target_language,
     )
     return {"session_id": session_id, "target_language": body.target_language}
 
@@ -797,7 +858,9 @@ async def translate_text_chunk(body: TextChunkRequest) -> dict:
     student = await db.get_student(body.student_id) or {}
     grade = normalize_grade_level(student.get("grade_level") or "1")
     age = int(student.get("age") or 10)
-    translated, model_switched = await _translate_text(original, body.target_language, grade, age)
+    translated, model_switched = await _translate_text(
+        original, body.target_language, grade, age
+    )
     if not translated:
         translated = original
     translated = normalize_ai_output(translated)
@@ -828,7 +891,9 @@ async def translate_chunk(
 
     async def event_stream() -> AsyncGenerator[str, None]:
         if len(audio_bytes) < 1000:
-            yield _sse({"type": "skip", "chunk_index": chunk_index, "reason": "empty_audio"})
+            yield _sse(
+                {"type": "skip", "chunk_index": chunk_index, "reason": "empty_audio"}
+            )
             return
 
         async with aiosqlite.connect(settings.DB_PATH) as conn:
@@ -840,7 +905,13 @@ async def translate_chunk(
             session_row = await cur.fetchone()
 
         if not session_row:
-            yield _sse({"type": "error", "message": "Translation session not found.", "chunk_index": chunk_index})
+            yield _sse(
+                {
+                    "type": "error",
+                    "message": "Translation session not found.",
+                    "chunk_index": chunk_index,
+                }
+            )
             return
 
         original_text = await transcribe_chunk(audio_bytes, hint_language)
@@ -853,16 +924,19 @@ async def translate_chunk(
         if original_text:
             try:
                 from langdetect import detect
+
                 detected_lang = detect(original_text[:500])
             except Exception:
                 pass
 
-        yield _sse({
-            "type": "original",
-            "chunk_index": chunk_index,
-            "content": original_text,
-            "detected_language": detected_lang,
-        })
+        yield _sse(
+            {
+                "type": "original",
+                "chunk_index": chunk_index,
+                "content": original_text,
+                "detected_language": detected_lang,
+            }
+        )
 
         # Persist chunk
         timestamp = datetime.utcnow().strftime("%H:%M")
@@ -894,22 +968,28 @@ async def translate_chunk(
         grade = normalize_grade_level(student.get("grade_level") or "7th")
         age = int(student.get("age") or 10)
         translated_parts: list[str] = []
-        async for event_type, value in _translate_text_sse(original_text, target_language, grade, age):
+        async for event_type, value in _translate_text_sse(
+            original_text, target_language, grade, age
+        ):
             if event_type == "model_switch":
                 translated_parts = []
-                yield _sse({
-                    "type": "model_switch",
-                    "chunk_index": chunk_index,
-                    "message": "Connection interrupted. Switching to local model.",
-                    "color": "#EF9F27",
-                })
+                yield _sse(
+                    {
+                        "type": "model_switch",
+                        "chunk_index": chunk_index,
+                        "message": "Connection interrupted. Switching to local model.",
+                        "color": "#EF9F27",
+                    }
+                )
                 continue
             translated_parts.append(value)
-            yield _sse({
-                "type": "translated_token",
-                "chunk_index": chunk_index,
-                "content": value,
-            })
+            yield _sse(
+                {
+                    "type": "translated_token",
+                    "chunk_index": chunk_index,
+                    "content": value,
+                }
+            )
 
         translated = _clean_model_text("".join(translated_parts)) or original_text
         translated = normalize_ai_output(translated)
@@ -934,13 +1014,17 @@ async def translate_chunk(
                 )
                 await conn.commit()
         except Exception as exc:
-            logger.error("Translated chunk persist error session={}: {}", session_id, exc)
+            logger.error(
+                "Translated chunk persist error session={}: {}", session_id, exc
+            )
 
-        yield _sse({
-            "type": "translated_chunk",
-            "chunk_index": chunk_index,
-            "chunk": chunk_data,
-        })
+        yield _sse(
+            {
+                "type": "translated_chunk",
+                "chunk_index": chunk_index,
+                "chunk": chunk_data,
+            }
+        )
         yield _sse({"type": "done", "chunk_index": chunk_index})
 
     return StreamingResponse(
@@ -965,7 +1049,8 @@ async def translate_finalize(body: FinalizeRequest) -> StreamingResponse:
         async with aiosqlite.connect(settings.DB_PATH) as conn:
             conn.row_factory = aiosqlite.Row
             cur = await conn.execute(
-                "SELECT translated_chunks FROM class_notes WHERE id = ?", (body.session_id,)
+                "SELECT translated_chunks FROM class_notes WHERE id = ?",
+                (body.session_id,),
             )
             row = await cur.fetchone()
 
@@ -973,7 +1058,10 @@ async def translate_finalize(body: FinalizeRequest) -> StreamingResponse:
             yield _sse({"type": "error", "message": "Session not found."})
             return
 
-        chunks = [_normalize_translated_chunk(c) for c in _sort_chunks(json.loads(row["translated_chunks"] or "[]"))]
+        chunks = [
+            _normalize_translated_chunk(c)
+            for c in _sort_chunks(json.loads(row["translated_chunks"] or "[]"))
+        ]
         groups = _build_translation_groups(chunks)
         full_original = _full_original_text(chunks)
         if not groups:
@@ -991,14 +1079,18 @@ async def translate_finalize(body: FinalizeRequest) -> StreamingResponse:
         for index, group in enumerate(groups):
             original = group["text"].strip()
             translated_parts: list[str] = []
-            async for event_type, value in _translate_text_sse(original, body.target_language, grade, age):
+            async for event_type, value in _translate_text_sse(
+                original, body.target_language, grade, age
+            ):
                 if event_type == "model_switch":
                     translated_parts = []
-                    yield _sse({
-                        "type": "model_switch",
-                        "message": "Connection interrupted. Switching to local model.",
-                        "color": "#EF9F27",
-                    })
+                    yield _sse(
+                        {
+                            "type": "model_switch",
+                            "message": "Connection interrupted. Switching to local model.",
+                            "color": "#EF9F27",
+                        }
+                    )
                     continue
                 translated_parts.append(value)
             translated = _clean_model_text("".join(translated_parts))
@@ -1009,7 +1101,9 @@ async def translate_finalize(body: FinalizeRequest) -> StreamingResponse:
                     source_text = (source_chunk.get("original") or "").strip()
                     if not source_text:
                         continue
-                    part, _ = await _translate_text(source_text, body.target_language, grade, age)
+                    part, _ = await _translate_text(
+                        source_text, body.target_language, grade, age
+                    )
                     parts.append(part or source_text)
                 translated = normalize_ai_output("\n".join(parts))
 
@@ -1023,7 +1117,8 @@ async def translate_finalize(body: FinalizeRequest) -> StreamingResponse:
                 "source_indices": [c.get("index") for c in group["chunks"]],
                 "original": original,
                 "translated": translated,
-                "timestamp": first_chunk.get("timestamp") or datetime.utcnow().strftime("%H:%M"),
+                "timestamp": first_chunk.get("timestamp")
+                or datetime.utcnow().strftime("%H:%M"),
                 "detected_language": first_chunk.get("detected_language") or "en",
             }
             translated_chunks.append(translated_chunk)
@@ -1041,23 +1136,34 @@ async def translate_finalize(body: FinalizeRequest) -> StreamingResponse:
                 await conn.commit()
 
             progress = round(((index + 1) / total) * 100)
-            yield _sse({
-                "type": "chunk",
-                "chunk": translated_chunk,
-                "progress": progress,
-                "completed": index + 1,
-                "total": total,
-            })
-            yield _sse({"type": "progress", "progress": progress, "completed": index + 1, "total": total})
+            yield _sse(
+                {
+                    "type": "chunk",
+                    "chunk": translated_chunk,
+                    "progress": progress,
+                    "completed": index + 1,
+                    "total": total,
+                }
+            )
+            yield _sse(
+                {
+                    "type": "progress",
+                    "progress": progress,
+                    "completed": index + 1,
+                    "total": total,
+                }
+            )
 
         translated_transcript = _full_translated_text(translated_chunks)
-        yield _sse({
-            "type": "done",
-            "progress": 100,
-            "original_transcript": full_original,
-            "translated_transcript": translated_transcript,
-            "chunks": translated_chunks,
-        })
+        yield _sse(
+            {
+                "type": "done",
+                "progress": 100,
+                "original_transcript": full_original,
+                "translated_transcript": translated_transcript,
+                "chunks": translated_chunks,
+            }
+        )
 
     return StreamingResponse(
         event_stream(),
@@ -1087,9 +1193,14 @@ async def translate_end(body: EndRequest) -> dict:
         raise HTTPException(status_code=404, detail="Session not found.")
 
     if body.translated_chunks is not None:
-        chunks = [_normalize_translated_chunk(c) for c in _sort_chunks(body.translated_chunks)]
+        chunks = [
+            _normalize_translated_chunk(c) for c in _sort_chunks(body.translated_chunks)
+        ]
     else:
-        chunks = [_normalize_translated_chunk(c) for c in _sort_chunks(json.loads(row["translated_chunks"] or "[]"))]
+        chunks = [
+            _normalize_translated_chunk(c)
+            for c in _sort_chunks(json.loads(row["translated_chunks"] or "[]"))
+        ]
     full_translated = _full_translated_text(chunks)
     full_original = (body.raw_transcript or "").strip() or _full_original_text(chunks)
 
@@ -1152,7 +1263,9 @@ async def translate_sessions(student_id: str) -> list[dict]:
     for row in rows:
         item = dict(row)
         item["notes_preview"] = normalize_ai_output(item.get("notes_preview") or "")
-        item["transcript_preview"] = normalize_ai_output(item.get("transcript_preview") or "")
+        item["transcript_preview"] = normalize_ai_output(
+            item.get("transcript_preview") or ""
+        )
         result.append(item)
     return result
 
@@ -1180,7 +1293,7 @@ async def translate_notes_stream(session_id: str) -> StreamingResponse:
                 _notes_ready[session_id] = asyncio.Event()
             try:
                 await asyncio.wait_for(_notes_ready[session_id].wait(), timeout=120.0)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 yield _sse({"type": "error", "message": "Note generation timed out."})
                 return
 
@@ -1281,7 +1394,11 @@ async def export_notes_pdf(body: ExportNotesRequest) -> Response:
             transcript_chunks = json.loads(session.get("translated_chunks") or "[]")
         except Exception:
             transcript_chunks = []
-        content_text = _full_translated_text(transcript_chunks) or session.get("raw_transcript") or ""
+        content_text = (
+            _full_translated_text(transcript_chunks)
+            or session.get("raw_transcript")
+            or ""
+        )
         if not content_text:
             raise HTTPException(status_code=400, detail="Transcript not available.")
         title = f"Translated Class Transcript - {date_str}"
@@ -1318,10 +1435,16 @@ def _render_notes_pdf(
         from reportlab.pdfbase.ttfonts import TTFont
         from reportlab.platypus import (
             HRFlowable,
-            Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
+            Paragraph,
+            SimpleDocTemplate,
+            Spacer,
+            Table,
+            TableStyle,
         )
     except ImportError as exc:
-        raise HTTPException(status_code=500, detail="PDF library not available.") from exc
+        raise HTTPException(
+            status_code=500, detail="PDF library not available."
+        ) from exc
 
     app_root = Path(__file__).resolve().parents[3]
     fonts_dir = app_root / "data" / "fonts"
@@ -1345,7 +1468,10 @@ def _render_notes_pdf(
 
     def _try_register(font_name: str, font_path: Path) -> bool:
         try:
-            if font_path.exists() and font_name not in pdfmetrics.getRegisteredFontNames():
+            if (
+                font_path.exists()
+                and font_name not in pdfmetrics.getRegisteredFontNames()
+            ):
                 pdfmetrics.registerFont(TTFont(font_name, str(font_path)))
             return font_path.exists()
         except Exception:
@@ -1379,38 +1505,114 @@ def _render_notes_pdf(
 
     buffer = _io.BytesIO()
     doc = SimpleDocTemplate(
-        buffer, pagesize=A4,
-        leftMargin=22 * mm, rightMargin=22 * mm,
-        topMargin=20 * mm, bottomMargin=20 * mm,
-        title=f"LearnLocal Notes - {student_name}", author="LearnLocal",
+        buffer,
+        pagesize=A4,
+        leftMargin=22 * mm,
+        rightMargin=22 * mm,
+        topMargin=20 * mm,
+        bottomMargin=20 * mm,
+        title=f"LearnLocal Notes - {student_name}",
+        author="LearnLocal",
     )
 
-    header_table = Table([[
-        Paragraph("LearnLocal", ParagraphStyle("hl", fontName=bold_font, fontSize=10, textColor=white)),
-        Paragraph(
-            "Study Notes" if content_type == "notes" else "Class Transcript",
-            ParagraphStyle("hr", fontName=base_font, fontSize=10, textColor=white, alignment=TA_RIGHT),
-        ),
-    ]], colWidths=[83 * mm, 83 * mm])
-    header_table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), HexColor("#2a8dbf")),
-        ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-        ("LEFTPADDING", (0, 0), (0, -1), 8), ("RIGHTPADDING", (-1, 0), (-1, -1), 8),
-    ]))
+    header_table = Table(
+        [
+            [
+                Paragraph(
+                    "LearnLocal",
+                    ParagraphStyle(
+                        "hl", fontName=bold_font, fontSize=10, textColor=white
+                    ),
+                ),
+                Paragraph(
+                    "Study Notes" if content_type == "notes" else "Class Transcript",
+                    ParagraphStyle(
+                        "hr",
+                        fontName=base_font,
+                        fontSize=10,
+                        textColor=white,
+                        alignment=TA_RIGHT,
+                    ),
+                ),
+            ]
+        ],
+        colWidths=[83 * mm, 83 * mm],
+    )
+    header_table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), HexColor("#2a8dbf")),
+                ("TOPPADDING", (0, 0), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ("LEFTPADDING", (0, 0), (0, -1), 8),
+                ("RIGHTPADDING", (-1, 0), (-1, -1), 8),
+            ]
+        )
+    )
 
-    title_style    = ParagraphStyle("title",    fontName=bold_font, fontSize=22, leading=28, textColor=HexColor("#202124"), spaceAfter=5,  alignment=text_align)
-    subtitle_style = ParagraphStyle("subtitle", fontName=base_font, fontSize=10, leading=15, textColor=HexColor("#5f6368"), spaceAfter=14, alignment=text_align)
-    body_style     = ParagraphStyle("body",     fontName=base_font, fontSize=11, leading=19, textColor=HexColor("#202124"), spaceAfter=6,  alignment=text_align)
-    heading_style  = ParagraphStyle("heading",  fontName=bold_font, fontSize=13, leading=18, textColor=HexColor("#202124"), spaceBefore=10, spaceAfter=4, alignment=text_align)
-    bullet_style   = ParagraphStyle("bullet",   fontName=base_font, fontSize=11, leading=18, textColor=HexColor("#202124"), leftIndent=14, spaceAfter=3, alignment=text_align)
-    footer_style   = ParagraphStyle("footer",   fontName=base_font, fontSize=8,  textColor=HexColor("#9aa0a6"), alignment=TA_CENTER)
+    title_style = ParagraphStyle(
+        "title",
+        fontName=bold_font,
+        fontSize=22,
+        leading=28,
+        textColor=HexColor("#202124"),
+        spaceAfter=5,
+        alignment=text_align,
+    )
+    subtitle_style = ParagraphStyle(
+        "subtitle",
+        fontName=base_font,
+        fontSize=10,
+        leading=15,
+        textColor=HexColor("#5f6368"),
+        spaceAfter=14,
+        alignment=text_align,
+    )
+    body_style = ParagraphStyle(
+        "body",
+        fontName=base_font,
+        fontSize=11,
+        leading=19,
+        textColor=HexColor("#202124"),
+        spaceAfter=6,
+        alignment=text_align,
+    )
+    heading_style = ParagraphStyle(
+        "heading",
+        fontName=bold_font,
+        fontSize=13,
+        leading=18,
+        textColor=HexColor("#202124"),
+        spaceBefore=10,
+        spaceAfter=4,
+        alignment=text_align,
+    )
+    bullet_style = ParagraphStyle(
+        "bullet",
+        fontName=base_font,
+        fontSize=11,
+        leading=18,
+        textColor=HexColor("#202124"),
+        leftIndent=14,
+        spaceAfter=3,
+        alignment=text_align,
+    )
+    footer_style = ParagraphStyle(
+        "footer",
+        fontName=base_font,
+        fontSize=8,
+        textColor=HexColor("#9aa0a6"),
+        alignment=TA_CENTER,
+    )
 
     story = [
         header_table,
         Spacer(1, 6 * mm),
         Paragraph(html.escape(title), title_style),
         Paragraph(html.escape(subtitle), subtitle_style),
-        HRFlowable(width="100%", thickness=1, color=HexColor("#dadce0"), spaceAfter=6 * mm),
+        HRFlowable(
+            width="100%", thickness=1, color=HexColor("#dadce0"), spaceAfter=6 * mm
+        ),
     ]
 
     if content_type == "notes":
@@ -1422,8 +1624,10 @@ def _render_notes_pdf(
                 story.append(Paragraph(html.escape(line[3:]), heading_style))
             elif line.startswith("# "):
                 story.append(Paragraph(html.escape(line[2:]), heading_style))
-            elif line.startswith("- ") or line.startswith("* "):
-                story.append(Paragraph(f"&#8226; {html.escape(line[2:])}", bullet_style))
+            elif line.startswith(("- ", "* ")):
+                story.append(
+                    Paragraph(f"&#8226; {html.escape(line[2:])}", bullet_style)
+                )
             else:
                 story.append(Paragraph(html.escape(line), body_style))
     else:
@@ -1432,16 +1636,26 @@ def _render_notes_pdf(
             if para:
                 story.append(Paragraph(html.escape(para), body_style))
 
-    story.extend([
-        Spacer(1, 8 * mm),
-        HRFlowable(width="100%", thickness=1, color=HexColor("#dadce0"), spaceBefore=4 * mm, spaceAfter=3 * mm),
-        Paragraph("Generated by LearnLocal", footer_style),
-    ])
+    story.extend(
+        [
+            Spacer(1, 8 * mm),
+            HRFlowable(
+                width="100%",
+                thickness=1,
+                color=HexColor("#dadce0"),
+                spaceBefore=4 * mm,
+                spaceAfter=3 * mm,
+            ),
+            Paragraph("Generated by LearnLocal", footer_style),
+        ]
+    )
 
     doc.build(story)
     pdf_bytes = buffer.getvalue()
     if not pdf_bytes:
-        raise HTTPException(status_code=500, detail="PDF could not be generated. Please try again.")
+        raise HTTPException(
+            status_code=500, detail="PDF could not be generated. Please try again."
+        )
 
     safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", title).strip("._") or "LearnLocal_notes"
     filename = f"{safe}.pdf"
@@ -1450,7 +1664,7 @@ def _render_notes_pdf(
         media_type="application/pdf",
         headers={
             "Content-Disposition": (
-                f'attachment; filename="{filename}"; filename*=UTF-8\'\'{quote(filename)}'
+                f"attachment; filename=\"{filename}\"; filename*=UTF-8''{quote(filename)}"
             )
         },
     )

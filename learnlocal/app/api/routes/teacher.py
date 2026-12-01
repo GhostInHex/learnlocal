@@ -8,15 +8,15 @@ Covers:
   GET  /api/teacher/report    — PDF weekly class report (?week=YYYY-WW)
   POST /api/teacher/chat      — SSE streaming AI assistant for teachers
 """
+
 from __future__ import annotations
 
 import io
 import json
-import traceback
-from datetime import datetime, timedelta
-from typing import AsyncGenerator
-
 import re
+import traceback
+from collections.abc import AsyncGenerator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
 
@@ -25,15 +25,18 @@ from fastapi.responses import Response, StreamingResponse
 from loguru import logger
 from pydantic import BaseModel, Field
 
+from app.api.routes.auth import get_current_admin, get_current_teacher
+from app.api.sse import sse as _sse
 from app.core.languages import language_prompt_label
 from app.core.prompts import LEARNLOCAL_26B_SYSTEM_PROMPT
 from app.core.reteach import build_reteach_plan
 from app.core.text_formatting import normalize_ai_output, sanitize_display_name
-from app.api.routes.auth import get_current_admin, get_current_teacher
-from app.api.sse import sse as _sse
 from app.models.schemas import TeacherChatRequest
 from app.services import db, generated_cache
-from app.services.model_client import MODEL_SWITCH_TOKEN, ROUTE_ADMIN, route_generate_with_fallback
+from app.services.model_client import (
+    MODEL_SWITCH_TOKEN,
+    route_generate_with_fallback,
+)
 
 
 class ScheduledClassCreate(BaseModel):
@@ -56,6 +59,7 @@ class ScheduledClassUpdate(BaseModel):
 class TeacherSettingsUpdate(BaseModel):
     master_language: str
     master_language_name: str | None = None
+
 
 router = APIRouter(prefix="/api/teacher", tags=["teacher"])
 
@@ -247,13 +251,16 @@ async def teacher_report(
             {"summary_hash": summary_hash},
             prompt_version="teacher-summary-v2",
         )
-        cached_summary = await generated_cache.get_text(cache_key, "teacher.class_summary")
+        cached_summary = await generated_cache.get_text(
+            cache_key, "teacher.class_summary"
+        )
         if cached_summary:
             ai_summary = normalize_ai_output(cached_summary)
         else:
             tokens: list[str] = []
             async for token in route_generate_with_fallback(
-                summary_prompt, "ADMIN",
+                summary_prompt,
+                "ADMIN",
                 system_prompt=summary_system,
                 enable_thinking=False,
                 lane="admin",
@@ -278,53 +285,61 @@ async def teacher_report(
     fonts_dir = app_root / "data" / "fonts"
 
     _SCRIPT_FONTS: dict[str, tuple[str, str]] = {
-        "ar": ("NotoArabic",     "NotoSansArabic-Regular.ttf"),
-        "fa": ("NotoArabic",     "NotoSansArabic-Regular.ttf"),
-        "ur": ("NotoArabic",     "NotoSansArabic-Regular.ttf"),
-        "he": ("NotoArabic",     "NotoSansArabic-Regular.ttf"),
-        "ta": ("NotoTamil",      "NotoSansTamil-Regular.ttf"),
-        "si": ("NotoSinhala",    "NotoSansSinhala-Regular.ttf"),
-        "bn": ("NotoBengali",    "NotoSansBengali-Regular.ttf"),
-        "am": ("NotoEthiopic",   "NotoSansEthiopic-Regular.ttf"),
-        "ti": ("NotoEthiopic",   "NotoSansEthiopic-Regular.ttf"),
+        "ar": ("NotoArabic", "NotoSansArabic-Regular.ttf"),
+        "fa": ("NotoArabic", "NotoSansArabic-Regular.ttf"),
+        "ur": ("NotoArabic", "NotoSansArabic-Regular.ttf"),
+        "he": ("NotoArabic", "NotoSansArabic-Regular.ttf"),
+        "ta": ("NotoTamil", "NotoSansTamil-Regular.ttf"),
+        "si": ("NotoSinhala", "NotoSansSinhala-Regular.ttf"),
+        "bn": ("NotoBengali", "NotoSansBengali-Regular.ttf"),
+        "am": ("NotoEthiopic", "NotoSansEthiopic-Regular.ttf"),
+        "ti": ("NotoEthiopic", "NotoSansEthiopic-Regular.ttf"),
         "hi": ("NotoDevanagari", "NotoSansDevanagari-Regular.ttf"),
         "mr": ("NotoDevanagari", "NotoSansDevanagari-Regular.ttf"),
         "ne": ("NotoDevanagari", "NotoSansDevanagari-Regular.ttf"),
-        "my": ("NotoMyanmar",    "NotoSansMyanmar-Regular.ttf"),
-        "th": ("NotoThai",       "NotoSansThai-Regular.ttf"),
-        "kn": ("NotoKannada",    "NotoSansKannada-Regular.ttf"),
+        "my": ("NotoMyanmar", "NotoSansMyanmar-Regular.ttf"),
+        "th": ("NotoThai", "NotoSansThai-Regular.ttf"),
+        "kn": ("NotoKannada", "NotoSansKannada-Regular.ttf"),
     }
 
     def _ff(name: str, filename: str, weight: str = "400") -> str:
         p = fonts_dir / filename
         return (
             f"@font-face{{font-family:'{name}';src:url('{p.as_uri()}');font-weight:{weight};}}"
-            if p.exists() else ""
+            if p.exists()
+            else ""
         )
 
-    script_family, script_file = _SCRIPT_FONTS.get(master_lang_code, ("NotoSans", "NotoSans-Regular.ttf"))
+    script_family, script_file = _SCRIPT_FONTS.get(
+        master_lang_code, ("NotoSans", "NotoSans-Regular.ttf")
+    )
 
     # ── Build student rows ───────────────────────────────────────
     def mastery_color(v: float | None) -> str:
-        if v is None: return "#AAAAAA"
+        if v is None:
+            return "#AAAAAA"
         return "#E24B4A" if v < 0.40 else "#EF9F27" if v < 0.75 else "#639922"
 
     ALERT_LABELS = {
         "inactive_3_days": "Inactive 3+ days",
-        "stuck_on_topic":  "Stuck on topic",
-        "level_dropped":   "Level dropped",
+        "stuck_on_topic": "Stuck on topic",
+        "level_dropped": "Level dropped",
     }
     # ── reportlab PDF render ─────────────────────────────────────
-    from reportlab.lib.pagesizes import A4
-    from reportlab.lib.units import mm
     from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle
-    from reportlab.platypus import (
-        SimpleDocTemplate, Paragraph, Table, TableStyle,
-        Spacer, KeepTogether,
-    )
+    from reportlab.lib.units import mm
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
+    from reportlab.platypus import (
+        KeepTogether,
+        Paragraph,
+        SimpleDocTemplate,
+        Spacer,
+        Table,
+        TableStyle,
+    )
 
     # Register fonts (Noto downloaded at startup)
     _registered: set[str] = set()
@@ -346,7 +361,11 @@ async def teacher_report(
     _try_register("NotoSans-Bold", "NotoSans-Bold.ttf")
     _try_register(script_family, script_file)
 
-    body_font = script_family if script_family in _registered else ("NotoSans" if "NotoSans" in _registered else "Helvetica")
+    body_font = (
+        script_family
+        if script_family in _registered
+        else ("NotoSans" if "NotoSans" in _registered else "Helvetica")
+    )
     bold_font = "NotoSans-Bold" if "NotoSans-Bold" in _registered else "Helvetica-Bold"
 
     BLUE = colors.HexColor("#2a8dbf")
@@ -356,14 +375,24 @@ async def teacher_report(
     TEXT_MAIN = colors.HexColor("#202124")
 
     def _mc(v: float | None) -> colors.HexColor:
-        if v is None: return colors.HexColor("#AAAAAA")
-        return colors.HexColor("#E24B4A") if v < 0.40 else colors.HexColor("#EF9F27") if v < 0.75 else colors.HexColor("#639922")
+        if v is None:
+            return colors.HexColor("#AAAAAA")
+        return (
+            colors.HexColor("#E24B4A")
+            if v < 0.40
+            else colors.HexColor("#EF9F27")
+            if v < 0.75
+            else colors.HexColor("#639922")
+        )
 
     buf = io.BytesIO()
     doc = SimpleDocTemplate(
-        buf, pagesize=A4,
-        leftMargin=18 * mm, rightMargin=18 * mm,
-        topMargin=16 * mm, bottomMargin=16 * mm,
+        buf,
+        pagesize=A4,
+        leftMargin=18 * mm,
+        rightMargin=18 * mm,
+        topMargin=16 * mm,
+        bottomMargin=16 * mm,
     )
     W = A4[0] - 36 * mm  # usable width
 
@@ -372,58 +401,123 @@ async def teacher_report(
     # Banner
     banner_data = [["LearnLocal — Weekly Class Report"]]
     banner_tbl = Table(banner_data, colWidths=[W])
-    banner_tbl.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), BLUE),
-        ("TEXTCOLOR", (0, 0), (-1, -1), colors.white),
-        ("FONTNAME", (0, 0), (-1, -1), bold_font),
-        ("FONTSIZE", (0, 0), (-1, -1), 12),
-        ("TOPPADDING", (0, 0), (-1, -1), 7),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
-        ("LEFTPADDING", (0, 0), (-1, -1), 10),
-    ]))
+    banner_tbl.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), BLUE),
+                ("TEXTCOLOR", (0, 0), (-1, -1), colors.white),
+                ("FONTNAME", (0, 0), (-1, -1), bold_font),
+                ("FONTSIZE", (0, 0), (-1, -1), 12),
+                ("TOPPADDING", (0, 0), (-1, -1), 7),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+            ]
+        )
+    )
     story.append(banner_tbl)
     story.append(Spacer(1, 10))
 
     # Week heading + metadata
-    story.append(Paragraph(week_label, ParagraphStyle("h1", fontName=bold_font, fontSize=17, textColor=TEXT_MAIN, spaceAfter=4)))
-    story.append(Paragraph(
-        f"Report language: {master_lang_name} &nbsp;|&nbsp; Generated by LearnLocal powered by Gemma 4",
-        ParagraphStyle("meta", fontName=body_font, fontSize=8.5, textColor=TEXT_MUTED, spaceAfter=10),
-    ))
+    story.append(
+        Paragraph(
+            week_label,
+            ParagraphStyle(
+                "h1", fontName=bold_font, fontSize=17, textColor=TEXT_MAIN, spaceAfter=4
+            ),
+        )
+    )
+    story.append(
+        Paragraph(
+            f"Report language: {master_lang_name} &nbsp;|&nbsp; Generated by LearnLocal powered by Gemma 4",
+            ParagraphStyle(
+                "meta",
+                fontName=body_font,
+                fontSize=8.5,
+                textColor=TEXT_MUTED,
+                spaceAfter=10,
+            ),
+        )
+    )
 
     # AI summary box
     if ai_summary:
-        summary_data = [[Paragraph(ai_summary, ParagraphStyle("summary", fontName=body_font, fontSize=10, leading=15, textColor=TEXT_MAIN))]]
+        summary_data = [
+            [
+                Paragraph(
+                    ai_summary,
+                    ParagraphStyle(
+                        "summary",
+                        fontName=body_font,
+                        fontSize=10,
+                        leading=15,
+                        textColor=TEXT_MAIN,
+                    ),
+                )
+            ]
+        ]
         summary_tbl = Table(summary_data, colWidths=[W - 10])
-        summary_tbl.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), LIGHT_GREY),
-            ("LEFTPADDING", (0, 0), (-1, -1), 10),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 10),
-            ("TOPPADDING", (0, 0), (-1, -1), 8),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
-            ("LINEAFTER", (0, 0), (0, -1), 4, BLUE),
-            ("BOX", (0, 0), (-1, -1), 0.5, BORDER),
-        ]))
+        summary_tbl.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, -1), LIGHT_GREY),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                    ("TOPPADDING", (0, 0), (-1, -1), 8),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+                    ("LINEAFTER", (0, 0), (0, -1), 4, BLUE),
+                    ("BOX", (0, 0), (-1, -1), 0.5, BORDER),
+                ]
+            )
+        )
         story.append(summary_tbl)
         story.append(Spacer(1, 10))
 
     # Metrics row
-    alert_col = colors.HexColor("#EF9F27") if alert_count > 0 else colors.HexColor("#639922")
-    metrics_data = [[
-        Paragraph(f"<font size='17' color='#2a8dbf'><b>{total}</b></font><br/><font size='7' color='#5f6368'>Students</font>", ParagraphStyle("m", fontName=body_font, leading=18, alignment=1)),
-        Paragraph(f"<font size='17'><b>{alert_count}</b></font><br/><font size='7' color='#5f6368'>Flagged</font>", ParagraphStyle("m", fontName=body_font, leading=18, alignment=1, textColor=alert_col)),
-        Paragraph(f"<font size='17'><b>{avg_mastery:.0%}</b></font><br/><font size='7' color='#5f6368'>Class Avg Mastery</font>", ParagraphStyle("m", fontName=body_font, leading=18, alignment=1, textColor=_mc(avg_mastery))),
-    ]]
+    alert_col = (
+        colors.HexColor("#EF9F27") if alert_count > 0 else colors.HexColor("#639922")
+    )
+    metrics_data = [
+        [
+            Paragraph(
+                f"<font size='17' color='#2a8dbf'><b>{total}</b></font><br/><font size='7' color='#5f6368'>Students</font>",
+                ParagraphStyle("m", fontName=body_font, leading=18, alignment=1),
+            ),
+            Paragraph(
+                f"<font size='17'><b>{alert_count}</b></font><br/><font size='7' color='#5f6368'>Flagged</font>",
+                ParagraphStyle(
+                    "m",
+                    fontName=body_font,
+                    leading=18,
+                    alignment=1,
+                    textColor=alert_col,
+                ),
+            ),
+            Paragraph(
+                f"<font size='17'><b>{avg_mastery:.0%}</b></font><br/><font size='7' color='#5f6368'>Class Avg Mastery</font>",
+                ParagraphStyle(
+                    "m",
+                    fontName=body_font,
+                    leading=18,
+                    alignment=1,
+                    textColor=_mc(avg_mastery),
+                ),
+            ),
+        ]
+    ]
     metrics_tbl = Table(metrics_data, colWidths=[W / 3] * 3)
-    metrics_tbl.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), LIGHT_GREY),
-        ("BOX", (0, 0), (-1, -1), 0.5, BORDER),
-        ("INNERGRID", (0, 0), (-1, -1), 0.5, BORDER),
-        ("TOPPADDING", (0, 0), (-1, -1), 8),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
-        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-    ]))
+    metrics_tbl.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), LIGHT_GREY),
+                ("BOX", (0, 0), (-1, -1), 0.5, BORDER),
+                ("INNERGRID", (0, 0), (-1, -1), 0.5, BORDER),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+                ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ]
+        )
+    )
     story.append(metrics_tbl)
     story.append(Spacer(1, 12))
 
@@ -438,11 +532,10 @@ async def teacher_report(
         la = s.get("last_active") or ""
         if la:
             try:
-                from datetime import timezone
-                ts = datetime.fromisoformat(la.replace("Z", "+00:00"))
+                ts = datetime.fromisoformat(la)
                 if ts.tzinfo is None:
-                    ts = ts.replace(tzinfo=timezone.utc)
-                days_ago = (datetime.now(timezone.utc) - ts).days
+                    ts = ts.replace(tzinfo=UTC)
+                days_ago = (datetime.now(UTC) - ts).days
                 la = "Today" if days_ago == 0 else f"{days_ago}d ago"
             except Exception:
                 la = la[:10]
@@ -454,65 +547,145 @@ async def teacher_report(
 
         header_left = Paragraph(
             f"<b>{name}</b>  <font size='8' color='#5f6368'>Grade {grade} · {lang}</font>"
-            + (f"<br/><font size='8' color='#dc2626'>{alert_str}</font>" if alert_str else ""),
+            + (
+                f"<br/><font size='8' color='#dc2626'>{alert_str}</font>"
+                if alert_str
+                else ""
+            ),
             ParagraphStyle("sh", fontName=body_font, fontSize=10, leading=14),
         )
         header_right = Paragraph(
             f"<font size='14'><b>{avg:.0%}</b></font><br/><font size='7.5' color='#5f6368'>Last active: {la}</font>",
-            ParagraphStyle("sr", fontName=body_font, fontSize=8.5, leading=13, alignment=2, textColor=_mc(avg)),
+            ParagraphStyle(
+                "sr",
+                fontName=body_font,
+                fontSize=8.5,
+                leading=13,
+                alignment=2,
+                textColor=_mc(avg),
+            ),
         )
-        header_row = Table([[header_left, header_right]], colWidths=[W * 0.72, W * 0.28])
-        header_row.setStyle(TableStyle([
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("TOPPADDING", (0, 0), (-1, -1), 0),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-        ]))
+        header_row = Table(
+            [[header_left, header_right]], colWidths=[W * 0.72, W * 0.28]
+        )
+        header_row.setStyle(
+            TableStyle(
+                [
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("TOPPADDING", (0, 0), (-1, -1), 0),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ]
+            )
+        )
 
         card_items: list = [header_row]
         mastery_list = s.get("mastery_summary", [])
         if mastery_list:
             topic_header = [
-                Paragraph("<b>Topic</b>", ParagraphStyle("th", fontName=bold_font, fontSize=8, textColor=TEXT_MUTED)),
-                Paragraph("<b>Mastery</b>", ParagraphStyle("th", fontName=bold_font, fontSize=8, textColor=TEXT_MUTED, alignment=1)),
-                Paragraph("<b>Level</b>", ParagraphStyle("th", fontName=bold_font, fontSize=8, textColor=TEXT_MUTED, alignment=1)),
+                Paragraph(
+                    "<b>Topic</b>",
+                    ParagraphStyle(
+                        "th", fontName=bold_font, fontSize=8, textColor=TEXT_MUTED
+                    ),
+                ),
+                Paragraph(
+                    "<b>Mastery</b>",
+                    ParagraphStyle(
+                        "th",
+                        fontName=bold_font,
+                        fontSize=8,
+                        textColor=TEXT_MUTED,
+                        alignment=1,
+                    ),
+                ),
+                Paragraph(
+                    "<b>Level</b>",
+                    ParagraphStyle(
+                        "th",
+                        fontName=bold_font,
+                        fontSize=8,
+                        textColor=TEXT_MUTED,
+                        alignment=1,
+                    ),
+                ),
             ]
             topic_rows_data = [topic_header] + [
                 [
-                    Paragraph(m["topic"], ParagraphStyle("td", fontName=body_font, fontSize=8.5)),
-                    Paragraph(f"<b>{m['mastery']:.0%}</b>", ParagraphStyle("td", fontName=bold_font, fontSize=8.5, alignment=1, textColor=_mc(m["mastery"]))),
-                    Paragraph(m["level"], ParagraphStyle("td", fontName=body_font, fontSize=8, alignment=1, textColor=TEXT_MUTED)),
+                    Paragraph(
+                        m["topic"],
+                        ParagraphStyle("td", fontName=body_font, fontSize=8.5),
+                    ),
+                    Paragraph(
+                        f"<b>{m['mastery']:.0%}</b>",
+                        ParagraphStyle(
+                            "td",
+                            fontName=bold_font,
+                            fontSize=8.5,
+                            alignment=1,
+                            textColor=_mc(m["mastery"]),
+                        ),
+                    ),
+                    Paragraph(
+                        m["level"],
+                        ParagraphStyle(
+                            "td",
+                            fontName=body_font,
+                            fontSize=8,
+                            alignment=1,
+                            textColor=TEXT_MUTED,
+                        ),
+                    ),
                 ]
                 for m in mastery_list
             ]
             topic_tbl = Table(topic_rows_data, colWidths=[W * 0.55, W * 0.22, W * 0.23])
-            topic_tbl.setStyle(TableStyle([
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f1f3f4")),
-                ("INNERGRID", (0, 0), (-1, -1), 0.25, BORDER),
-                ("BOX", (0, 0), (-1, -1), 0.25, BORDER),
-                ("TOPPADDING", (0, 0), (-1, -1), 3),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-                ("LEFTPADDING", (0, 0), (-1, -1), 5),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-            ]))
+            topic_tbl.setStyle(
+                TableStyle(
+                    [
+                        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f1f3f4")),
+                        ("INNERGRID", (0, 0), (-1, -1), 0.25, BORDER),
+                        ("BOX", (0, 0), (-1, -1), 0.25, BORDER),
+                        ("TOPPADDING", (0, 0), (-1, -1), 3),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+                    ]
+                )
+            )
             card_items.append(topic_tbl)
 
         card_wrapper = Table([[item] for item in card_items], colWidths=[W - 20])
-        card_wrapper.setStyle(TableStyle([
-            ("BOX", (0, 0), (-1, -1), 0.5, BORDER),
-            ("TOPPADDING", (0, 0), (-1, -1), 8),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-            ("LEFTPADDING", (0, 0), (-1, -1), 8),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 8),
-        ]))
+        card_wrapper.setStyle(
+            TableStyle(
+                [
+                    ("BOX", (0, 0), (-1, -1), 0.5, BORDER),
+                    ("TOPPADDING", (0, 0), (-1, -1), 8),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                ]
+            )
+        )
         story.append(KeepTogether([card_wrapper, Spacer(1, 8)]))
 
     # Footer
     story.append(Spacer(1, 10))
-    story.append(Paragraph(
-        "LearnLocal",
-        ParagraphStyle("footer", fontName=body_font, fontSize=7.5, textColor=TEXT_MUTED, alignment=1,
-                       borderPad=0, borderWidth=0.5, borderColor=BORDER, spaceBefore=6),
-    ))
+    story.append(
+        Paragraph(
+            "LearnLocal",
+            ParagraphStyle(
+                "footer",
+                fontName=body_font,
+                fontSize=7.5,
+                textColor=TEXT_MUTED,
+                alignment=1,
+                borderPad=0,
+                borderWidth=0.5,
+                borderColor=BORDER,
+                spaceBefore=6,
+            ),
+        )
+    )
 
     try:
         doc.build(story)
@@ -522,7 +695,9 @@ async def teacher_report(
 
     pdf_bytes = buf.getvalue()
 
-    safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", f"LearnLocal_Report_{week_label}").strip("._")
+    safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", f"LearnLocal_Report_{week_label}").strip(
+        "._"
+    )
     filename = f"{safe}.pdf"
     return Response(
         content=pdf_bytes,
@@ -562,16 +737,26 @@ async def teacher_chat(
                 lang_rule = "Use plain text for formulas; never output raw LaTeX such as $...$ or \\text{}.\n\n"
 
             recent = [
-                f"{m.get('role', 'user').title()}: {str(m.get('content', ''))}"
+                f"{m.get('role', 'user').title()}: {m.get('content', '')!s}"
                 for m in (body.history or [])[-10:]
-                if m.get("role") in {"user", "assistant"} and str(m.get("content", "")).strip()
+                if m.get("role") in {"user", "assistant"}
+                and str(m.get("content", "")).strip()
             ]
             prompt = (
                 "Recent conversation:\n"
-                + ("\n".join(recent) if recent else "No prior conversation in this panel.")
+                + (
+                    "\n".join(recent)
+                    if recent
+                    else "No prior conversation in this panel."
+                )
                 + f"\n\nTeacher: {body.message}\nAssistant:"
             )
-            system_prompt = lang_rule + LEARNLOCAL_26B_SYSTEM_PROMPT + "\n\n" + _TEACHER_SYSTEM_PROMPT
+            system_prompt = (
+                lang_rule
+                + LEARNLOCAL_26B_SYSTEM_PROMPT
+                + "\n\n"
+                + _TEACHER_SYSTEM_PROMPT
+            )
             async for token in route_generate_with_fallback(
                 prompt,
                 "ADMIN",
@@ -582,11 +767,13 @@ async def teacher_chat(
                 profile="admin_balanced",
             ):
                 if token == MODEL_SWITCH_TOKEN:
-                    yield _sse({
-                        "type": "model_switch",
-                        "message": "Connection interrupted. Switching to local model.",
-                        "color": "#EF9F27",
-                    })
+                    yield _sse(
+                        {
+                            "type": "model_switch",
+                            "message": "Connection interrupted. Switching to local model.",
+                            "color": "#EF9F27",
+                        }
+                    )
                     continue
                 yield _sse({"type": "token", "content": token})
             yield _sse({"type": "done"})
@@ -605,6 +792,7 @@ async def teacher_chat(
 
 
 # ── Schedule CRUD ──────────────────────────────────────────────
+
 
 @router.get("/schedule")
 async def list_schedule(_: dict = Depends(get_current_teacher)) -> list[dict]:
@@ -658,11 +846,26 @@ async def delete_schedule(
 # ── Teacher settings ───────────────────────────────────────────
 
 _LANG_NAMES = {
-    "en": "English", "ar": "Arabic", "fr": "French", "sw": "Swahili",
-    "so": "Somali", "am": "Amharic", "ti": "Tigrinya", "si": "Sinhala",
-    "ta": "Tamil", "hi": "Hindi", "ur": "Urdu", "ps": "Pashto",
-    "fa": "Persian", "tr": "Turkish", "ku": "Kurdish", "ha": "Hausa",
-    "yo": "Yoruba", "ig": "Igbo", "zu": "Zulu", "pt": "Portuguese",
+    "en": "English",
+    "ar": "Arabic",
+    "fr": "French",
+    "sw": "Swahili",
+    "so": "Somali",
+    "am": "Amharic",
+    "ti": "Tigrinya",
+    "si": "Sinhala",
+    "ta": "Tamil",
+    "hi": "Hindi",
+    "ur": "Urdu",
+    "ps": "Pashto",
+    "fa": "Persian",
+    "tr": "Turkish",
+    "ku": "Kurdish",
+    "ha": "Hausa",
+    "yo": "Yoruba",
+    "ig": "Igbo",
+    "zu": "Zulu",
+    "pt": "Portuguese",
     "kn": "Kannada",
 }
 
@@ -674,7 +877,9 @@ async def get_settings(current_teacher: dict = Depends(get_current_teacher)) -> 
     lang = settings.get("master_language", "en")
     return {
         "master_language": lang,
-        "master_language_name": settings.get("master_language_name", _LANG_NAMES.get(lang, "English")),
+        "master_language_name": settings.get(
+            "master_language_name", _LANG_NAMES.get(lang, "English")
+        ),
         "can_update": bool(current_teacher.get("is_admin")),
     }
 
@@ -685,7 +890,9 @@ async def update_settings(
     _: dict = Depends(get_current_admin),
 ) -> dict:
     """Update teacher settings."""
-    lang_name = body.master_language_name or _LANG_NAMES.get(body.master_language, body.master_language.title())
+    lang_name = body.master_language_name or _LANG_NAMES.get(
+        body.master_language, body.master_language.title()
+    )
     await db.update_teacher_setting("master_language", body.master_language)
     await db.update_teacher_setting("master_language_name", lang_name)
     return {"master_language": body.master_language, "master_language_name": lang_name}
@@ -810,10 +1017,30 @@ def _build_multigrade_groups(students: list[dict], heatmap: dict) -> dict:
             },
         ],
         "rotations": [
-            {"minutes": "0–13", "group_a": "Teacher-led", "group_b": "Peer practice", "group_c": "AI Daily Practice"},
-            {"minutes": "14–26", "group_a": "AI Daily Practice", "group_b": "Teacher-led", "group_c": "Extension worksheet"},
-            {"minutes": "27–37", "group_a": "Peer recap", "group_b": "AI Daily Practice", "group_c": "Teacher challenge"},
-            {"minutes": "38–40", "group_a": "Exit check", "group_b": "Exit check", "group_c": "Exit check"},
+            {
+                "minutes": "0–13",
+                "group_a": "Teacher-led",
+                "group_b": "Peer practice",
+                "group_c": "AI Daily Practice",
+            },
+            {
+                "minutes": "14–26",
+                "group_a": "AI Daily Practice",
+                "group_b": "Teacher-led",
+                "group_c": "Extension worksheet",
+            },
+            {
+                "minutes": "27–37",
+                "group_a": "Peer recap",
+                "group_b": "AI Daily Practice",
+                "group_c": "Teacher challenge",
+            },
+            {
+                "minutes": "38–40",
+                "group_a": "Exit check",
+                "group_b": "Exit check",
+                "group_c": "Exit check",
+            },
         ],
     }
 
@@ -825,6 +1052,7 @@ async def generate_multigrade_plan(
 ) -> dict:
     """Group students by mastery level and generate a 40-minute multi-grade classroom plan."""
     import asyncio
+
     students, heatmap = await asyncio.gather(
         db.get_teacher_students(),
         db.get_heatmap_data(),
@@ -856,14 +1084,26 @@ async def download_multigrade_plan_pdf(
 
         buf = io.BytesIO()
         c = canvas.Canvas(buf, pagesize=A4)
-        width, height = A4
+        _width, height = A4
         y = height - 48
 
         c.setFont(bold_font, 16)
-        c.drawString(42, y, _pdf_safe(f"LearnLocal Multi-Grade Lesson Plan — {plan['focus_topic']}", 90))
+        c.drawString(
+            42,
+            y,
+            _pdf_safe(
+                f"LearnLocal Multi-Grade Lesson Plan — {plan['focus_topic']}", 90
+            ),
+        )
         y -= 20
         c.setFont(body_font, 10)
-        c.drawString(42, y, _pdf_safe(f"40-Minute 3-Group Rotation  |  Total Students: {len(students)}"))
+        c.drawString(
+            42,
+            y,
+            _pdf_safe(
+                f"40-Minute 3-Group Rotation  |  Total Students: {len(students)}"
+            ),
+        )
         y -= 26
 
         c.setFont(bold_font, 11)
@@ -871,7 +1111,14 @@ async def download_multigrade_plan_pdf(
         y -= 16
         c.setFont(body_font, 10)
         for rot in plan["rotations"]:
-            c.drawString(52, y, _pdf_safe(f"{rot['minutes']} min:  A: {rot['group_a']}   |   B: {rot['group_b']}   |   C: {rot['group_c']}", 100))
+            c.drawString(
+                52,
+                y,
+                _pdf_safe(
+                    f"{rot['minutes']} min:  A: {rot['group_a']}   |   B: {rot['group_b']}   |   C: {rot['group_c']}",
+                    100,
+                ),
+            )
             y -= 14
 
         y -= 12
@@ -880,8 +1127,19 @@ async def download_multigrade_plan_pdf(
                 c.showPage()
                 y = height - 48
             c.setFont(bold_font, 12)
-            names = ", ".join(_pdf_safe(s.get("name", ""), 30) for s in grp["students"][:12]) or "No students currently in this band"
-            c.drawString(42, y, _pdf_safe(f"{grp['label']} ({grp['target_range']}) — {len(grp['students'])} students"))
+            names = (
+                ", ".join(
+                    _pdf_safe(s.get("name", ""), 30) for s in grp["students"][:12]
+                )
+                or "No students currently in this band"
+            )
+            c.drawString(
+                42,
+                y,
+                _pdf_safe(
+                    f"{grp['label']} ({grp['target_range']}) — {len(grp['students'])} students"
+                ),
+            )
             y -= 15
             c.setFont(body_font, 9)
             c.drawString(52, y, _pdf_safe(f"Students: {names}"))
@@ -897,7 +1155,9 @@ async def download_multigrade_plan_pdf(
         return Response(
             content=buf.getvalue(),
             media_type="application/pdf",
-            headers={"Content-Disposition": 'attachment; filename="multigrade_plan.pdf"'},
+            headers={
+                "Content-Disposition": 'attachment; filename="multigrade_plan.pdf"'
+            },
         )
     except HTTPException:
         raise
@@ -944,6 +1204,7 @@ async def set_practice_focus(
 
 # ── Photo Grading of Handwritten Worksheets (W1) ───────────────
 
+
 @router.post("/grade-photo")
 async def grade_handwritten_worksheet(
     file: UploadFile = File(...),
@@ -962,9 +1223,12 @@ async def grade_handwritten_worksheet(
         raise HTTPException(status_code=400, detail="Empty image upload.")
 
     import asyncio
+
     from app.services.ocr_client import extract_text
 
-    extracted = await asyncio.to_thread(extract_text, image_bytes, student.get("language") or "en")
+    extracted = await asyncio.to_thread(
+        extract_text, image_bytes, student.get("language") or "en"
+    )
     if not extracted:
         extracted = "(Handwritten response captured — OCR text unclear, graded by teacher review fallback)"
 
@@ -975,6 +1239,7 @@ async def grade_handwritten_worksheet(
     # Try local/admin AI grading when available; fall back cleanly in potato mode
     try:
         from app.services.model_client import ROUTE_ADMIN
+
         prompt = (
             f"You are a warm, trauma-aware teacher grading a student's handwritten worksheet.\n"
             f"Topic: {topic}\n"
@@ -1006,7 +1271,9 @@ async def grade_handwritten_worksheet(
         logger.warning("AI photo grading fallback used: {}", exc)
         # Deterministic keyword overlap fallback if answer_key was provided
         if answer_key.strip():
-            key_tokens = {w.lower() for w in re.findall(r"\w+", answer_key) if len(w) > 2}
+            key_tokens = {
+                w.lower() for w in re.findall(r"\w+", answer_key) if len(w) > 2
+            }
             ocr_tokens = {w.lower() for w in re.findall(r"\w+", extracted)}
             if key_tokens:
                 overlap = len(key_tokens & ocr_tokens) / len(key_tokens)

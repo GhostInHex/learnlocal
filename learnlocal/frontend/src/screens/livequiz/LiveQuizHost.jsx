@@ -138,7 +138,7 @@ export default function LiveQuizHost() {
 
     if (wsState.type === 'participant_kicked') {
       setParticipantCount(wsState.participant_count)
-      setParticipants((prev) => 
+      setParticipants((prev) =>
         prev.filter((p) => p.id !== wsState.participant_id)
       )
     }
@@ -289,8 +289,8 @@ export default function LiveQuizHost() {
               </button>
               <div>
                 <h1 style={{ margin: '0 0 8px', fontSize: '2rem', fontWeight: 900, display: 'inline-flex', alignItems: 'center', gap: 12, color: 'var(--text)' }}>
-                  <span style={{ 
-                    width: 48, height: 48, 
+                  <span style={{
+                    width: 48, height: 48,
                     borderRadius: 14,
                     background: 'var(--accent-soft)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',

@@ -4,6 +4,7 @@ Pure-function tests (report-card summary/SMS, reteach builder, branding scan)
 run anywhere. Route tests need the app venv (fastapi, httpx, reportlab) and
 follow the same TestClient + tmp-DB pattern as test_hackathon_features.py.
 """
+
 from __future__ import annotations
 
 import re
@@ -33,7 +34,11 @@ MASTERY = [
 def test_report_card_summary_picks_top_and_focus():
     data = summarize_report_card(STUDENT, MASTERY, [])
     assert data["name"] == "Asha"
-    assert [t["topic"] for t in data["top_topics"]] == ["Fractions", "Decimals", "Photosynthesis"]
+    assert [t["topic"] for t in data["top_topics"]] == [
+        "Fractions",
+        "Decimals",
+        "Photosynthesis",
+    ]
     assert [t["topic"] for t in data["focus_topics"]] == ["Algebra", "Photosynthesis"]
     assert "Algebra" in data["practice_line"]
     assert data["has_data"] is True
@@ -61,6 +66,7 @@ def test_report_card_sms_shape():
 
 
 # ── Reteach plan: pure builder ────────────────────────────
+
 
 def _candidates():
     return [
@@ -111,7 +117,14 @@ def test_reteach_activity_fallback_and_matching():
 # ── Branding: no LearnLocal-isms in the product ────────────
 
 FRONTEND_SRC = Path(__file__).resolve().parent.parent / "frontend" / "src"
-FRONTEND_PATTERNS = [r"E2B", r"26B", r"Gemma [0-9]", r"learnlocal", r"LearnLocal", r"LEARNLOCAL"]
+FRONTEND_PATTERNS = [
+    r"E2B",
+    r"26B",
+    r"Gemma [0-9]",
+    r"learnlocal",
+    r"LearnLocal",
+    r"LEARNLOCAL",
+]
 # Concrete leak patterns in backend user-facing strings (SSE errors, PDF text).
 BACKEND_PATTERNS = [r"Gemma 4 E2B", r"learnlocal\.local", r"LearnLocal"]
 
@@ -166,16 +179,27 @@ requires_app = pytest.mark.skipif(not _HAVE_APP, reason="needs app venv")
 
 
 def _teacher_and_students(tc, names=("Ravi", "Meera", "Asha")):
-    r = tc.post("/api/auth/setup", json={
-        "username": "teacher1", "password": "password123", "display_name": "Ms. Asha",
-    })
+    r = tc.post(
+        "/api/auth/setup",
+        json={
+            "username": "teacher1",
+            "password": "password123",
+            "display_name": "Ms. Asha",
+        },
+    )
     assert r.status_code in (200, 201), r.text
     headers = {"Authorization": f"Bearer {r.json()['token']}"}
     ids = []
     for i, name in enumerate(names):
-        sr = tc.post("/api/students", json={
-            "name": name, "age": 11, "language": "kn", "grade_level": "5th",
-        })
+        sr = tc.post(
+            "/api/students",
+            json={
+                "name": name,
+                "age": 11,
+                "language": "kn",
+                "grade_level": "5th",
+            },
+        )
         assert sr.status_code in (200, 201), sr.text
         ids.append(sr.json()["id"])
     return headers, ids
@@ -183,10 +207,9 @@ def _teacher_and_students(tc, names=("Ravi", "Meera", "Asha")):
 
 @requires_app
 def test_report_card_pdf_and_sms(tmp_path, monkeypatch):
-    from fastapi.testclient import TestClient
-
     from app.core.config import settings
     from app.main import app as _fastapi_app
+    from fastapi.testclient import TestClient
 
     monkeypatch.setattr(settings, "DB_PATH", str(tmp_path / "t.db"))
     with TestClient(_fastapi_app) as tc:
@@ -199,16 +222,25 @@ def test_report_card_pdf_and_sms(tmp_path, monkeypatch):
         sms = tc.get(f"/api/students/{sid}/report-card?format=sms", headers=headers)
         assert sms.status_code == 200
         assert len(sms.json()["sms"].splitlines()) <= 5
-        assert tc.get(f"/api/students/does-not-exist/report-card", headers=headers).status_code == 404
-        assert tc.get(f"/api/students/{sid}/report-card?format=xml", headers=headers).status_code == 422
+        assert (
+            tc.get(
+                "/api/students/does-not-exist/report-card", headers=headers
+            ).status_code
+            == 404
+        )
+        assert (
+            tc.get(
+                f"/api/students/{sid}/report-card?format=xml", headers=headers
+            ).status_code
+            == 422
+        )
 
 
 @requires_app
 def test_reteach_plan_and_practice_focus(tmp_path, monkeypatch):
-    from fastapi.testclient import TestClient
-
     from app.core.config import settings
     from app.main import app as _fastapi_app
+    from fastapi.testclient import TestClient
 
     monkeypatch.setattr(settings, "DB_PATH", str(tmp_path / "t.db"))
     with TestClient(_fastapi_app) as tc:
@@ -217,15 +249,31 @@ def test_reteach_plan_and_practice_focus(tmp_path, monkeypatch):
         # Two stuck students (all-wrong x3 on Fractions), one fine.
         for sid in ids[:2]:
             for q in range(3):
-                r = tc.post("/api/quiz/submit", json={
-                    "student_id": sid, "topic": "Fractions",
-                    "answers": [{"question_id": f"q{q}", "answer": "wrong", "correct_answer": "right"}],
-                })
+                r = tc.post(
+                    "/api/quiz/submit",
+                    json={
+                        "student_id": sid,
+                        "topic": "Fractions",
+                        "answers": [
+                            {
+                                "question_id": f"q{q}",
+                                "answer": "wrong",
+                                "correct_answer": "right",
+                            }
+                        ],
+                    },
+                )
                 assert r.status_code == 200, r.text
-        good = tc.post("/api/quiz/submit", json={
-            "student_id": ids[2], "topic": "Fractions",
-            "answers": [{"question_id": "q0", "answer": "right", "correct_answer": "right"}],
-        })
+        good = tc.post(
+            "/api/quiz/submit",
+            json={
+                "student_id": ids[2],
+                "topic": "Fractions",
+                "answers": [
+                    {"question_id": "q0", "answer": "right", "correct_answer": "right"}
+                ],
+            },
+        )
         assert good.status_code == 200, good.text
 
         plan = tc.get("/api/teacher/reteach-plan", headers=headers)
@@ -236,12 +284,16 @@ def test_reteach_plan_and_practice_focus(tmp_path, monkeypatch):
         assert frac["affected_count"] == 2
         assert frac["suggested_activity"]
 
-        focus = tc.post("/api/teacher/practice-focus", headers=headers, json={"topic": "Fractions"})
+        focus = tc.post(
+            "/api/teacher/practice-focus", headers=headers, json={"topic": "Fractions"}
+        )
         assert focus.status_code == 200
         assert focus.json()["practice_focus_topic"] == "Fractions"
         daily = tc.get(f"/api/practice/daily/{ids[0]}")
         assert daily.status_code == 200, daily.text
         assert daily.json()["practice_focus"] == "Fractions"
         assert daily.json()["weak_topics"][0] == "Fractions"
-        cleared = tc.post("/api/teacher/practice-focus", headers=headers, json={"topic": ""})
+        cleared = tc.post(
+            "/api/teacher/practice-focus", headers=headers, json={"topic": ""}
+        )
         assert cleared.json()["practice_focus_topic"] is None

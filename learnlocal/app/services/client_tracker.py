@@ -1,9 +1,10 @@
 """In-memory tracker for classroom browsers seen by the LearnLocal server."""
+
 from __future__ import annotations
 
 import ipaddress
 import time
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 
 
 @dataclass
@@ -44,7 +45,9 @@ def active_clients(window_seconds: int = 600) -> list[dict]:
     for ip in stale:
         _clients.pop(ip, None)
     rows = []
-    for client in sorted(_clients.values(), key=lambda row: row.last_seen, reverse=True):
+    for client in sorted(
+        _clients.values(), key=lambda row: row.last_seen, reverse=True
+    ):
         data = asdict(client)
         data["seconds_ago"] = int(time.time() - client.last_seen)
         rows.append(data)
