@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { getNetworkMode, setNetworkMode } from '../api/client'
+import { cn } from '../lib/utils'
+import { Button } from './ui/button'
+import { Badge } from './ui/badge'
+import { RadioGroup, RadioGroupItem } from './ui/radio-group'
+import { Label } from './ui/label'
 
 const POLL_MS = 30000
 
 function readDisplay(status) {
-  if (!status) return { label: 'Checking connection…', dot: 'var(--border)', pulse: false }
+  if (!status) return { label: 'Checking connection…', dot: 'hsl(var(--border))', pulse: false }
   const network = status?.network || {}
   if (network.use_26b) {
     return {
@@ -16,7 +21,7 @@ function readDisplay(status) {
   if (network.connected) {
     return {
       label: 'Learning offline',
-      dot: 'var(--color-primary)',
+      dot: 'hsl(var(--primary))',
       pulse: false,
     }
   }
@@ -90,24 +95,19 @@ export default function NetworkStatusPill({
   const display = readDisplay(status)
   const fixed = variant === 'fixed-center'
   const dropdownPosition = dropdownAlign === 'left'
-    ? { left: 0 }
+    ? 'left-0'
     : dropdownAlign === 'right'
-      ? { right: 0 }
-      : { left: '50%', transform: 'translateX(-50%)' }
+      ? 'right-0'
+      : 'left-1/2 -translate-x-1/2'
 
   return (
     <div
       ref={rootRef}
-      style={{
-        position: fixed ? 'fixed' : 'relative',
-        top: fixed ? 16 : undefined,
-        left: fixed ? '50%' : undefined,
-        transform: fixed ? 'translateX(-50%)' : undefined,
-        zIndex: fixed ? 500 : 30,
-        display: fullWidth ? 'block' : 'inline-flex',
-        width: fullWidth ? '100%' : 'auto',
-        ...style,
-      }}
+      style={style}
+      className={cn(
+        fixed ? 'fixed left-1/2 top-4 z-[500] -translate-x-1/2' : 'relative z-[30]',
+        fullWidth ? 'block w-full' : 'inline-flex'
+      )}
     >
       <style>{`
         @keyframes learnlocal-network-pulse {
@@ -116,122 +116,66 @@ export default function NetworkStatusPill({
           100% { box-shadow: 0 0 0 0 rgba(46, 125, 50, 0); }
         }
       `}</style>
-      <button
+      <Button
         type="button"
         onClick={() => setOpen(prev => !prev)}
-        style={{
-          height: fullWidth ? 46 : 28,
-          borderRadius: 14,
-          padding: fullWidth ? '9px 14px' : '4px 12px',
-          border: fullWidth ? '1px solid var(--color-border)' : '1px solid rgba(255,255,255,0.22)',
-          background: fullWidth ? 'var(--color-surface-2)' : 'var(--color-primary)',
-          color: fullWidth ? 'var(--text)' : 'white',
-          fontSize: fullWidth ? '0.92rem' : 12,
-          fontWeight: 700,
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 8,
-          cursor: 'pointer',
-          boxShadow: fullWidth ? 'none' : '0 6px 18px rgba(15, 39, 48, 0.08)',
-          width: fullWidth ? '100%' : 'auto',
-        }}
+        variant={fullWidth ? 'secondary' : 'default'}
+        className={cn(
+          'h-7 gap-2 rounded-[14px] px-3 text-xs font-bold shadow-md',
+          fullWidth && 'h-[46px] w-full rounded-[14px] px-3.5 text-[0.92rem] shadow-none'
+        )}
         aria-haspopup="menu"
         aria-expanded={open}
       >
         <span
           aria-hidden="true"
+          className="h-2 w-2 rounded-full border border-white/55"
           style={{
-            width: 8,
-            height: 8,
-            borderRadius: 999,
             background: display.dot,
-            border: '1px solid rgba(255,255,255,0.55)',
             animation: display.pulse ? 'learnlocal-network-pulse 1.6s infinite' : 'none',
           }}
         />
         {display.label}
-      </button>
+      </Button>
 
       {open && (
         <div
           role="menu"
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 8px)',
-            width: fullWidth ? '100%' : 200,
-            padding: 12,
-            borderRadius: fullWidth ? 14 : 8,
-            background: 'var(--color-surface)',
-            border: '1px solid var(--color-border)',
-            boxShadow: '0 14px 30px rgba(13, 52, 70, 0.16)',
-            color: 'var(--color-text)',
-            ...dropdownPosition,
-          }}
+          className={cn(
+            'absolute top-[calc(100%+8px)] w-[200px] rounded-lg border bg-card p-3 text-card-foreground shadow-xl',
+            fullWidth && 'w-full rounded-[14px]',
+            dropdownPosition
+          )}
         >
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginBottom: 10 }}>
-            <input
-              type="radio"
-              name="network-mode"
-              value="auto"
-              checked={selectedMode === 'auto'}
-              onChange={() => setSelectedMode('auto')}
-            />
-            Choose for me
-          </label>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginBottom: 12 }}>
-            <input
-              type="radio"
-              name="network-mode"
-              value="offline"
-              checked={selectedMode === 'offline'}
-              onChange={() => setSelectedMode('offline')}
-            />
-            Stay offline
-          </label>
-          <button
-            type="button"
-            onClick={applyMode}
-            style={{
-              width: '100%',
-              border: 0,
-              borderRadius: 8,
-              padding: '8px 10px',
-              background: 'var(--color-primary)',
-              color: 'white',
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
+          <RadioGroup value={selectedMode} onValueChange={setSelectedMode} className="mb-3 grid gap-2.5">
+            <div className="flex items-center gap-2 text-[13px]">
+              <RadioGroupItem value="auto" id="net-auto" />
+              <Label htmlFor="net-auto">Choose for me</Label>
+            </div>
+            <div className="flex items-center gap-2 text-[13px]">
+              <RadioGroupItem value="offline" id="net-offline" />
+              <Label htmlFor="net-offline">Stay offline</Label>
+            </div>
+          </RadioGroup>
+          <Button type="button" onClick={applyMode} className="w-full rounded-lg">
             Use this setting
-          </button>
+          </Button>
         </div>
       )}
 
       {toast && (
-        <div
+        <Badge
           role="status"
-          style={{
-            position: 'absolute',
-            top: open ? 162 : 'calc(100% + 8px)',
-            ...(dropdownAlign === 'left'
-              ? { left: 0 }
-              : dropdownAlign === 'right'
-                ? { right: 0 }
-                : { left: '50%', transform: 'translateX(-50%)' }),
-            minWidth: fullWidth ? '100%' : 180,
-            borderRadius: fullWidth ? 14 : 8,
-            padding: '9px 12px',
-            background: 'var(--color-surface)',
-            color: 'var(--color-primary)',
-            border: '1px solid var(--color-border)',
-            boxShadow: '0 14px 30px rgba(13, 52, 70, 0.14)',
-            fontSize: 12,
-            fontWeight: 600,
-          }}
+          variant="secondary"
+          className={cn(
+            'absolute min-w-[180px] px-3 py-2 text-xs font-semibold text-primary shadow-xl',
+            fullWidth && 'w-full',
+            open ? 'top-[162px]' : 'top-[calc(100%+8px)]',
+            dropdownAlign === 'left' ? 'left-0' : dropdownAlign === 'right' ? 'right-0' : 'left-1/2 -translate-x-1/2'
+          )}
         >
           {toast}
-        </div>
+        </Badge>
       )}
     </div>
   )

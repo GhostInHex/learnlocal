@@ -1,6 +1,12 @@
 import { useState, useEffect } from 'react'
-import { RocketLaunch, X, TextAa } from '@phosphor-icons/react'
+import { Rocket, Type, X } from 'lucide-react'
 import { getPrompt, clearPrompt, subscribe, unsubscribe } from '../pwaInstall'
+import { cn } from '../lib/utils'
+import { Button } from './ui/button'
+import { Card, CardContent } from './ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog'
+import { Label } from './ui/label'
+import { RadioGroup, RadioGroupItem } from './ui/radio-group'
 
 const KEY_INSTALLED = 'learnlocal_pwa_installed'
 const KEY_DISMISSED = 'learnlocal_pwa_install_dismissed'
@@ -81,10 +87,10 @@ export default function GetAppBanner({ compact = false }) {
   }
 
   const fontButton = (
-    <button type="button" className="pill-button" onClick={() => setShowFontModal(true)}>
-      <TextAa size={18} weight="duotone" />
+    <Button type="button" variant="outline" className="w-full justify-start rounded-full" onClick={() => setShowFontModal(true)}>
+      <Type className="h-[18px] w-[18px]" />
       <span>Adjust Font</span>
-    </button>
+    </Button>
   )
 
   async function handleInstall() {
@@ -102,85 +108,65 @@ export default function GetAppBanner({ compact = false }) {
     }
   }
 
-  const modal = showModal && (
-    <div
-      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'grid', placeItems: 'center', zIndex: 9000, padding: 16 }}
-      onClick={() => setShowModal(false)}
-    >
-      <div
-        style={{ background: 'var(--color-surface, var(--surface))', borderRadius: 16, padding: 24, maxWidth: 340, width: '100%', display: 'grid', gap: 14, boxShadow: '0 8px 32px rgba(0,0,0,0.22)' }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ background: 'rgba(181,84,44,0.12)', color: 'var(--accent)', borderRadius: 10, padding: 8, display: 'flex' }}>
-            <RocketLaunch size={20} weight="duotone" />
-          </span>
-          <strong style={{ fontSize: '1rem' }}>Save LearnLocal to Home Screen</strong>
-        </div>
-        <p style={{ margin: 0, fontSize: '0.92rem', color: 'var(--color-text-muted, var(--text-muted))', lineHeight: 1.6 }}>
-          {getPlatformInstructions()}
-        </p>
-        <button
-          type="button"
-          onClick={() => setShowModal(false)}
-          style={{ background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 10, padding: '10px 0', fontWeight: 700, cursor: 'pointer' }}
-        >
-          Sounds good
-        </button>
-      </div>
-    </div>
+  const modal = (
+    <Dialog open={showModal} onOpenChange={setShowModal}>
+      <DialogContent className="sm:max-w-[340px]">
+        <DialogHeader>
+          <div className="flex items-center gap-2.5">
+            <span className="flex rounded-[10px] bg-accent p-2 text-accent-foreground">
+              <Rocket className="h-5 w-5" />
+            </span>
+            <DialogTitle>Save LearnLocal to Home Screen</DialogTitle>
+          </div>
+          <DialogDescription className="text-[0.92rem] leading-relaxed">
+            {getPlatformInstructions()}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" onClick={() => setShowModal(false)} className="w-full">
+            Sounds good
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 
-  const fontModal = showFontModal && (
-    <div
-      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'grid', placeItems: 'center', zIndex: 9000, padding: 16 }}
-      onClick={() => setShowFontModal(false)}
-    >
-      <div
-        style={{ background: 'var(--color-surface, var(--surface))', borderRadius: 16, padding: 18, maxWidth: 420, width: '100%', display: 'grid', gap: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.22)' }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ background: 'rgba(181,84,44,0.08)', color: 'var(--color-primary, var(--accent))', borderRadius: 10, padding: 8, display: 'flex' }}>
-            <RocketLaunch size={18} weight="duotone" />
-          </span>
-          <strong style={{ fontSize: '1rem' }}>Pick a reading font</strong>
-        </div>
-        <p style={{ margin: 0, fontSize: '0.92rem', color: 'var(--color-text-muted, var(--text-muted))', lineHeight: 1.5 }}>
-          Pick the lettering that feels easiest to read. Your choice takes effect right away and stays saved here.
-        </p>
-        <div style={{ display: 'grid', gap: 8 }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <input type="radio" name="learnlocal-font" checked={fontChoice === 'default'} onChange={() => applyFontChoice('default')} />
-            <span>Standard lettering</span>
-          </label>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <input type="radio" name="learnlocal-font" checked={fontChoice === 'geist'} onChange={() => applyFontChoice('geist')} />
-            <span>Geist, clean modern lettering</span>
-          </label>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <input type="radio" name="learnlocal-font" checked={fontChoice === 'opendyslexia'} onChange={() => applyFontChoice('opendyslexia')} />
-            <span>OpenDyslexia, made for easier reading</span>
-          </label>
-        </div>
-        <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
-          <button
-            type="button"
-            onClick={() => setShowFontModal(false)}
-            style={{ background: 'transparent', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 10, padding: '8px 12px', cursor: 'pointer' }}
-          >
+  const fontModal = (
+    <Dialog open={showFontModal} onOpenChange={setShowFontModal}>
+      <DialogContent className="sm:max-w-[420px]">
+        <DialogHeader>
+          <div className="flex items-center gap-2.5">
+            <span className="flex rounded-[10px] bg-accent p-2 text-accent-foreground">
+              <Type className="h-[18px] w-[18px]" />
+            </span>
+            <DialogTitle>Pick a reading font</DialogTitle>
+          </div>
+          <DialogDescription className="text-[0.92rem] leading-relaxed">
+            Pick the lettering that feels easiest to read. Your choice takes effect right away and stays saved here.
+          </DialogDescription>
+        </DialogHeader>
+        <RadioGroup value={fontChoice} onValueChange={applyFontChoice} className="grid gap-2">
+          {[
+            ['default', 'Standard lettering'],
+            ['geist', 'Geist, clean modern lettering'],
+            ['opendyslexia', 'OpenDyslexia, made for easier reading'],
+          ].map(([value, label]) => (
+            <Label key={value} htmlFor={`pwa-font-${value}`} className="flex cursor-pointer items-center gap-2.5 rounded-xl border bg-muted p-2.5">
+              <RadioGroupItem value={value} id={`pwa-font-${value}`} />
+              <span>{label}</span>
+            </Label>
+          ))}
+        </RadioGroup>
+        <DialogFooter className="gap-2.5 sm:gap-2.5">
+          <Button type="button" variant="outline" onClick={() => setShowFontModal(false)} className="flex-1">
             Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => { applyFontChoice(fontChoice); setShowFontModal(false) }}
-            style={{ background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 10, padding: '8px 12px', fontWeight: 700, cursor: 'pointer' }}
-          >
+          </Button>
+          <Button type="button" onClick={() => { applyFontChoice(fontChoice); setShowFontModal(false) }} className="flex-1">
             Save choice
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 
   // Never show in standalone (already installed) unless this is the desktop app.
@@ -190,7 +176,7 @@ export default function GetAppBanner({ compact = false }) {
   if (desktopApp) {
     return (
       <>
-        <div style={{ display: 'grid', gap: 8 }}>
+        <div className="grid gap-2">
           {fontButton}
         </div>
         {fontModal}
@@ -201,15 +187,15 @@ export default function GetAppBanner({ compact = false }) {
   if (compact) {
     return (
       <>
-        <button
+        <Button
           type="button"
-          className="pill-button"
+          variant="outline"
+          className="w-full justify-start rounded-full font-bold text-primary hover:text-primary"
           onClick={handleInstall}
-          style={{ color: 'var(--color-primary, var(--accent))', fontWeight: 700 }}
         >
-          <RocketLaunch size={18} weight="duotone" />
+          <Rocket className="h-[18px] w-[18px]" />
           <span>Save to Home Screen</span>
-        </button>
+        </Button>
         {modal}
         {fontModal}
       </>
@@ -218,27 +204,30 @@ export default function GetAppBanner({ compact = false }) {
 
   return (
     <>
-      <div style={{ background: 'var(--accent)', borderRadius: 14, padding: '18px 20px', margin: '14px 0', color: 'white', position: 'relative', boxShadow: '0 4px 18px rgba(181,84,44,0.28)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-          <div style={{ background: 'rgba(255,255,255,0.18)', borderRadius: 10, padding: 9, display: 'flex' }}>
-            <RocketLaunch size={22} weight="duotone" />
+      <Card className="my-3.5 border-0 bg-primary text-primary-foreground shadow-[0_4px_18px_rgba(181,84,44,0.28)]">
+        <CardContent className="p-[18px_20px]">
+          <div className="mb-3 flex items-center gap-3">
+            <div className="flex rounded-[10px] bg-white/20 p-2">
+              <Rocket className="h-[22px] w-[22px]" />
+            </div>
+            <div>
+              <div className="text-[0.97rem] font-bold">Save LearnLocal to Home Screen</div>
+              <div className="text-xs opacity-85">Open your lessons anytime, even offline</div>
+            </div>
           </div>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: '0.97rem' }}>Save LearnLocal to Home Screen</div>
-            <div style={{ fontSize: '0.8rem', opacity: 0.85 }}>Open your lessons anytime, even offline</div>
+          <Button
+            onClick={handleInstall}
+            variant="secondary"
+            className="w-full gap-2 bg-white font-bold text-primary hover:bg-white/90"
+          >
+            <Rocket className="h-[17px] w-[17px]" />
+            Save to Home Screen
+          </Button>
+          <div className="mt-2">
+            {fontButton}
           </div>
-        </div>
-        <button
-          onClick={handleInstall}
-          style={{ width: '100%', padding: '11px 0', background: 'white', color: 'var(--accent)', border: 'none', borderRadius: 10, fontWeight: 700, fontSize: '0.95rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
-        >
-          <RocketLaunch size={17} weight="duotone" />
-          Save to Home Screen
-        </button>
-      <div style={{ marginTop: 8 }}>
-        {fontButton}
-      </div>
-      </div>
+        </CardContent>
+      </Card>
       {modal}
       {fontModal}
     </>

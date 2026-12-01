@@ -1,24 +1,23 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { CheckCircle, Eye, EyeSlash, LockKey, Student, UserCircle, UserPlus, WarningCircle, FileZip, ArrowRight, Info, Sparkle } from '@phosphor-icons/react'
+import { ArrowRight, CircleAlert, CircleCheck, CircleUserRound, Eye, EyeOff, FileArchive, GraduationCap, KeyRound, LockKeyhole, Sparkles, UserPlus } from 'lucide-react'
 import { checkStudentUsername, feature1, getHealth, getSetupRequired, loginStudent, loginTeacher, signupStudent, importStudentArchive } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import GetAppBanner from '../components/GetAppBanner'
 import LanguageSelect from '../components/LanguageSelect'
+import { cn } from '../lib/utils'
+import { Alert, AlertDescription } from '../components/ui/alert'
+import { Button } from '../components/ui/button'
+import { Card, CardContent } from '../components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
+import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs'
 
 const GRADES = ['Pre-K', 'K', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th']
 
 const FALLBACK_LANGUAGES = [{ code: 'en', name: 'English', flag: 'GB' }]
-
-const inputStyle = {
-  minHeight: 46,
-  border: '1px solid var(--border)',
-  borderRadius: 12,
-  padding: '10px 12px',
-  background: 'var(--surface)',
-  color: 'var(--text)',
-  width: '100%',
-}
 
 const secretInputProps = {
   type: 'text',
@@ -31,15 +30,18 @@ const secretInputProps = {
 
 function Field({ label, hint, children, status }) {
   return (
-    <label style={{ display: 'grid', gap: 5 }}>
-      <span style={{ color: 'var(--text-muted)', fontSize: '0.84rem', fontWeight: 600 }}>{label}</span>
+    <div className="grid gap-1.5">
+      <Label className="text-[0.84rem] font-semibold text-muted-foreground">{label}</Label>
       {children}
       {(hint || status) && (
-        <span style={{ color: status?.tone || 'var(--text-muted)', fontSize: '0.78rem', minHeight: 18 }}>
+        <span
+          className="min-h-[18px] text-xs"
+          style={{ color: status?.tone || 'var(--text-muted)' }}
+        >
           {status?.text || hint}
         </span>
       )}
-    </label>
+    </div>
   )
 }
 
@@ -235,21 +237,21 @@ export default function HomeScreen() {
     }
   }
 
-  if (checkingSetup) return <div style={{ minHeight: '100vh', background: 'var(--bg)' }} />
+  if (checkingSetup) return <div className="min-h-screen bg-background" />
 
   if (importSuccess) {
     return (
-      <main style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 18, boxSizing: 'border-box' }}>
-        <section style={{ width: '100%', maxWidth: 480, display: 'grid', gap: 20, textAlign: 'center' }}>
-          <div className="surface-card" style={{ padding: 32, display: 'grid', gap: 16 }}>
-            <div style={{ margin: '0 auto' }}>
-              <CheckCircle size={56} weight="fill" style={{ color: 'var(--success)' }} />
+      <main className="flex min-h-screen flex-col items-center justify-center bg-background p-[18px] text-foreground">
+        <section className="grid w-full max-w-[480px] gap-5 text-center">
+          <Card className="grid gap-4 p-8">
+            <div className="mx-auto">
+              <CircleCheck className="h-14 w-14 text-[hsl(var(--success))]" />
             </div>
             <div>
-              <h2 style={{ margin: '0 0 8px', fontSize: '1.5rem', fontWeight: 800 }}>All done, welcome back</h2>
-              <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text-muted)' }}>Your learning profile is back. Sign in with the details you used before.</p>
+              <h2 className="mb-2 text-2xl font-extrabold">All done, welcome back</h2>
+              <p className="text-[0.95rem] text-muted-foreground">Your learning profile is back. Sign in with the details you used before.</p>
             </div>
-            <button
+            <Button
               onClick={() => {
                 setImportSuccess(false)
                 setImportModal(false)
@@ -259,21 +261,21 @@ export default function HomeScreen() {
                 setTab('signin')
               }}
               type="button"
-              style={{ minHeight: 48, border: 'none', borderRadius: 12, background: 'var(--accent)', color: '#fff', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 8, fontSize: '1rem' }}
+              className="mt-2 min-h-12 gap-2 text-base"
             >
-              <LockKey size={18} weight="duotone" />
+              <KeyRound className="h-[18px] w-[18px]" />
               Continue to sign in
-            </button>
-          </div>
+            </Button>
+          </Card>
         </section>
       </main>
     )
   }
 
   const usernameStatus = usernameState.status === 'ok'
-    ? { text: usernameState.message, tone: 'var(--success)' }
+    ? { text: usernameState.message, tone: 'hsl(var(--success))' }
     : usernameState.status === 'taken'
-      ? { text: usernameState.message, tone: 'var(--warning)' }
+      ? { text: usernameState.message, tone: 'hsl(var(--warning))' }
       : usernameState.message
         ? { text: usernameState.message, tone: 'var(--text-muted)' }
         : null
@@ -282,140 +284,130 @@ export default function HomeScreen() {
   return (
     <main className="auth-layout">
       <aside className="auth-brand">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <img src="/icons/icon.svg" alt="LearnLocal" style={{ width: 46, height: 46, display: 'block', objectFit: 'contain' }} />
-          <span style={{ fontWeight: 800, fontSize: '1.15rem', letterSpacing: '0.01em' }}>LearnLocal</span>
+        <div className="flex items-center gap-3">
+          <img src="/icons/icon.svg" alt="LearnLocal" className="block h-[46px] w-[46px] object-contain" />
+          <span className="text-[1.15rem] font-extrabold tracking-[0.01em]">LearnLocal</span>
         </div>
         <div className="auth-brand-extras">
-          <h1 style={{ margin: '0 0 14px', fontSize: '2.1rem', lineHeight: 1.15, fontWeight: 700 }}>
+          <h1 className="mb-3.5 text-[2.1rem] font-bold leading-[1.15]">
             Learning that works, even without the internet.
           </h1>
-          <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.98rem', lineHeight: 1.6, maxWidth: 420 }}>
+          <p className="m-0 max-w-[420px] text-[0.98rem] leading-relaxed text-muted-foreground">
             One teacher device runs the classroom. Every student joins from their own screen, in their own language, at their own pace.
           </p>
         </div>
-        <ul className="auth-brand-extras" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 10, color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+        <ul className="auth-brand-extras grid list-none gap-2.5 text-[0.9rem] text-muted-foreground" style={{ margin: 0, padding: 0 }}>
           <li>Runs on the classroom network, nothing to install</li>
           <li>Lessons, translation and quizzes in many languages</li>
           <li>Made for shared devices and low-cost hardware</li>
         </ul>
       </aside>
       <div className="auth-main">
-      <section style={{ width: '100%', maxWidth: 440, display: 'grid', gap: 18 }}>
-        <div style={{ border: '1px solid var(--border)', borderRadius: 16, overflow: 'hidden', background: 'var(--surface)', boxShadow: 'var(--shadow)' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', borderBottom: '1px solid var(--border)' }}>
-            {[
-              ['signin', 'Sign In', UserCircle],
-              ['signup', 'New Account', UserPlus],
-            ].map(([key, label, Icon]) => (
-              <button
-                type="button"
-                key={key}
-                onClick={() => { setTab(key); setError('') }}
-                style={{
-                  minHeight: 46,
-                  border: 'none',
-                  background: 'transparent',
-                  color: tab === key ? 'var(--text)' : 'var(--text-muted)',
-                  borderBottom: tab === key ? '2px solid var(--accent)' : '2px solid transparent',
-                  marginBottom: -1,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-              >
-                <Icon size={18} weight="duotone" />
-                {label}
-              </button>
-            ))}
-          </div>
+      <section className="grid w-full max-w-[440px] gap-[18px]">
+        <Card className="overflow-hidden">
+          <Tabs value={tab} onValueChange={(v) => { setTab(v); setError('') }}>
+            <TabsList className="grid h-[46px] w-full grid-cols-2 rounded-none border-b bg-transparent p-0">
+              <TabsTrigger value="signin" className="gap-2 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:shadow-none">
+                <CircleUserRound className="h-[18px] w-[18px]" />
+                Sign In
+              </TabsTrigger>
+              <TabsTrigger value="signup" className="gap-2 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:shadow-none">
+                <UserPlus className="h-[18px] w-[18px]" />
+                New Account
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
 
-          <form onSubmit={tab === 'signin' ? submitSignin : submitSignup} style={{ padding: 18, display: 'grid', gap: 13 }}>
+          <form onSubmit={tab === 'signin' ? submitSignin : submitSignup} className="grid gap-3 p-[18px]">
             {sessionMessage && (
-              <div style={{ border: '1px solid var(--warning)', background: 'var(--surface-soft)', color: 'var(--text)', borderRadius: 10, padding: '9px 11px', fontSize: '0.84rem', display: 'flex', gap: 8, alignItems: 'center' }}>
-                <WarningCircle size={17} /> {sessionMessage}
-              </div>
+              <Alert className="flex items-center gap-2">
+                <CircleAlert className="h-[17px] w-[17px] shrink-0" />
+                <AlertDescription className="text-[0.84rem]">{sessionMessage}</AlertDescription>
+              </Alert>
             )}
 
             {tab === 'signin' ? (
               <>
                 <Field label="Username">
-                  <input style={inputStyle} placeholder="Type your username" value={signin.username} onChange={(e) => setSignin((f) => ({ ...f, username: e.target.value }))} autoComplete="username" />
+                  <Input placeholder="Type your username" value={signin.username} onChange={(e) => setSignin((f) => ({ ...f, username: e.target.value }))} autoComplete="username" className="min-h-[46px]" />
                 </Field>
                 <Field label="Teacher password or student PIN">
-                  <div style={{ display: 'flex', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
-                    <input
+                  <div className="flex overflow-hidden rounded-xl border">
+                    <Input
                       {...secretInputProps}
                       name="learnlocal_signin_secret"
-                      style={{ ...inputStyle, border: 'none', borderRadius: 0, WebkitTextSecurity: showSecret ? 'none' : 'disc' }}
+                      className="min-h-[46px] rounded-none border-0"
+                      style={{ WebkitTextSecurity: showSecret ? 'none' : 'disc' }}
                       placeholder="Your password or 4 number PIN"
                       value={signin.password}
                       onChange={(e) => setSignin((f) => ({ ...f, password: e.target.value }))}
                     />
-                    <button type="button" onClick={() => setShowSecret((v) => !v)} aria-label="Show or hide password" style={{ width: 48, border: 'none', background: 'var(--surface-soft)', color: 'var(--text-muted)', cursor: 'pointer' }}>
-                      {showSecret ? <EyeSlash size={18} /> : <Eye size={18} />}
-                    </button>
+                    <Button type="button" variant="ghost" onClick={() => setShowSecret((v) => !v)} aria-label="Show or hide password" className="w-12 shrink-0 rounded-none bg-muted">
+                      {showSecret ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+                    </Button>
                   </div>
                 </Field>
               </>
             ) : (
               <>
                 <Field label="Your full name">
-                  <input style={inputStyle} value={signup.name} onChange={(e) => setSignup((f) => ({ ...f, name: e.target.value }))} placeholder="Write your full name" autoComplete="name" />
+                  <Input value={signup.name} onChange={(e) => setSignup((f) => ({ ...f, name: e.target.value }))} placeholder="Write your full name" autoComplete="name" className="min-h-[46px]" />
                 </Field>
                 <Field label="Username" hint="Pick something easy to remember, like your first name" status={usernameStatus}>
-                  <div style={{ position: 'relative' }}>
-                    <input style={{ ...inputStyle, paddingRight: 42 }} value={signup.username} onChange={(e) => setSignup((f) => ({ ...f, username: e.target.value }))} placeholder="Choose your username" autoComplete="username" />
-                    {usernameState.status === 'ok' && <CheckCircle size={20} weight="fill" color="var(--success)" style={{ position: 'absolute', right: 12, top: 13 }} />}
+                  <div className="relative">
+                    <Input value={signup.username} onChange={(e) => setSignup((f) => ({ ...f, username: e.target.value }))} placeholder="Choose your username" autoComplete="username" className="min-h-[46px] pr-10" />
+                    {usernameState.status === 'ok' && <CircleCheck className="absolute right-3 top-[13px] h-5 w-5 text-[hsl(var(--success))]" />}
                   </div>
                 </Field>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div className="grid grid-cols-2 gap-2.5">
                   <Field label="Your class grade">
-                    <select style={inputStyle} value={signup.grade_level} onChange={(e) => setSignup((f) => ({ ...f, grade_level: e.target.value }))}>
-                      {GRADES.map((grade) => <option key={grade} value={grade}>{grade}</option>)}
-                    </select>
+                    <Select value={signup.grade_level} onValueChange={(v) => setSignup((f) => ({ ...f, grade_level: v }))}>
+                      <SelectTrigger className="min-h-[46px]"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {GRADES.map((grade) => <SelectItem key={grade} value={grade}>{grade}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                   </Field>
                   <Field label="Your language">
                     <LanguageSelect
                       languages={languageOptions}
                       value={signup.language}
                       onChange={(e) => setSignup((f) => ({ ...f, language: e.target.value }))}
-                      style={inputStyle}
+                      className="flex h-[46px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                     />
                   </Field>
                 </div>
                 <Field label="PIN" hint="Pick 4 numbers that are easy for you to remember">
-                  <input {...secretInputProps} name="learnlocal_signup_pin" style={{ ...inputStyle, WebkitTextSecurity: 'disc' }} value={signup.pin} onChange={(e) => setSignup((f) => ({ ...f, pin: e.target.value.replace(/\D/g, '').slice(0, 4) }))} inputMode="numeric" maxLength={4} />
+                  <Input {...secretInputProps} name="learnlocal_signup_pin" style={{ WebkitTextSecurity: 'disc' }} value={signup.pin} onChange={(e) => setSignup((f) => ({ ...f, pin: e.target.value.replace(/\D/g, '').slice(0, 4) }))} inputMode="numeric" maxLength={4} className="min-h-[46px]" />
                 </Field>
                 <Field label="Type your PIN again">
-                  <input {...secretInputProps} name="learnlocal_signup_pin_confirm" style={{ ...inputStyle, WebkitTextSecurity: 'disc' }} value={signup.confirmPin} onChange={(e) => setSignup((f) => ({ ...f, confirmPin: e.target.value.replace(/\D/g, '').slice(0, 4) }))} inputMode="numeric" maxLength={4} />
+                  <Input {...secretInputProps} name="learnlocal_signup_pin_confirm" style={{ WebkitTextSecurity: 'disc' }} value={signup.confirmPin} onChange={(e) => setSignup((f) => ({ ...f, confirmPin: e.target.value.replace(/\D/g, '').slice(0, 4) }))} inputMode="numeric" maxLength={4} className="min-h-[46px]" />
                 </Field>
               </>
             )}
 
-            {error && <div style={{ color: 'var(--warning)', fontSize: '0.84rem' }}>{error}</div>}
+            {error && <div className="text-[0.84rem] text-[hsl(var(--warning))]">{error}</div>}
 
-            <button
+            <Button
               type="submit"
               disabled={busy}
-              style={{ minHeight: 48, border: 'none', borderRadius: 12, background: 'var(--accent)', color: '#fff', fontWeight: 800, cursor: busy ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
+              className="min-h-12 gap-2"
             >
-              {tab === 'signin' ? <LockKey size={18} weight="duotone" /> : <UserPlus size={18} weight="duotone" />}
+              {tab === 'signin' ? <KeyRound className="h-[18px] w-[18px]" /> : <UserPlus className="h-[18px] w-[18px]" />}
               {busy ? 'Just a moment...' : tab === 'signin' ? 'Sign In' : 'Create my account'}
-            </button>
+            </Button>
 
             {tab === 'signup' && (
               <>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'var(--text-muted)', fontSize: '0.8rem', margin: '4px 0' }}>
-                  <span style={{ flex: 1, borderTop: '1px solid var(--border)' }} />
+                <div className="my-1 flex items-center gap-3 text-xs text-muted-foreground">
+                  <Separator className="flex-1" />
                   or
-                  <span style={{ flex: 1, borderTop: '1px solid var(--border)' }} />
+                  <Separator className="flex-1" />
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  className="min-h-12 gap-2 border-primary text-primary hover:text-primary"
                   onClick={() => {
                     const input = document.createElement('input')
                     input.type = 'file'
@@ -423,119 +415,104 @@ export default function HomeScreen() {
                     input.onchange = (e) => handleImportFileSelect(e.target.files?.[0] || null)
                     input.click()
                   }}
-                  style={{ minHeight: 48, border: '1px solid var(--accent)', borderRadius: 12, background: 'var(--surface)', color: 'var(--accent)', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
                 >
-                  <FileZip size={18} weight="duotone" />
+                  <FileArchive className="h-[18px] w-[18px]" />
                   Bring in a saved profile
-                </button>
+                </Button>
               </>
             )}
           </form>
-        </div>
+        </Card>
 
         {demo?.demo_mode && demo.demo_teacher && demo.demo_student && (
-          <div style={{ border: '1px solid var(--accent)', background: 'var(--accent-soft)', borderRadius: 16, padding: 18, display: 'grid', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Sparkle size={18} weight="fill" style={{ color: 'var(--accent)' }} />
-              <strong style={{ fontSize: '1rem' }}>Try the demo</strong>
+          <Card className="grid gap-3 border-primary bg-accent p-[18px]">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-[18px] w-[18px] text-primary" />
+              <strong className="text-base">Try the demo</strong>
             </div>
-            <p style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.55 }}>
+            <p className="m-0 text-[0.88rem] leading-relaxed">
               Look around a ready-made classroom with students, materials and quizzes already in place. No sign-up needed.
             </p>
-            <div style={{ display: 'grid', gap: 4, fontSize: '0.86rem' }}>
+            <div className="grid gap-1 text-[0.86rem]">
               <span>Teacher: <strong>{demo.demo_teacher.username}</strong>, password <strong>{demo.demo_teacher.password}</strong></span>
               <span>Student: <strong>{demo.demo_student.username}</strong>, PIN <strong>{demo.demo_student.pin}</strong></span>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <button
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button
                 type="button"
                 onClick={exploreAsTeacher}
                 disabled={busy}
-                style={{ minHeight: 46, border: 'none', borderRadius: 12, background: 'var(--accent)', color: '#fff', fontWeight: 700, cursor: busy ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
+                className="min-h-[46px] gap-2"
               >
-                <UserCircle size={17} weight="duotone" />
+                <CircleUserRound className="h-[17px] w-[17px]" />
                 Explore as Teacher
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={exploreAsStudent}
                 disabled={busy}
-                style={{ minHeight: 46, border: '1px solid var(--accent)', borderRadius: 12, background: 'var(--surface)', color: 'var(--accent)', fontWeight: 700, cursor: busy ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
+                variant="outline"
+                className="min-h-[46px] gap-2 border-primary text-primary hover:text-primary"
               >
-                <Student size={17} weight="duotone" />
+                <GraduationCap className="h-[17px] w-[17px]" />
                 Explore as Student
-              </button>
+              </Button>
             </div>
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Demo data resets from time to time.</span>
-          </div>
+            <span className="text-xs text-muted-foreground">Demo data resets from time to time.</span>
+          </Card>
         )}
 
         <GetAppBanner />
 
-        {importModal && (
-          <div style={{
-            position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-            background: 'rgba(0,0,0,0.5)', display: 'grid', placeItems: 'center', zIndex: 9999,
-            padding: 16,
-          }}>
-            <div style={{
-              background: 'var(--surface)', padding: 24, borderRadius: 16,
-              maxWidth: 420, width: '100%', display: 'grid', gap: 16,
-              boxShadow: '0 10px 40px rgba(0,0,0,0.2)',
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ background: 'rgba(181,84,44,0.1)', color: 'var(--accent)', padding: 8, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <FileZip size={20} weight="duotone" />
-                </div>
-                <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Enter your student PIN</h3>
+        <Dialog open={importModal} onOpenChange={(open) => { if (!open && !busy) { setImportModal(false); setImportFile(null); setImportPin(''); setError('') } }}>
+          <DialogContent className="sm:max-w-[420px]">
+            <DialogHeader>
+              <div className="flex items-center gap-2.5">
+                <span className="grid h-9 w-9 place-items-center rounded-lg bg-accent text-accent-foreground">
+                  <FileArchive className="h-5 w-5" />
+                </span>
+                <DialogTitle>Enter your student PIN</DialogTitle>
               </div>
-              <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.5 }}>Type the 4 number PIN you used at your last school:</p>
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={4}
-                placeholder="0000"
-                value={importPin}
-                onChange={(e) => setImportPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                style={{
-                  minHeight: 44, padding: '10px 12px', border: '2px solid var(--border)',
-                  borderRadius: 12, background: 'var(--surface)', color: 'var(--text)', width: '100%', boxSizing: 'border-box',
-                  fontSize: '1rem', fontWeight: 600, textAlign: 'center', letterSpacing: '4px',
-                }}
-              />
-              {error && (
-                <div style={{ background: 'var(--accent-soft)', color: 'var(--warning)', padding: 12, borderRadius: 8, display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: '0.85rem' }}>
-                  <WarningCircle size={16} weight="fill" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <span>{error}</span>
-                </div>
-              )}
-              <div style={{ display: 'flex', gap: 10 }}>
-                <button 
-                  onClick={() => { setImportModal(false); setImportFile(null); setImportPin(''); setError('') }} 
-                  disabled={busy}
-                  style={{
-                    minHeight: 42, border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface)',
-                    color: 'var(--text)', flex: 1, fontWeight: 600, cursor: busy ? 'default' : 'pointer',
-                    opacity: busy ? 0.6 : 1, transition: 'all 0.2s'
-                  }}
-                >
-                  Go back
-                </button>
-                <button 
-                  onClick={submitImport} 
-                  disabled={busy || !importPin}
-                  style={{ 
-                    minHeight: 42, border: 'none', borderRadius: 12, background: 'var(--accent)', 
-                    color: '#fff', flex: 1, fontWeight: 600, cursor: (busy || !importPin) ? 'default' : 'pointer', 
-                    opacity: (busy || !importPin) ? 0.6 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
-                  }}
-                >
-                  {busy ? 'Bringing it in...' : <>Restore profile<ArrowRight size={16} weight="bold" /></>}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+              <DialogDescription className="text-[0.9rem] leading-relaxed">
+                Type the 4 number PIN you used at your last school:
+              </DialogDescription>
+            </DialogHeader>
+            <Input
+              type="text"
+              inputMode="numeric"
+              maxLength={4}
+              placeholder="0000"
+              value={importPin}
+              onChange={(e) => setImportPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+              className="min-h-11 text-center text-base font-semibold tracking-[4px]"
+            />
+            {error && (
+              <Alert className="flex items-start gap-2 bg-accent">
+                <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[hsl(var(--warning))]" />
+                <AlertDescription className="text-[0.85rem]">{error}</AlertDescription>
+              </Alert>
+            )}
+            <DialogFooter className="gap-2.5 sm:gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => { setImportModal(false); setImportFile(null); setImportPin(''); setError('') }}
+                disabled={busy}
+                className="min-h-[42px] flex-1"
+              >
+                Go back
+              </Button>
+              <Button
+                type="button"
+                onClick={submitImport}
+                disabled={busy || !importPin}
+                className="min-h-[42px] flex-1 gap-1.5"
+              >
+                {busy ? 'Bringing it in...' : <>Restore profile<ArrowRight className="h-4 w-4" /></>}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </section>
       </div>
     </main>

@@ -16,6 +16,7 @@ import StudentLayout from './components/StudentLayout'
 import StudentHome from './screens/StudentHome'
 import { getTeacherMe } from './api/client'
 import OfflineScreen from './screens/OfflineScreen'
+import { Toaster } from './components/ui/sonner'
 import { syncStudentWithServer } from './lib/offlineStore'
 
 // Lazy-loaded student, live-quiz & teacher screens for fast mobile startup
@@ -285,6 +286,7 @@ export default function App() {
           </Routes>
           </Suspense>
           </NetworkGate>
+          <Toaster position="bottom-center" richColors closeButton />
         </BrowserRouter>
       </AuthProvider>
     </QueryClientProvider>

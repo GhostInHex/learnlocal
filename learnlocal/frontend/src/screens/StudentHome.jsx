@@ -3,14 +3,16 @@ import { useQuery } from '@tanstack/react-query'
 import {
   ArrowRight,
   BookOpen,
-  CalendarDots,
-  ChartBar,
-  ChatsCircle,
+  CalendarDays,
+  BarChart3,
+  MessagesSquare,
   ListChecks,
-  Sparkle,
-} from '@phosphor-icons/react'
+  Sparkles,
+} from 'lucide-react'
 import { getStudentProgress, getSubjects, listStudentQuizzes } from '../api/client'
 import { ProductTour, useProductTour } from '../components/ProductTour'
+import { Button } from '../components/ui/button'
+import { Card, CardContent } from '../components/ui/card'
 
 const STUDENT_TOUR_STEPS = [
   {
@@ -47,27 +49,11 @@ const STUDENT_TOUR_STEPS = [
 
 function SummaryCell({ label, value }) {
   return (
-    <div style={{ background: 'var(--surface)', padding: '16px 18px' }}>
-      <div
-        style={{
-          fontSize: '0.7rem',
-          fontWeight: 700,
-          letterSpacing: '0.08em',
-          textTransform: 'uppercase',
-          color: 'var(--text-muted)',
-        }}
-      >
+    <div className="bg-card px-[18px] py-4">
+      <div className="text-[0.7rem] font-bold uppercase tracking-[0.08em] text-muted-foreground">
         {label}
       </div>
-      <div
-        style={{
-          fontFamily: 'var(--font-display)',
-          fontWeight: 700,
-          fontSize: '1.55rem',
-          lineHeight: 1.15,
-          marginTop: 4,
-        }}
-      >
+      <div className="font-display mt-1 text-[1.55rem] font-bold leading-[1.15]">
         {value}
       </div>
     </div>
@@ -78,26 +64,16 @@ function ExploreRow({ to, Icon, label, hint }) {
   return (
     <Link
       to={to}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 14,
-        padding: '14px 2px',
-        borderBottom: '1px solid var(--border)',
-        textDecoration: 'none',
-      }}
+      className="flex items-center gap-3.5 border-b px-0.5 py-3.5 no-underline last:border-b-0"
     >
-      <span
-        className="icon-only"
-        style={{ width: 44, height: 44, background: 'var(--accent-soft)', borderColor: 'transparent', color: 'var(--accent-strong)' }}
-      >
-        <Icon size={20} weight="duotone" />
+      <span className="grid h-11 w-11 place-items-center rounded-[14px] border-transparent bg-accent text-accent-foreground">
+        <Icon className="h-5 w-5" />
       </span>
-      <span style={{ flex: 1, display: 'grid', gap: 2 }}>
-        <span style={{ fontWeight: 700, fontSize: '0.98rem' }}>{label}</span>
-        <span style={{ color: 'var(--text-muted)', fontSize: '0.83rem' }}>{hint}</span>
+      <span className="grid flex-1 gap-0.5">
+        <span className="text-[0.98rem] font-bold">{label}</span>
+        <span className="text-[0.83rem] text-muted-foreground">{hint}</span>
       </span>
-      <ArrowRight size={16} weight="bold" style={{ color: 'var(--text-muted)' }} />
+      <ArrowRight className="h-4 w-4 text-muted-foreground" />
     </Link>
   )
 }
@@ -122,136 +98,85 @@ export default function StudentHome() {
     : null
 
   return (
-    <section style={{ display: 'grid', gap: 30 }}>
-      <header style={{ display: 'grid', gap: 14 }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-end',
-            gap: 16,
-            flexWrap: 'wrap',
-          }}
-        >
+    <section className="grid gap-[30px]">
+      <header className="grid gap-3.5">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                letterSpacing: '0.09em',
-                textTransform: 'uppercase',
-                color: 'var(--accent)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-              }}
-            >
-              <Sparkle size={14} weight="fill" />
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.09em] text-primary">
+              <Sparkles className="h-3.5 w-3.5" />
               Your learning space
             </div>
-            <h1 style={{ margin: '8px 0 6px', fontSize: '2rem', lineHeight: 1.1 }}>
+            <h1 className="mb-1.5 mt-2 text-[2rem] leading-[1.1]">
               {student?.name || 'Learner'}
             </h1>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.92rem', maxWidth: 460 }}>
+            <div className="max-w-[460px] text-[0.92rem] text-muted-foreground">
               Tap a card below to visit each part of your learning.
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button type="button" onClick={tour.start} className="pill-button" style={{ fontWeight: 700 }}>
-              <Sparkle size={18} weight="duotone" />
+          <div className="flex flex-wrap gap-2.5">
+            <Button type="button" variant="outline" onClick={tour.start} className="gap-2 rounded-full font-bold">
+              <Sparkles className="h-[18px] w-[18px]" />
               <span>Replay tour</span>
-            </button>
-            <Link to={`/student/${studentId}/practice`} className="pill-button primary" style={{ fontWeight: 700 }}>
-              <ListChecks size={18} weight="duotone" />
-              <span>Today&apos;s Practice</span>
-            </Link>
-            <Link to={`/session/${studentId}`} className="pill-button" style={{ fontWeight: 700 }}>
-              <ChatsCircle size={18} weight="duotone" />
-              <span>Ask the AI Tutor</span>
-            </Link>
+            </Button>
+            <Button asChild className="gap-2 rounded-full font-bold">
+              <Link to={`/student/${studentId}/practice`}>
+                <ListChecks className="h-[18px] w-[18px]" />
+                <span>Today&apos;s Practice</span>
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="gap-2 rounded-full font-bold">
+              <Link to={`/session/${studentId}`}>
+                <MessagesSquare className="h-[18px] w-[18px]" />
+                <span>Ask the AI Tutor</span>
+              </Link>
+            </Button>
           </div>
         </div>
       </header>
 
-      <div
-        data-tour="student-progress"
-        className="surface-card"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-          gap: 1,
-          background: 'var(--border)',
-          overflow: 'hidden',
-          padding: 0,
-        }}
-      >
+      <Card data-tour="student-progress" className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-px overflow-hidden border bg-border p-0">
         <SummaryCell label="My subjects" value={subjects.length} />
         <SummaryCell label="Tasks to do" value={quizzes.length} />
         <SummaryCell label="Understanding" value={masteryAvg === null ? '—' : `${masteryAvg}%`} />
         <SummaryCell label="My level" value={progress?.level || '—'} />
-      </div>
+      </Card>
 
       <div>
-        <div
-          style={{
-            fontSize: '0.72rem',
-            fontWeight: 700,
-            letterSpacing: '0.09em',
-            textTransform: 'uppercase',
-            color: 'var(--text-muted)',
-            marginBottom: 4,
-          }}
-        >
+        <div className="mb-1 text-xs font-bold uppercase tracking-[0.09em] text-muted-foreground">
           Explore
         </div>
-        <ExploreRow to={`/student/${studentId}/courses`} Icon={BookOpen} label="Courses" hint="Learn one topic at a time" />
-        <ExploreRow to={`/student/${studentId}/assignments`} Icon={ListChecks} label="Assignments" hint="Short tasks to help you practise" />
-        <ExploreRow to={`/student/${studentId}/grades`} Icon={ChartBar} label="My progress" hint="See how far you have come" />
-        <ExploreRow to={`/student/${studentId}/calendar`} Icon={CalendarDots} label="Calendar" hint="See what is coming up" />
+        <Card className="px-4 py-1">
+          <ExploreRow to={`/student/${studentId}/courses`} Icon={BookOpen} label="Courses" hint="Learn one topic at a time" />
+          <ExploreRow to={`/student/${studentId}/assignments`} Icon={ListChecks} label="Assignments" hint="Short tasks to help you practise" />
+          <ExploreRow to={`/student/${studentId}/grades`} Icon={BarChart3} label="My progress" hint="See how far you have come" />
+          <ExploreRow to={`/student/${studentId}/calendar`} Icon={CalendarDays} label="Calendar" hint="See what is coming up" />
+        </Card>
       </div>
 
       <div data-tour="student-courses">
-        <div
-          style={{
-            fontSize: '0.72rem',
-            fontWeight: 700,
-            letterSpacing: '0.09em',
-            textTransform: 'uppercase',
-            color: 'var(--text-muted)',
-            marginBottom: 4,
-          }}
-        >
+        <div className="mb-1 text-xs font-bold uppercase tracking-[0.09em] text-muted-foreground">
           Topics you are learning now
         </div>
         {subjects.length === 0 ? (
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem', paddingTop: 8 }}>
+          <div className="pt-2 text-[0.88rem] text-muted-foreground">
             Nothing here yet. Your teacher will add topics for you soon.
           </div>
         ) : (
-          <div>
+          <Card className="px-4 py-1">
             {subjects.slice(0, 5).map((subject) => (
               <Link
                 key={subject}
                 to={`/student/${studentId}/course/${encodeURIComponent(subject)}`}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 10,
-                  padding: '12px 2px',
-                  borderBottom: '1px solid var(--border)',
-                  textDecoration: 'none',
-                  fontWeight: 600,
-                }}
+                className="flex items-center justify-between gap-2.5 border-b px-0.5 py-3 font-semibold no-underline last:border-b-0"
               >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-                  <BookOpen size={16} weight="duotone" style={{ color: 'var(--accent)' }} />
+                <span className="inline-flex items-center gap-2.5">
+                  <BookOpen className="h-4 w-4 text-primary" />
                   <span>{subject}</span>
                 </span>
-                <ArrowRight size={14} weight="bold" style={{ color: 'var(--text-muted)' }} />
+                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
               </Link>
             ))}
-          </div>
+          </Card>
         )}
       </div>
       <ProductTour {...tour.props} />

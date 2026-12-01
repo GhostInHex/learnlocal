@@ -3,31 +3,46 @@ import { NavLink, Outlet, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
   BookOpen,
-  CalendarDots,
-  ChatsCircle,
-  ChartBar,
+  CalendarDays,
+  MessagesSquare,
+  BarChart3,
   DoorOpen,
-  GameController,
+  Gamepad2,
   House,
-  Key,
+  KeyRound,
   ListChecks,
-  List,
+  Menu,
   Megaphone,
   Moon,
   Radio,
-  SignOut,
-  Sparkle,
-  Student,
-  TextAa,
+  LogOut,
+  Sparkles,
+  GraduationCap,
+  Type,
   Sun,
-  Trophy,
   X,
-} from '@phosphor-icons/react'
+} from 'lucide-react'
 import { getStudent, changeStudentPin, getHealth } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import NetworkStatusPill from './NetworkStatusPill'
 import GetAppBanner from './GetAppBanner'
+import { cn } from '../lib/utils'
+import { Button } from './ui/button'
+import { Input } from './ui/input'
+import { Label } from './ui/label'
+import { Avatar, AvatarFallback } from './ui/avatar'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from './ui/dialog'
+import { RadioGroup, RadioGroupItem } from './ui/radio-group'
+import { Sheet, SheetContent } from './ui/sheet'
+import { Separator } from './ui/separator'
 
 function ChangePinModal({ studentId, onClose }) {
   const [form, setForm] = useState({ current_pin: '', new_pin: '', confirm_pin: '' })
@@ -65,63 +80,51 @@ function ChangePinModal({ studentId, onClose }) {
     }
   }
 
-  const inputStyle = {
-    minHeight: 44,
-    border: '1px solid var(--border)',
-    borderRadius: 12,
-    padding: '9px 14px',
-    background: 'var(--surface-soft)',
-    color: 'var(--text)',
-    fontSize: '1.1rem',
-    letterSpacing: '0.25em',
-    width: '100%',
-    boxSizing: 'border-box',
-  }
-
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(0,0,0,0.5)', display: 'grid', placeItems: 'center', padding: 18 }}>
-      <form onSubmit={submit} style={{ width: '100%', maxWidth: 340, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 18, padding: 22, display: 'grid', gap: 14, boxShadow: 'var(--shadow)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ width: 38, height: 38, borderRadius: 10, background: 'var(--accent-soft)', display: 'grid', placeItems: 'center', color: 'var(--accent)' }}>
-            <Key size={18} weight="duotone" />
-          </span>
-          <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>Set a new PIN</h2>
-          <button type="button" onClick={onClose} style={{ marginLeft: 'auto', border: 'none', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
-            <X size={18} />
-          </button>
-        </div>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent className="sm:max-w-[340px]">
+        <DialogHeader>
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 place-items-center rounded-lg bg-accent text-accent-foreground">
+              <KeyRound className="h-[18px] w-[18px]" />
+            </span>
+            <DialogTitle>Set a new PIN</DialogTitle>
+          </div>
+        </DialogHeader>
 
         {done ? (
-          <div style={{ textAlign: 'center', padding: '12px 0', color: 'var(--success)', fontWeight: 700 }}>All set - your new PIN is ready to use!</div>
+          <p className="py-3 text-center font-bold text-[hsl(var(--success))]">All set - your new PIN is ready to use!</p>
         ) : (
-          <>
+          <form onSubmit={submit} className="grid gap-3.5">
             {[
               ['current_pin', 'The PIN you use now'],
               ['new_pin', 'Your new PIN'],
               ['confirm_pin', 'Type the new PIN again'],
             ].map(([key, label]) => (
-              <label key={key} style={{ display: 'grid', gap: 6, fontSize: '0.83rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                {label}
-                <input
+              <div key={key} className="grid gap-1.5">
+                <Label className="text-xs text-muted-foreground">{label}</Label>
+                <Input
                   type="text"
                   inputMode="numeric"
                   maxLength={4}
                   autoComplete="off"
                   value={form[key]}
                   onChange={(e) => setForm(f => ({ ...f, [key]: onlyDigits(e.target.value) }))}
-                  style={inputStyle}
                   placeholder="••••"
+                  className="bg-muted text-center text-lg tracking-[0.25em]"
                 />
-              </label>
+              </div>
             ))}
-            {error && <div style={{ color: 'var(--danger)', fontSize: '0.84rem' }}>{error}</div>}
-            <button type="submit" disabled={saving} style={{ minHeight: 44, borderRadius: 12, border: 'none', background: 'var(--accent)', color: 'var(--accent-contrast)', fontWeight: 700, cursor: saving ? 'default' : 'pointer', opacity: saving ? 0.72 : 1, fontSize: '0.95rem' }}>
-              {saving ? 'Saving…' : 'Save new PIN'}
-            </button>
-          </>
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            <DialogFooter>
+              <Button type="submit" disabled={saving} className="w-full">
+                {saving ? 'Saving…' : 'Save new PIN'}
+              </Button>
+            </DialogFooter>
+          </form>
         )}
-      </form>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -130,18 +133,18 @@ const NAV_ITEMS = [
   { to: 'practice', label: "Today's Practice", Icon: ListChecks, key: 'practice' },
   { to: 'courses', label: 'My Courses', Icon: BookOpen, key: 'courses' },
   { to: 'assignments', label: 'My Work', Icon: ListChecks, key: 'assignments' },
-  { to: 'grades', label: 'My Progress', Icon: ChartBar, key: 'grades' },
-  { to: 'calendar', label: 'My Week', Icon: CalendarDots, key: 'calendar' },
+  { to: 'grades', label: 'My Progress', Icon: BarChart3, key: 'grades' },
+  { to: 'calendar', label: 'My Week', Icon: CalendarDays, key: 'calendar' },
   { to: 'announcements', label: 'News & Notes', Icon: Megaphone, key: 'announcements' },
 ]
 
 const EXTRA_ITEMS = [
-  { suffix: '/session', label: 'Study Help', Icon: ChatsCircle },
+  { suffix: '/session', label: 'Study Help', Icon: MessagesSquare },
   { suffix: '/translate-learn', label: 'Translate to Learn', Icon: BookOpen },
   { suffix: '/live-translator', label: 'Listen Live', Icon: Radio },
 ]
 
-const LIVE_QUIZ_ITEM = { to: '/join', label: 'Play a Live Quiz', Icon: GameController }
+const LIVE_QUIZ_ITEM = { to: '/join', label: 'Play a Live Quiz', Icon: Gamepad2 }
 
 export function avatarColor(name) {
   const palette = ['#b5542c', '#b07e2b', '#5d8148', '#a85b47', '#75813f', '#96503a']
@@ -166,40 +169,66 @@ function NavButton({ to, end, Icon, label, onClick }) {
       end={end}
       onClick={onClick}
       title={label}
-      style={({ isActive }) => ({
-        display: 'flex',
-        alignItems: 'center',
-        gap: 11,
-        textDecoration: 'none',
-        borderRadius: 12,
-        border: 'none',
-        borderLeft: `3px solid ${isActive ? 'var(--accent)' : 'transparent'}`,
-        background: isActive ? 'var(--accent-soft)' : 'transparent',
-        color: isActive ? 'var(--accent-strong)' : 'var(--text)',
-        padding: '9px 12px 9px 10px',
-      })}
+      className={({ isActive }) => cn(
+        'flex items-center gap-2.5 rounded-xl border-l-[3px] py-2 pl-2.5 pr-3 text-[0.95rem] font-semibold leading-tight no-underline',
+        isActive
+          ? 'border-l-primary bg-accent text-accent-foreground'
+          : 'border-l-transparent text-foreground hover:bg-muted'
+      )}
     >
-      <Icon size={20} weight="duotone" style={{ flexShrink: 0 }} />
-      <span style={{ fontWeight: 600, fontSize: '0.95rem', lineHeight: 1.2 }}>{label}</span>
+      <Icon className="h-5 w-5 shrink-0" />
+      <span>{label}</span>
     </NavLink>
   )
 }
 
 function NavGroupLabel({ children }) {
   return (
-    <div
-      style={{
-        fontSize: '0.68rem',
-        fontWeight: 700,
-        letterSpacing: '0.09em',
-        textTransform: 'uppercase',
-        color: 'var(--text-muted)',
-        padding: '0 12px',
-        marginTop: 6,
-      }}
-    >
+    <div className="mt-1.5 px-3 text-[0.68rem] font-bold uppercase tracking-[0.09em] text-muted-foreground">
       {children}
     </div>
+  )
+}
+
+function FontPickerDialog({ open, onOpenChange, fontDraft, setFontDraft, applyFontChoice }) {
+  const options = [
+    ['default', 'Standard lettering'],
+    ['geist', 'Geist, clean modern lettering'],
+    ['opendyslexia', 'OpenDyslexia, easier to read'],
+  ]
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[420px]">
+        <DialogHeader>
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 place-items-center rounded-lg bg-accent text-accent-foreground">
+              <Type className="h-[18px] w-[18px]" />
+            </span>
+            <DialogTitle>Pick your reading font</DialogTitle>
+          </div>
+        </DialogHeader>
+        <RadioGroup value={fontDraft} onValueChange={setFontDraft} className="grid gap-2.5">
+          {options.map(([value, label]) => (
+            <Label
+              key={value}
+              htmlFor={`font-${value}`}
+              className="flex cursor-pointer items-center gap-2.5 rounded-xl border bg-muted p-2.5"
+            >
+              <RadioGroupItem value={value} id={`font-${value}`} />
+              <span>{label}</span>
+            </Label>
+          ))}
+        </RadioGroup>
+        <DialogFooter className="gap-2 sm:gap-2">
+          <Button type="button" variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
+            Keep current
+          </Button>
+          <Button type="button" className="flex-1" onClick={() => { applyFontChoice(fontDraft); onOpenChange(false) }}>
+            Use this font
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -240,35 +269,24 @@ function Sidebar({ studentId, student, onNavigate }) {
   )
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 16, padding: '20px 16px 16px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '0 6px' }}>
-        <img src="/icons/icon.svg" alt="LearnLocal" style={{ width: 40, height: 40, display: 'block', objectFit: 'contain' }} />
+    <div className="flex h-full flex-col gap-4 px-4 pb-4 pt-5">
+      <div className="flex items-center gap-2.5 px-1.5">
+        <img src="/icons/icon.svg" alt="LearnLocal" className="block h-10 w-10 object-contain" />
         <div>
-          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.18rem', lineHeight: 1.1 }}>LearnLocal</div>
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Learning for every learner</div>
+          <div className="font-display text-[1.18rem] font-bold leading-tight">LearnLocal</div>
+          <div className="text-xs text-muted-foreground">Learning for every learner</div>
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '13px 6px', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
-        <div
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: '50%',
-            background: avatarColor(student?.name || ''),
-            color: '#fff',
-            display: 'grid',
-            placeItems: 'center',
-            fontWeight: 800,
-            fontSize: '1.05rem',
-            flexShrink: 0,
-          }}
-        >
-          {getInitials(student?.name)}
-        </div>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{student?.name || 'Learner'}</div>
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Class {student?.grade_level || '-'} - {student?.language?.toUpperCase() || '--'}</div>
+      <div className="flex items-center gap-3 border-y px-1.5 py-3">
+        <Avatar className="h-11 w-11 shrink-0 text-base font-extrabold text-white" style={{ background: avatarColor(student?.name || '') }}>
+          <AvatarFallback className="bg-transparent text-base font-extrabold text-white">
+            {getInitials(student?.name)}
+          </AvatarFallback>
+        </Avatar>
+        <div className="min-w-0">
+          <div className="truncate font-bold">{student?.name || 'Learner'}</div>
+          <div className="text-xs text-muted-foreground">Class {student?.grade_level || '-'} - {student?.language?.toUpperCase() || '--'}</div>
         </div>
       </div>
 
@@ -276,15 +294,15 @@ function Sidebar({ studentId, student, onNavigate }) {
         <NetworkStatusPill variant="inline" fullWidth dropdownAlign="left" />
       </div>
 
-      <nav style={{ display: 'flex', flexDirection: 'column', gap: 3 }} aria-label="Main sections">
-        <div data-tour="student-learn" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <nav className="flex flex-col gap-1" aria-label="Main sections">
+        <div data-tour="student-learn" className="flex flex-col gap-1">
           <NavGroupLabel>Learn</NavGroupLabel>
           {primaryLinks.map(({ route, end, label, Icon, key }) => (
             <NavButton key={key} to={route} end={end} label={label} Icon={Icon} onClick={onNavigate} />
           ))}
         </div>
 
-        <div data-tour="student-tools" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <div data-tour="student-tools" className="flex flex-col gap-1">
           <NavGroupLabel>Tools</NavGroupLabel>
           {EXTRA_ITEMS.map(({ suffix, label, Icon }) => (
             <NavButton key={suffix} to={`/student/${studentId}${suffix}`} label={label} Icon={Icon} onClick={onNavigate} />
@@ -293,96 +311,41 @@ function Sidebar({ studentId, student, onNavigate }) {
         </div>
       </nav>
 
-      <div style={{ marginTop: 'auto', display: 'grid', gap: 8, borderTop: '1px solid var(--border)', paddingTop: 14 }}>
+      <div className="mt-auto grid gap-2 border-t pt-3.5">
         <GetAppBanner compact />
-        <button type="button" onClick={() => { setFontDraft(fontChoice); setFontModalOpen(true) }} className="pill-button" aria-label="Choose a reading font">
-          <TextAa size={18} weight="duotone" />
+        <Button type="button" variant="outline" className="w-full justify-start rounded-full" onClick={() => { setFontDraft(fontChoice); setFontModalOpen(true) }} aria-label="Choose a reading font">
+          <Type className="h-[18px] w-[18px]" />
           <span>Adjust Font</span>
-        </button>
-        <button type="button" onClick={toggleTheme} className="pill-button" aria-label="Switch light or dark">
-          {theme === 'dark' ? <Sun size={18} weight="duotone" /> : <Moon size={18} weight="duotone" />}
+        </Button>
+        <Button type="button" variant="outline" className="w-full justify-start rounded-full" onClick={toggleTheme} aria-label="Switch light or dark">
+          {theme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
           <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
-        </button>
-        <button type="button" className="pill-button" onClick={() => setPinOpen(true)}>
-          <Key size={18} weight="duotone" />
+        </Button>
+        <Button type="button" variant="outline" className="w-full justify-start rounded-full" onClick={() => setPinOpen(true)}>
+          <KeyRound className="h-[18px] w-[18px]" />
           <span>New PIN</span>
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="pill-button"
+          variant="outline"
+          className="w-full justify-start rounded-full"
           onClick={() => {
             logout()
             navigate('/')
           }}
         >
-          <SignOut size={18} weight="duotone" />
+          <LogOut className="h-[18px] w-[18px]" />
           <span>Log out</span>
-        </button>
+        </Button>
       </div>
 
-      {fontModalOpen && (
-        <div
-          style={{ position: 'fixed', inset: 0, zIndex: 2200, background: 'rgba(0,0,0,0.5)', display: 'grid', placeItems: 'center', padding: 18 }}
-          onClick={() => setFontModalOpen(false)}
-        >
-          <div
-            style={{ width: '100%', maxWidth: 420, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 18, padding: 22, display: 'grid', gap: 14, boxShadow: 'var(--shadow)' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ width: 38, height: 38, borderRadius: 10, background: 'var(--accent-soft)', display: 'grid', placeItems: 'center', color: 'var(--accent)' }}>
-                <TextAa size={18} weight="duotone" />
-              </span>
-              <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>Pick your reading font</h2>
-              <button type="button" onClick={() => setFontModalOpen(false)} style={{ marginLeft: 'auto', border: 'none', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
-                <X size={18} />
-              </button>
-            </div>
-
-            <div style={{ display: 'grid', gap: 10 }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface-soft)', cursor: 'pointer' }}>
-                <input
-                  type="radio"
-                  name="font-choice"
-                  value="default"
-                  checked={fontDraft === 'default'}
-                  onChange={() => setFontDraft('default')}
-                />
-                <span>Standard lettering</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface-soft)', cursor: 'pointer' }}>
-                <input
-                  type="radio"
-                  name="font-choice"
-                  value="geist"
-                  checked={fontDraft === 'geist'}
-                  onChange={() => setFontDraft('geist')}
-                />
-                <span>Geist, clean modern lettering</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface-soft)', cursor: 'pointer' }}>
-                <input
-                  type="radio"
-                  name="font-choice"
-                  value="opendyslexia"
-                  checked={fontDraft === 'opendyslexia'}
-                  onChange={() => setFontDraft('opendyslexia')}
-                />
-                <span>OpenDyslexia, easier to read</span>
-              </label>
-            </div>
-
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button type="button" onClick={() => setFontModalOpen(false)} style={{ minHeight: 44, borderRadius: 12, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontWeight: 700, cursor: 'pointer', flex: 1 }}>
-                Keep current
-              </button>
-              <button type="button" onClick={() => { applyFontChoice(fontDraft); setFontModalOpen(false) }} style={{ minHeight: 44, borderRadius: 12, border: 'none', background: 'var(--accent)', color: 'var(--accent-contrast)', fontWeight: 700, cursor: 'pointer', flex: 1 }}>
-                Use this font
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <FontPickerDialog
+        open={fontModalOpen}
+        onOpenChange={setFontModalOpen}
+        fontDraft={fontDraft}
+        setFontDraft={setFontDraft}
+        applyFontChoice={applyFontChoice}
+      />
 
       {pinOpen && <ChangePinModal studentId={studentId} onClose={() => setPinOpen(false)} />}
     </div>
@@ -550,55 +513,44 @@ export default function StudentLayout() {
   }, [])
 
   return (
-    <div className="app-shell" style={{
-      display: 'grid',
-      gridTemplateColumns: isMobile ? '1fr' : '272px 1fr',
-      height: isMobile ? 'auto' : '100vh',
-      overflow: isMobile ? 'visible' : 'hidden',
-      paddingTop: isOffline ? 32 : 0,
-      boxSizing: 'border-box',
-    }}>
+    <div
+      className="app-shell grid h-auto overflow-visible md:h-screen md:overflow-hidden"
+      style={{
+        gridTemplateColumns: isMobile ? '1fr' : '272px 1fr',
+        paddingTop: isOffline ? 32 : 0,
+        boxSizing: 'border-box',
+      }}
+    >
       {isOffline && (
         <div
           role="status"
           aria-live="polite"
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 32,
-            background: 'var(--accent-soft)',
-            color: 'var(--accent-strong)',
-            display: 'grid',
-            placeItems: 'center',
-            fontSize: '0.84rem',
-            fontWeight: 700,
-            zIndex: 2500,
-            borderBottom: '1px solid var(--border)',
-          }}
+          className="fixed inset-x-0 top-0 z-[2500] grid h-8 place-items-center border-b text-[0.84rem] font-bold"
+          style={{ background: 'var(--accent-soft)', color: 'var(--accent-strong)', borderColor: 'var(--border)' }}
         >
           You are offline - everything you did is safely saved
         </div>
       )}
-      <button 
-        className="quick-exit"
+      <Button
+        className="quick-exit rounded-full"
         onClick={handleQuickExit}
         type="button"
         title="Leave quickly to a plain page"
-        style={{ border: 'none', cursor: 'pointer' }}
       >
-        <DoorOpen size={16} weight="bold" />
+        <DoorOpen className="h-4 w-4" />
         <span>Leave Quickly</span>
-      </button>
+      </Button>
 
       {!isMobile && (
-        <aside className="student-sidebar-scroll" style={{
-          borderRight: '1px solid var(--border)',
-          height: isOffline ? 'calc(100vh - 32px)' : '100vh',
-          minHeight: 0,
-          overflowY: 'auto',
-        }}>
+        <aside
+          className="student-sidebar-scroll border-r"
+          style={{
+            borderColor: 'var(--border)',
+            height: isOffline ? 'calc(100vh - 32px)' : '100vh',
+            minHeight: 0,
+            overflowY: 'auto',
+          }}
+        >
           <Sidebar student={student} studentId={studentId} onNavigate={() => {}} />
         </aside>
       )}
@@ -606,173 +558,94 @@ export default function StudentLayout() {
       {isMobile && (
         <>
           <header
-            style={{
-              margin: 0,
-              padding: '12px 14px',
-              borderBottom: '1px solid var(--border)',
-              background: 'var(--bg)',
-              position: 'sticky',
-              top: 0,
-              zIndex: 20,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-            }}
+            className="sticky top-0 z-20 flex items-center gap-2 border-b px-3.5 py-3"
+            style={{ background: 'var(--bg)', borderColor: 'var(--border)' }}
           >
-            <button className="icon-only" onClick={() => setMenuOpen(true)} aria-label="Open the menu">
-              <List size={20} weight="bold" />
-            </button>
-            <div style={{ fontWeight: 700, flex: 1, fontFamily: 'var(--font-display)', fontSize: '1.05rem' }}>My Learning Space</div>
-            <span className="icon-only" aria-hidden>
-              <Sparkle size={18} weight="duotone" />
+            <Button variant="outline" size="icon" className="rounded-xl" onClick={() => setMenuOpen(true)} aria-label="Open the menu">
+              <Menu className="h-5 w-5" />
+            </Button>
+            <div className="font-display flex-1 text-[1.05rem] font-bold">My Learning Space</div>
+            <span
+              className="grid h-[42px] w-[42px] place-items-center rounded-xl border"
+              style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--text-muted)' }}
+              aria-hidden
+            >
+              <Sparkles className="h-[18px] w-[18px]" />
             </span>
           </header>
 
-          {menuOpen && (
-            <div
-              style={{ position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.55)', zIndex: 30 }}
-              onClick={() => setMenuOpen(false)}
-              aria-hidden
-            />
-          )}
-
-          {menuOpen && (
-            <aside
-              className="student-sidebar-scroll"
+          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+            <SheetContent
+              side="left"
+              className="student-sidebar-scroll w-[274px] p-0 sm:max-w-[274px]"
               style={{
-                position: 'fixed',
-                zIndex: 40,
-                inset: '0 auto 0 0',
-                width: 274,
-                height: isOffline ? 'calc(100vh - 32px)' : '100vh',
                 background: 'var(--bg)',
-                borderRight: '1px solid var(--border)',
+                height: isOffline ? 'calc(100vh - 32px)' : '100vh',
                 overflowY: 'auto',
               }}
             >
-              <button className="icon-only" style={{ margin: 14 }} onClick={() => setMenuOpen(false)} aria-label="Close the menu">
-                <X size={20} weight="bold" />
-              </button>
               <Sidebar student={student} studentId={studentId} onNavigate={() => setMenuOpen(false)} />
-            </aside>
-          )}
+            </SheetContent>
+          </Sheet>
         </>
       )}
 
-      <main style={{
-        height: isMobile ? 'auto' : isOffline ? 'calc(100vh - 32px)' : '100vh',
-        minHeight: isMobile ? '100vh' : 0,
-        padding: isMobile ? '18px 16px 30px' : '28px 32px 40px',
-        boxSizing: 'border-box',
-        overflowX: 'hidden',
-        overflowY: isMobile ? 'visible' : 'auto',
-      }}>
-        <Suspense fallback={<div style={{ padding: 24, color: 'var(--text-muted)' }}>Loading...</div>}>
+      <main
+        className="overflow-x-hidden"
+        style={{
+          height: isMobile ? 'auto' : isOffline ? 'calc(100vh - 32px)' : '100vh',
+          minHeight: isMobile ? '100vh' : 0,
+          padding: isMobile ? '18px 16px 30px' : '28px 32px 40px',
+          boxSizing: 'border-box',
+          overflowY: isMobile ? 'visible' : 'auto',
+        }}
+      >
+        <Suspense fallback={<div className="p-6 text-muted-foreground">Loading...</div>}>
           <Outlet context={{ student, studentId }} />
         </Suspense>
       </main>
 
-      {showQuickExitModal && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'rgba(0, 0, 0, 0.5)',
-                    display: 'grid',
-          placeItems: 'center',
-          zIndex: 3000,
-          padding: '16px',
-        }}>
-          <div style={{
-            background: 'var(--surface)',
-            border: '1px solid var(--border)',
-            borderRadius: '18px',
-            padding: '28px',
-            maxWidth: '400px',
-            width: '100%',
-            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.2)',
-            display: 'grid',
-            gap: '20px',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
-              <div style={{
-                width: '44px',
-                height: '44px',
-                borderRadius: '12px',
-                background: 'var(--accent-soft)',
-                display: 'grid',
-                placeItems: 'center',
-                color: 'var(--accent)',
-                flexShrink: 0,
-              }}>
-                <DoorOpen size={22} weight="duotone" />
+      <Dialog open={showQuickExitModal} onOpenChange={setShowQuickExitModal}>
+        <DialogContent className="sm:max-w-[400px]">
+          <DialogHeader>
+            <div className="mb-2 flex items-center gap-3">
+              <div
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
+                style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
+              >
+                <DoorOpen className="h-[22px] w-[22px]" />
               </div>
-              <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--text)' }}>Leave LearnLocal?</h2>
+              <DialogTitle className="!text-[1.1rem]">Leave LearnLocal?</DialogTitle>
             </div>
-
-            <p style={{
-              margin: 0,
-              fontSize: '0.95rem',
-              color: 'var(--text-muted)',
-              lineHeight: '1.5',
-            }}>
+            <DialogDescription className="!text-[0.95rem] !leading-relaxed">
               Checking in: are you alright? If something feels off, reach out to your teacher before you head out.
-            </p>
-
-            <div style={{
-              display: 'flex',
-              gap: '12px',
-              marginTop: '12px',
-            }}>
-              <button
-                type="button"
-                onClick={() => setShowQuickExitModal(false)}
-                disabled={isExiting}
-                style={{
-                  flex: 1,
-                  padding: '12px 16px',
-                  border: '1px solid var(--border)',
-                  background: 'var(--surface)',
-                  color: 'var(--text)',
-                  borderRadius: '10px',
-                  fontSize: '0.95rem',
-                  fontWeight: '600',
-                  cursor: isExiting ? 'not-allowed' : 'pointer',
-                  transition: 'background 0.2s',
-                  opacity: isExiting ? 0.65 : 1,
-                }}
-                onMouseOver={(e) => { e.currentTarget.style.background = 'var(--surface-soft)' }}
-                onMouseOut={(e) => { e.currentTarget.style.background = 'var(--surface)' }}
-              >
-                Stay here
-              </button>
-              <button
-                type="button"
-                onClick={confirmExit}
-                disabled={isExiting}
-                style={{
-                  flex: 1,
-                  padding: '12px 16px',
-                  border: 'none',
-                  background: 'var(--accent)',
-                  color: 'var(--accent-contrast)',
-                  borderRadius: '10px',
-                  fontSize: '0.95rem',
-                  fontWeight: '600',
-                  cursor: isExiting ? 'not-allowed' : 'pointer',
-                  transition: 'opacity 0.2s',
-                  opacity: isExiting ? 0.65 : 1,
-                }}
-                onMouseOver={(e) => { e.currentTarget.style.opacity = '0.85' }}
-                onMouseOut={(e) => { e.currentTarget.style.opacity = '1' }}
-              >
-                {isExiting ? 'Leaving...' : 'Yes, leave'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-3 gap-3 sm:gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowQuickExitModal(false)}
+              disabled={isExiting}
+              className="flex-1"
+            >
+              Stay here
+            </Button>
+            <Button
+              type="button"
+              onClick={confirmExit}
+              disabled={isExiting}
+              className="flex-1"
+            >
+              {isExiting ? 'Leaving...' : 'Yes, leave'}
+            </Button>
+          </DialogFooter>
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <GraduationCap className="h-3.5 w-3.5" />
+            Your progress is saved either way.
+          </p>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
-
-

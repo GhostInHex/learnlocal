@@ -1,17 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { ChalkboardTeacher, Eye, EyeSlash, ShieldCheck, Student, Users, WifiHigh } from '@phosphor-icons/react'
+import { Eye, EyeOff, GraduationCap, Presentation, ShieldCheck, Users, Wifi } from 'lucide-react'
 import { getSetupRequired, setupAdmin } from '../api/client'
 import { useAuth } from '../context/AuthContext'
-
-const inputStyle = {
-  minHeight: 46,
-  borderRadius: 12,
-  border: '1px solid var(--border)',
-  padding: '10px 12px',
-  background: 'var(--surface)',
-  color: 'var(--text)',
-}
+import { Alert, AlertDescription } from '../components/ui/alert'
+import { Button } from '../components/ui/button'
+import { Card, CardContent } from '../components/ui/card'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
 
 const secretInputProps = {
   type: 'text',
@@ -80,19 +76,21 @@ export default function SetupScreen() {
     navigate('/teacher', { replace: true })
   }
 
-  if (checking) return <div className="app-shell" style={{ minHeight: '100vh' }} />
+  if (checking) return <div className="app-shell min-h-screen" />
   if (!required) return <Navigate to="/" replace />
 
   if (showHotspotStep) {
     const steps = [
       {
-        Icon: WifiHigh,
+        Icon: Wifi,
         title: 'Switch on your classroom Wi-Fi hotspot',
         description: "In Windows, go to Settings, then Network, then Mobile Hotspot, and switch it on. Keep the name 'LearnLocal' so your students can spot the right network easily.",
         action: (
-          <a href="ms-settings:network-mobilehotspot" style={{ ...inputStyle, minHeight: 42, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', fontWeight: 700, color: 'var(--accent)', background: 'rgba(181,84,44,0.12)' }}>
-            Open hotspot settings
-          </a>
+          <Button asChild variant="secondary" className="font-bold text-primary">
+            <a href="ms-settings:network-mobilehotspot">
+              Open hotspot settings
+            </a>
+          </Button>
         ),
       },
       {
@@ -108,115 +106,101 @@ export default function SetupScreen() {
     ]
 
     return (
-      <main style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)', display: 'grid', placeItems: 'center', padding: 20 }}>
-        <section style={{ width: '100%', maxWidth: 640, display: 'grid', gap: 18 }}>
-          <header style={{ display: 'grid', gap: 8 }}>
+      <main className="grid min-h-screen place-items-center bg-background p-5 text-foreground">
+        <section className="grid w-full max-w-[640px] gap-[18px]">
+          <header className="grid gap-2">
             <div>
-              <h1 style={{ margin: 0, fontSize: '1.55rem' }}>One last step before lessons begin</h1>
-              <p style={{ margin: '6px 0 0', color: 'var(--text-muted)' }}>Turn on the classroom connection so everyone can join without fuss.</p>
+              <h1 className="m-0 text-[1.55rem]">One last step before lessons begin</h1>
+              <p className="mb-0 mt-1.5 text-muted-foreground">Turn on the classroom connection so everyone can join without fuss.</p>
             </div>
           </header>
 
-          <div style={{ display: 'grid', gap: 0 }}>
+          <div className="grid">
             {steps.map(({ Icon, title, description, action }, i) => (
               <section
                 key={title}
-                style={{
-                  display: 'flex',
-                  gap: 16,
-                  padding: '18px 2px',
-                  borderBottom: i < steps.length - 1 ? '1px solid var(--border)' : 'none',
-                  alignItems: 'flex-start',
-                }}
+                className="flex items-start gap-4 px-0.5 py-[18px]"
+                style={{ borderBottom: i < steps.length - 1 ? '1px solid var(--border)' : 'none' }}
               >
-                <span
-                  style={{
-                    flexShrink: 0,
-                    width: 34,
-                    height: 34,
-                    borderRadius: '50%',
-                    background: 'var(--accent)',
-                    color: 'var(--accent-contrast)',
-                    display: 'grid',
-                    placeItems: 'center',
-                    fontWeight: 800,
-                    fontSize: '0.95rem',
-                    marginTop: 4,
-                  }}
-                >
+                <span className="mt-1 grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">
                   {i + 1}
                 </span>
-                <div style={{ display: 'grid', gap: 6, alignContent: 'start' }}>
-                  <h2 style={{ margin: 0, fontSize: '1.02rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Icon size={20} weight="duotone" style={{ color: 'var(--accent)' }} />
+                <div className="grid content-start gap-1.5">
+                  <h2 className="m-0 flex items-center gap-2 text-[1.02rem]">
+                    <Icon className="h-5 w-5 text-primary" />
                     {title}
                   </h2>
-                  <p style={{ margin: 0, color: 'var(--text-muted)', lineHeight: 1.55, fontSize: '0.92rem', maxWidth: 560 }}>{description}</p>
+                  <p className="m-0 max-w-[560px] text-[0.92rem] leading-relaxed text-muted-foreground">{description}</p>
                   {action}
                 </div>
               </section>
             ))}
           </div>
 
-          <button type="button" onClick={finishHotspotStep} style={{ minHeight: 48, border: 'none', borderRadius: 12, background: 'var(--accent)', color: '#fff', fontWeight: 800, cursor: 'pointer' }}>
+          <Button type="button" onClick={finishHotspotStep} className="min-h-12 font-extrabold">
             Done, take me to my dashboard
-          </button>
+          </Button>
         </section>
       </main>
     )
   }
 
   return (
-    <main style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)', display: 'grid', placeItems: 'center', padding: 20 }}>
-      <section style={{ width: '100%', maxWidth: 430, display: 'grid', gap: 18 }}>
-        <header style={{ display: 'grid', gap: 10 }}>
-          <span style={{ width: 56, height: 56, borderRadius: 16, background: 'var(--accent-soft)', color: 'var(--accent)', display: 'grid', placeItems: 'center' }}>
-            <Student size={30} weight="duotone" />
+    <main className="grid min-h-screen place-items-center bg-background p-5 text-foreground">
+      <section className="grid w-full max-w-[430px] gap-[18px]">
+        <header className="grid gap-2.5">
+          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-accent text-accent-foreground">
+            <GraduationCap className="h-[30px] w-[30px]" />
           </span>
           <div>
-            <h1 style={{ margin: 0, fontSize: '1.6rem' }}>Welcome to LearnLocal</h1>
-            <p style={{ margin: '6px 0 0', color: 'var(--text-muted)' }}>First, create your teacher account. It takes about a minute.</p>
+            <h1 className="m-0 text-[1.6rem]">Welcome to LearnLocal</h1>
+            <p className="mb-0 mt-1.5 text-muted-foreground">First, create your teacher account. It takes about a minute.</p>
           </div>
         </header>
 
-        <form onSubmit={submit} style={{ border: '1px solid var(--border)', borderRadius: 16, padding: 20, display: 'grid', gap: 12, background: 'var(--surface)', boxShadow: 'var(--shadow)' }}>
-          <label style={{ display: 'grid', gap: 5 }}>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.84rem' }}>Your name</span>
-            <input style={inputStyle} value={form.display_name} onChange={(e) => setForm((f) => ({ ...f, display_name: e.target.value }))} placeholder="For example, Ms. Fatima" />
-          </label>
-          <label style={{ display: 'grid', gap: 5 }}>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.84rem' }}>Username</span>
-            <input style={inputStyle} value={form.username} onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))} placeholder="Pick a username" autoComplete="username" />
-          </label>
-          <label style={{ display: 'grid', gap: 5 }}>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.84rem' }}>Email <span style={{ opacity: 0.5 }}>(optional)</span></span>
-            <input style={inputStyle} type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} placeholder="you@school.org" autoComplete="email" />
-          </label>
-          <label style={{ display: 'grid', gap: 5 }}>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.84rem' }}>Choose a password</span>
-            <div style={{ display: 'flex', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
-              <input
-                {...secretInputProps}
-                name="learnlocal_setup_password"
-                style={{ ...inputStyle, border: 'none', borderRadius: 0, flex: 1, WebkitTextSecurity: showPassword ? 'none' : 'disc' }}
-                value={form.password}
-                onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-              />
-              <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label="Show or hide password" style={{ width: 48, border: 'none', background: 'var(--surface-soft)', color: 'var(--text-muted)', cursor: 'pointer' }}>
-                {showPassword ? <EyeSlash size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-          </label>
-          <label style={{ display: 'grid', gap: 5 }}>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.84rem' }}>Type it again</span>
-            <input {...secretInputProps} name="learnlocal_setup_password_confirm" style={{ ...inputStyle, WebkitTextSecurity: 'disc' }} value={form.confirm} onChange={(e) => setForm((f) => ({ ...f, confirm: e.target.value }))} />
-          </label>
-          {error && <div style={{ color: 'var(--warning)', fontSize: '0.84rem' }}>{error}</div>}
-          <button type="submit" disabled={saving} style={{ minHeight: 46, border: 'none', borderRadius: 12, background: 'var(--accent)', color: '#fff', fontWeight: 700, cursor: saving ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}>
-            <ChalkboardTeacher size={18} weight="duotone" />
-            {saving ? 'Creating your account...' : 'Create my teacher account'}
-          </button>
-        </form>
+        <Card>
+          <CardContent className="grid gap-3 p-5 pt-5">
+            <form onSubmit={submit} className="grid gap-3">
+              <div className="grid gap-1.5">
+                <Label className="text-[0.84rem] text-muted-foreground">Your name</Label>
+                <Input value={form.display_name} onChange={(e) => setForm((f) => ({ ...f, display_name: e.target.value }))} placeholder="For example, Ms. Fatima" className="min-h-[46px] rounded-xl" />
+              </div>
+              <div className="grid gap-1.5">
+                <Label className="text-[0.84rem] text-muted-foreground">Username</Label>
+                <Input value={form.username} onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))} placeholder="Pick a username" autoComplete="username" className="min-h-[46px] rounded-xl" />
+              </div>
+              <div className="grid gap-1.5">
+                <Label className="text-[0.84rem] text-muted-foreground">Email <span className="opacity-50">(optional)</span></Label>
+                <Input type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} placeholder="you@school.org" autoComplete="email" className="min-h-[46px] rounded-xl" />
+              </div>
+              <div className="grid gap-1.5">
+                <Label className="text-[0.84rem] text-muted-foreground">Choose a password</Label>
+                <div className="flex overflow-hidden rounded-xl border">
+                  <Input
+                    {...secretInputProps}
+                    name="learnlocal_setup_password"
+                    className="min-h-[46px] flex-1 rounded-none border-0"
+                    style={{ WebkitTextSecurity: showPassword ? 'none' : 'disc' }}
+                    value={form.password}
+                    onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
+                  />
+                  <Button type="button" variant="ghost" onClick={() => setShowPassword((v) => !v)} aria-label="Show or hide password" className="w-12 shrink-0 rounded-none bg-muted">
+                    {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+                  </Button>
+                </div>
+              </div>
+              <div className="grid gap-1.5">
+                <Label className="text-[0.84rem] text-muted-foreground">Type it again</Label>
+                <Input {...secretInputProps} name="learnlocal_setup_password_confirm" className="min-h-[46px] rounded-xl" style={{ WebkitTextSecurity: 'disc' }} value={form.confirm} onChange={(e) => setForm((f) => ({ ...f, confirm: e.target.value }))} />
+              </div>
+              {error && <div className="text-[0.84rem] text-[hsl(var(--warning))]">{error}</div>}
+              <Button type="submit" disabled={saving} className="min-h-[46px] gap-2 font-bold">
+                <Presentation className="h-[18px] w-[18px]" />
+                {saving ? 'Creating your account...' : 'Create my teacher account'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
       </section>
     </main>
   )

@@ -10,6 +10,60 @@ import {
   FileZip, DownloadSimple,
 } from '@phosphor-icons/react'
 import {
+  Bell as BellIcon,
+  TriangleAlert,
+  TrendingDown,
+  Sparkles as SparklesIcon,
+  X as XIcon,
+  ArrowRight as ArrowRightIcon,
+  RefreshCw,
+  Upload,
+  Plus as PlusIcon,
+  CalendarDays,
+  Moon as MoonIcon,
+  Radio as RadioIcon,
+  GraduationCap,
+  Sun as SunIcon,
+  LogOut,
+  KeyRound,
+  Eye as EyeIcon,
+  EyeOff,
+  Copy as CopyIcon,
+  ShieldCheck as ShieldCheckIcon,
+  UserPlus as UserPlusIcon,
+  Search,
+  Wifi,
+  QrCode as QrCodeIcon,
+  CircleCheck,
+  CircleAlert,
+  ClipboardList,
+  Presentation,
+  FileText as FileTextIcon,
+  FileArchive,
+  Download,
+  Menu,
+  ChevronRight,
+  CircleUserRound,
+} from 'lucide-react'
+import { cn } from '../lib/utils'
+import { Avatar, AvatarFallback } from '../components/ui/avatar'
+import { Alert, AlertDescription } from '../components/ui/alert'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
+import { Progress } from '../components/ui/progress'
+import { Separator } from '../components/ui/separator'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../components/ui/table'
+import {
   getTeacherStudents, getTeacherHeatmap, downloadWeeklyReport, downloadReportCard,
   listMaterials, listTeacherQuizzes, teacherChat, getHealth,
   getTeacherSettings, updateTeacherSettings,
@@ -91,22 +145,22 @@ function renderMarkdown(text) {
 // ── Alert helpers ────────────────────────────────────────────────
 
 const ALERT_META = {
-  inactive_3_days: { label: 'Away for 3+ days', Icon: Bell,      color: '#dc2626', bg: '#fef2f2' },
-  stuck_on_topic:  { label: 'Needs help with a topic', Icon: Warning,   color: '#d97706', bg: '#fffbeb' },
-  level_dropped:   { label: 'Progress dipped recently',    Icon: TrendDown, color: '#dc2626', bg: '#fef2f2' },
+  inactive_3_days: { label: 'Away for 3+ days', Icon: BellIcon,      color: '#dc2626', bg: '#fef2f2' },
+  stuck_on_topic:  { label: 'Needs help with a topic', Icon: TriangleAlert,   color: '#d97706', bg: '#fffbeb' },
+  level_dropped:   { label: 'Progress dipped recently',    Icon: TrendingDown, color: '#dc2626', bg: '#fef2f2' },
 }
 
 function AlertBadge({ type }) {
-  const { label, Icon, color, bg } = ALERT_META[type] || { label: type, Icon: Warning, color: '#666', bg: '#f5f5f5' }
+  const { label, Icon, color, bg } = ALERT_META[type] || { label: type, Icon: TriangleAlert, color: '#666', bg: '#f5f5f5' }
   return (
-    <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: 4,
-      padding: '2px 8px', borderRadius: 6,
-      background: bg, color, fontSize: '0.78rem', fontWeight: 600,
-    }}>
-      <Icon size={12} weight="bold" />
+    <Badge
+      variant="outline"
+      className="gap-1 rounded-md px-2 py-0.5 text-xs font-semibold"
+      style={{ background: bg, color, borderColor: 'transparent' }}
+    >
+      <Icon className="h-3 w-3" />
       {label}
-    </span>
+    </Badge>
   )
 }
 
@@ -114,12 +168,8 @@ function AlertDot({ alerts }) {
   if (!alerts?.length) return null
   const { Icon, color, bg, label } = ALERT_META[alerts[0]] || ALERT_META.stuck_on_topic
   return (
-    <span title={alerts.map(a => ALERT_META[a]?.label || a).join(', ')} style={{
-      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      width: 22, height: 22, borderRadius: '50%',
-      background: bg, color, flexShrink: 0,
-    }}>
-      <Icon size={13} weight="bold" />
+    <span title={alerts.map(a => ALERT_META[a]?.label || a).join(', ')} className="inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full" style={{ background: bg, color }}>
+      <Icon className="h-[13px] w-[13px]" />
     </span>
   )
 }
@@ -143,22 +193,13 @@ const ctaBtnStyle = {
 
 function SearchBox({ value, onChange, placeholder, style }) {
   return (
-    <label style={{ position: 'relative', minWidth: 220, flex: '1 1 260px', maxWidth: 360, ...style }}>
-      <MagnifyingGlass size={16} style={{ position: 'absolute', left: 12, top: 13, color: 'var(--color-text-muted)' }} />
-      <input
+    <label className="relative min-w-[220px] max-w-[360px] flex-[1_1_260px]" style={style}>
+      <Search className="absolute left-3 top-[13px] h-4 w-4 text-muted-foreground" />
+      <Input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        style={{
-          minHeight: 42,
-          border: '1px solid var(--color-border)',
-          borderRadius: 'var(--radius-md)',
-          padding: '9px 11px 9px 36px',
-          background: 'var(--color-surface-2)',
-          color: 'var(--color-text)',
-          width: '100%',
-          boxSizing: 'border-box',
-        }}
+        className="min-h-[42px] bg-muted pl-9"
       />
     </label>
   )
@@ -183,26 +224,28 @@ function randomPin() {
 
 function CopyButton({ value, label = 'Copy' }) {
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
+      size="sm"
       onClick={() => navigator.clipboard?.writeText(value || '')}
       title={label}
-      style={{ ...refreshBtnStyle, padding: '4px 8px', minHeight: 30 }}
+      className="h-[30px] gap-1 px-2 text-xs text-muted-foreground"
     >
-      <Copy size={13} />
+      <CopyIcon className="h-[13px] w-[13px]" />
       {label}
-    </button>
+    </Button>
   )
 }
 
 function SecretCell({ value }) {
   const [visible, setVisible] = useState(false)
   return (
-    <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-      <code style={{ fontFamily: 'inherit', color: 'var(--color-text)' }}>{visible ? value || '—' : '••••'}</code>
-      <button type="button" onClick={() => setVisible((v) => !v)} title={visible ? 'Hide' : 'Show'} style={{ ...refreshBtnStyle, padding: 4, minHeight: 28 }}>
-        {visible ? <EyeSlash size={13} /> : <Eye size={13} />}
-      </button>
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <code className="font-inherit text-foreground">{visible ? value || '—' : '••••'}</code>
+      <Button type="button" variant="outline" size="icon" onClick={() => setVisible((v) => !v)} title={visible ? 'Hide' : 'Show'} className="h-7 w-7">
+        {visible ? <EyeOff className="h-[13px] w-[13px]" /> : <EyeIcon className="h-[13px] w-[13px]" />}
+      </Button>
       {value && <CopyButton value={value} label="Copy" />}
     </span>
   )
@@ -1241,6 +1284,57 @@ const TEACHER_TOUR_STEPS = [
   },
 ]
 
+// ── Teacher sidebar nav button (shadcn-styled, same active affordance) ──
+
+function TNavButton({ active, onClick, icon: Icon, children, ...rest }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'flex min-h-[42px] w-full items-center gap-2.5 rounded-xl border-l-[3px] py-2 pl-2.5 pr-3 text-left text-[0.95rem] font-semibold no-underline',
+        active
+          ? 'border-l-primary bg-accent text-accent-foreground'
+          : 'border-l-transparent text-foreground hover:bg-muted'
+      )}
+      {...rest}
+    >
+      <span className="inline-flex shrink-0 items-center justify-center text-inherit">
+        <Icon className="h-[22px] w-[22px]" />
+      </span>
+      <span>{children}</span>
+    </button>
+  )
+}
+
+function TBrandHeader({ subtitle }) {
+  return (
+    <div className="flex items-center gap-2.5 px-1.5 py-0.5">
+      <img src="/icons/icon.svg" alt="LearnLocal" className="block h-10 w-10 object-contain" />
+      <span className="grid gap-px">
+        <span className="font-display text-[1.18rem] font-bold leading-tight">LearnLocal</span>
+        <span className="text-xs text-muted-foreground">{subtitle}</span>
+      </span>
+    </div>
+  )
+}
+
+function TTeacherCard({ teacher }) {
+  return (
+    <div className="flex items-center gap-3 border-y px-1.5 py-3">
+      <Avatar className="h-11 w-11 shrink-0 bg-primary text-lg font-extrabold text-primary-foreground">
+        <AvatarFallback className="bg-transparent text-lg font-extrabold text-primary-foreground">
+          {(teacher?.display_name || teacher?.username || 'T').slice(0, 1).toUpperCase()}
+        </AvatarFallback>
+      </Avatar>
+      <div className="min-w-0">
+        <div className="truncate whitespace-nowrap font-bold">{teacher?.display_name || teacher?.username || 'Teacher'}</div>
+        <div className="text-xs text-muted-foreground">{teacher?.is_admin ? 'Teacher with admin access' : 'Teacher'}</div>
+      </div>
+    </div>
+  )
+}
+
 export default function TeacherDashboard({ initialView = 'overview' }) {
   const navigate = useNavigate()
   const { theme, toggleTheme } = useTheme()
@@ -1513,54 +1607,6 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
 
   // ── Styles ──
 
-  const metricCardStyle = {
-    background: 'var(--color-surface)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius-lg)',
-    padding: '20px 18px',
-    textAlign: 'center',
-    flex: 1,
-    minWidth: 0,
-  }
-
-  const sectionHeadStyle = {
-    fontSize: '1rem',
-    fontWeight: 700,
-    color: 'var(--color-text)',
-    marginBottom: '16px',
-    marginTop: 0,
-  }
-
-  const sidebarNavStyle = (active = false) => ({
-    width: '100%',
-    minHeight: 42,
-    borderRadius: 12,
-    border: 'none',
-    borderLeft: `3px solid ${active ? 'var(--accent)' : 'transparent'}`,
-    background: active ? 'var(--accent-soft)' : 'transparent',
-    color: active ? 'var(--accent-strong)' : 'var(--text)',
-    padding: '9px 12px 9px 10px',
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 11,
-    textDecoration: 'none',
-    textAlign: 'left',
-    fontSize: '0.95rem',
-    fontWeight: 600,
-    boxSizing: 'border-box',
-  })
-
-  const sidebarIconStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    border: 'none',
-    background: 'transparent',
-    color: 'inherit',
-    flexShrink: 0,
-  }
-
   const sidebarSectionStyle = {
     borderTop: '1px solid var(--border)',
     padding: '14px 2px 2px',
@@ -1573,22 +1619,24 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
   return (
     <div className="app-shell" style={{ height: isMobile ? 'auto' : '100vh', overflow: isMobile ? 'visible' : 'hidden', color: 'var(--color-text)' }}>
       {isMobile && (
-        <header style={{ padding: '14px 20px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', position: 'sticky', top: 0, zIndex: 100 }}>
-          <button
+        <header className="sticky top-0 z-[100] flex flex-wrap items-center gap-3 border-b bg-card px-5 py-3.5">
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={() => setMenuOpen(o => !o)}
-            style={{ padding: '8px 12px', border: 'none', background: 'transparent', color: 'var(--color-text)', cursor: 'pointer', minHeight: 44, minWidth: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            className="min-h-11 min-w-11"
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg>
-          </button>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 700, fontSize: '1.1rem', color: 'var(--color-text)' }}>Your Classroom</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: 2 }}>{teacher?.display_name || teacher?.username || 'Teacher'}</div>
+            <Menu className="h-6 w-6" />
+          </Button>
+          <div className="min-w-0 flex-1">
+            <div className="text-[1.1rem] font-bold text-foreground">Your Classroom</div>
+            <div className="mt-0.5 text-xs text-muted-foreground">{teacher?.display_name || teacher?.username || 'Teacher'}</div>
           </div>
-          <button type="button" onClick={() => setView('connect')} style={{ padding: '8px 16px', minHeight: 44, background: 'var(--color-primary)', border: 'none', borderRadius: 'var(--radius-md)', color: 'var(--accent-contrast)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <QrCode size={16} weight="duotone" />
+          <Button type="button" onClick={() => setView('connect')} className="gap-1.5 whitespace-nowrap rounded-xl text-[0.9rem] font-semibold">
+            <QrCodeIcon className="h-4 w-4" />
             Get Students Online
-          </button>
+          </Button>
         </header>
       )}
 
@@ -1596,21 +1644,18 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
         <>
           <div onClick={() => setMenuOpen(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.32)', zIndex: 150 }} />
           <aside className="student-sidebar-scroll" style={{ position: 'fixed', top: 0, left: 0, width: '84vw', height: '100vh', background: 'var(--color-bg)', borderRight: '1px solid var(--color-border)', padding: '20px 16px 16px', display: 'flex', flexDirection: 'column', gap: '14px', zIndex: 160, overflowY: 'auto', boxSizing: 'border-box' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '2px 6px 4px' }}><img src="/icons/icon.svg" alt="LearnLocal" style={{ width: 40, height: 40, display: 'block', objectFit: 'contain' }} /><span style={{ display: 'grid', gap: 1 }}><span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.18rem', lineHeight: 1.1 }}>LearnLocal</span><span style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>Teacher home</span></span></div>
-            <div style={{ padding: '13px 6px', display: 'flex', alignItems: 'center', gap: 12, borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
-              <span style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--accent)', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: '1.2rem', flexShrink: 0 }}>{(teacher?.display_name || teacher?.username || 'T').slice(0, 1).toUpperCase()}</span>
-              <div style={{ minWidth: 0 }}><div style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{teacher?.display_name || teacher?.username || 'Teacher'}</div><div style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>{teacher?.is_admin ? 'Teacher with admin access' : 'Teacher'}</div></div>
-            </div>
+            <TBrandHeader subtitle="Teacher home" />
+            <TTeacherCard teacher={teacher} />
             <NetworkStatusPill variant="inline" fullWidth dropdownAlign="left" />
-            <div style={{ display: 'grid', gap: 3 }}>
-              <button type="button" onClick={() => { setView('overview'); setMenuOpen(false); }} style={sidebarNavStyle(view === 'overview')}><span style={sidebarIconStyle}><Student size={22} weight="duotone" /></span><span>Class Overview</span></button>
-              {teacher?.is_admin && (<button type="button" data-tour="teacher-nav-people" onClick={() => { setView('manage'); setMenuOpen(false); }} style={sidebarNavStyle(view === 'manage')}><span style={sidebarIconStyle}><ShieldCheck size={22} weight="duotone" /></span><span>People</span></button>)}
-              {teacher?.is_admin && (<button type="button" onClick={() => { setView('diagnostics'); setMenuOpen(false); }} style={sidebarNavStyle(view === 'diagnostics')}><span style={sidebarIconStyle}><ClipboardText size={22} weight="duotone" /></span><span>System Health</span></button>)}
-              <button type="button" data-tour="teacher-nav-access" onClick={() => { setView('connect'); setMenuOpen(false); }} style={sidebarNavStyle(view === 'connect')}><span style={sidebarIconStyle}><WifiHigh size={22} weight="duotone" /></span><span>Student Access</span></button>
-              <button type="button" data-tour="teacher-nav-materials" onClick={() => { setView('materials'); setMenuOpen(false); }} style={sidebarNavStyle(view === 'materials')}><span style={sidebarIconStyle}><UploadSimple size={22} weight="duotone" /></span><span>Teaching Materials</span></button>
-              <button type="button" data-tour="teacher-nav-quiz" onClick={() => { setView('quiz-builder'); setMenuOpen(false); }} style={sidebarNavStyle(view === 'quiz-builder')}><span style={sidebarIconStyle}><Plus size={22} weight="duotone" /></span><span>Build a Quiz</span></button>
-              <button type="button" onClick={() => { setView('live-class'); setMenuOpen(false); }} style={sidebarNavStyle(view === 'live-class')}><span style={sidebarIconStyle}><Radio size={22} weight="duotone" /></span><span>Teach Live</span></button>
-              <button type="button" onClick={() => { setCalendarOpen(true); setMenuOpen(false); }} style={sidebarNavStyle(false)}><span style={sidebarIconStyle}><CalendarDots size={22} weight="duotone" /></span><span>Plan a Lesson</span></button>
+            <div className="grid gap-1">
+              <TNavButton active={view === 'overview'} onClick={() => { setView('overview'); setMenuOpen(false); }} icon={GraduationCap}>Class Overview</TNavButton>
+              {teacher?.is_admin && (<TNavButton active={view === 'manage'} onClick={() => { setView('manage'); setMenuOpen(false); }} data-tour="teacher-nav-people" icon={ShieldCheckIcon}>People</TNavButton>)}
+              {teacher?.is_admin && (<TNavButton active={view === 'diagnostics'} onClick={() => { setView('diagnostics'); setMenuOpen(false); }} icon={ClipboardList}>System Health</TNavButton>)}
+              <TNavButton active={view === 'connect'} onClick={() => { setView('connect'); setMenuOpen(false); }} data-tour="teacher-nav-access" icon={Wifi}>Student Access</TNavButton>
+              <TNavButton active={view === 'materials'} onClick={() => { setView('materials'); setMenuOpen(false); }} data-tour="teacher-nav-materials" icon={Upload}>Teaching Materials</TNavButton>
+              <TNavButton active={view === 'quiz-builder'} onClick={() => { setView('quiz-builder'); setMenuOpen(false); }} data-tour="teacher-nav-quiz" icon={PlusIcon}>Build a Quiz</TNavButton>
+              <TNavButton active={view === 'live-class'} onClick={() => { setView('live-class'); setMenuOpen(false); }} icon={RadioIcon}>Teach Live</TNavButton>
+              <TNavButton active={false} onClick={() => { setCalendarOpen(true); setMenuOpen(false); }} icon={CalendarDays}>Plan a Lesson</TNavButton>
               <div style={sidebarSectionStyle}>
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 700 }}>Language for Reports</span>
                 <LanguageSelect
@@ -1626,14 +1671,14 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
               <div style={sidebarSectionStyle}>
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 700 }}>Class Report by Week</span>
                 <input type="week" value={selectedWeek} onChange={e => setSelectedWeek(e.target.value)} style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '8px 10px', fontSize: '0.82rem', background: 'var(--surface-soft)', color: 'var(--text)', minHeight: 38, cursor: 'pointer', width: '100%', boxSizing: 'border-box' }} />
-                <button type="button" onClick={handleDownloadReport} disabled={reportLoading} style={{ ...ctaBtnStyle, justifyContent: 'center', minHeight: 42, fontWeight: 700, opacity: reportLoading ? 0.72 : 1 }}>{reportLoading && <Spinner size={14} color="#fff" />}{reportLoading ? 'Preparing…' : 'Download Report'}</button>
-                <button type="button" onClick={handleDownloadAllCards} disabled={cardsLoading || allStudents.length === 0} title="Download one PDF report card per student" style={{ ...ctaBtnStyle, justifyContent: 'center', minHeight: 42, fontWeight: 700, background: 'var(--surface-soft)', color: 'var(--text)', border: '1px solid var(--border)', opacity: cardsLoading ? 0.72 : 1 }}>{cardsLoading ? 'Saving cards…' : `Print All Report Cards (${allStudents.length})`}</button>
+                <Button type="button" onClick={handleDownloadReport} disabled={reportLoading} className="min-h-[42px] justify-center font-bold">{reportLoading && <Spinner size={14} color="#fff" />}{reportLoading ? 'Preparing…' : 'Download Report'}</Button>
+                <Button type="button" variant="outline" onClick={handleDownloadAllCards} disabled={cardsLoading || allStudents.length === 0} title="Download one PDF report card per student" className="min-h-[42px] justify-center font-bold">{cardsLoading ? 'Saving cards…' : `Print All Report Cards (${allStudents.length})`}</Button>
               </div>
             </div>
             <div style={{ marginTop: 'auto', display: 'grid', gap: 10 }}>
-              <button type="button" onClick={toggleTheme} className="pill-button">{theme === 'dark' ? <Sun size={18} weight="duotone" /> : <Moon size={18} weight="duotone" />}<span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button>
-              <button type="button" onClick={() => setPasswordOpen(true)} className="pill-button"><Key size={18} weight="duotone" /><span>Update Password</span></button>
-              <button type="button" onClick={handleSignOut} className="pill-button"><SignOut size={18} weight="duotone" /><span>Sign Out</span></button>
+              <Button type="button" variant="outline" onClick={toggleTheme} className="w-full justify-start rounded-full">{theme === 'dark' ? <SunIcon className="h-[18px] w-[18px]" /> : <MoonIcon className="h-[18px] w-[18px]" />}<span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></Button>
+              <Button type="button" variant="outline" onClick={() => setPasswordOpen(true)} className="w-full justify-start rounded-full"><KeyRound className="h-[18px] w-[18px]" /><span>Update Password</span></Button>
+              <Button type="button" variant="outline" onClick={handleSignOut} className="w-full justify-start rounded-full"><LogOut className="h-[18px] w-[18px]" /><span>Sign Out</span></Button>
             </div>
             {passwordOpen && <ChangePasswordModal onClose={() => setPasswordOpen(false)} />}
             <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', textAlign: 'center', opacity: 0.7 }}>{dataUpdatedAt ? (secsAgo < 5 ? 'Up to date' : `Refreshed ${secsAgo}s ago`) : (isLoading ? 'Loading...' : '—')}</span>
@@ -1644,21 +1689,18 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : `${sidebarWidth}px minmax(0, 1fr)`, height: isMobile ? 'auto' : '100vh' }}>
         {!isMobile && (
           <aside className="student-sidebar-scroll" style={{ height: '100vh', minHeight: 0, background: 'var(--color-bg)', borderRight: '1px solid var(--color-border)', padding: '20px 16px 16px', display: 'flex', flexDirection: 'column', gap: '14px', overflowY: 'auto', boxSizing: 'border-box' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '2px 6px 4px' }}><img src="/icons/icon.svg" alt="LearnLocal" style={{ width: 40, height: 40, display: 'block', objectFit: 'contain' }} /><span style={{ display: 'grid', gap: 1 }}><span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.18rem', lineHeight: 1.1 }}>LearnLocal</span><span style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>Teacher home</span></span></div>
-            <div style={{ padding: '13px 6px', display: 'flex', alignItems: 'center', gap: 12, borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
-              <span style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--accent)', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: '1.2rem', flexShrink: 0 }}>{(teacher?.display_name || teacher?.username || 'T').slice(0, 1).toUpperCase()}</span>
-              <div style={{ minWidth: 0 }}><div style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{teacher?.display_name || teacher?.username || 'Teacher'}</div><div style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>{teacher?.is_admin ? 'Teacher with admin access' : 'Teacher'}</div></div>
-            </div>
+            <TBrandHeader subtitle="Teacher home" />
+            <TTeacherCard teacher={teacher} />
             <NetworkStatusPill variant="inline" fullWidth dropdownAlign="left" />
-            <div style={{ display: 'grid', gap: 3 }}>
-            <button type="button" onClick={() => setView('overview')} style={sidebarNavStyle(view === 'overview')}><span style={sidebarIconStyle}><Student size={22} weight="duotone" /></span><span>Class Overview</span></button>
-              {teacher?.is_admin && (<button type="button" data-tour="teacher-nav-people" onClick={() => setView('manage')} style={sidebarNavStyle(view === 'manage')}><span style={sidebarIconStyle}><ShieldCheck size={22} weight="duotone" /></span><span>People</span></button>)}
-              {teacher?.is_admin && (<button type="button" onClick={() => setView('diagnostics')} style={sidebarNavStyle(view === 'diagnostics')}><span style={sidebarIconStyle}><ClipboardText size={22} weight="duotone" /></span><span>System Health</span></button>)}
-              <button type="button" data-tour="teacher-nav-access" onClick={() => setView('connect')} style={sidebarNavStyle(view === 'connect')}><span style={sidebarIconStyle}><WifiHigh size={22} weight="duotone" /></span><span>Student Access</span></button>
-              <button type="button" data-tour="teacher-nav-materials" onClick={() => setView('materials')} style={sidebarNavStyle(view === 'materials')}><span style={sidebarIconStyle}><UploadSimple size={22} weight="duotone" /></span><span>Teaching Materials</span></button>
-              <button type="button" data-tour="teacher-nav-quiz" onClick={() => setView('quiz-builder')} style={sidebarNavStyle(view === 'quiz-builder')}><span style={sidebarIconStyle}><Plus size={22} weight="duotone" /></span><span>Build a Quiz</span></button>
-              <button type="button" onClick={() => setView('live-class')} style={sidebarNavStyle(view === 'live-class')}><span style={sidebarIconStyle}><Radio size={22} weight="duotone" /></span><span>Teach Live</span></button>
-              <button type="button" onClick={() => setCalendarOpen(true)} style={sidebarNavStyle(false)}><span style={sidebarIconStyle}><CalendarDots size={22} weight="duotone" /></span><span>Plan a Lesson</span></button>
+            <div className="grid gap-1">
+            <TNavButton active={view === 'overview'} onClick={() => setView('overview')} icon={GraduationCap}>Class Overview</TNavButton>
+              {teacher?.is_admin && (<TNavButton active={view === 'manage'} onClick={() => setView('manage')} data-tour="teacher-nav-people" icon={ShieldCheckIcon}>People</TNavButton>)}
+              {teacher?.is_admin && (<TNavButton active={view === 'diagnostics'} onClick={() => setView('diagnostics')} icon={ClipboardList}>System Health</TNavButton>)}
+              <TNavButton active={view === 'connect'} onClick={() => setView('connect')} data-tour="teacher-nav-access" icon={Wifi}>Student Access</TNavButton>
+              <TNavButton active={view === 'materials'} onClick={() => setView('materials')} data-tour="teacher-nav-materials" icon={Upload}>Teaching Materials</TNavButton>
+              <TNavButton active={view === 'quiz-builder'} onClick={() => setView('quiz-builder')} data-tour="teacher-nav-quiz" icon={PlusIcon}>Build a Quiz</TNavButton>
+              <TNavButton active={view === 'live-class'} onClick={() => setView('live-class')} icon={RadioIcon}>Teach Live</TNavButton>
+              <TNavButton active={false} onClick={() => setCalendarOpen(true)} icon={CalendarDays}>Plan a Lesson</TNavButton>
               <div style={sidebarSectionStyle}>
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 700 }}>Language for Reports</span>
                 <LanguageSelect
@@ -1674,14 +1716,14 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
               <div style={sidebarSectionStyle}>
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 700 }}>Class Report by Week</span>
                 <input type="week" value={selectedWeek} onChange={e => setSelectedWeek(e.target.value)} style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '8px 10px', fontSize: '0.82rem', background: 'var(--surface-soft)', color: 'var(--text)', minHeight: 38, cursor: 'pointer', width: '100%', boxSizing: 'border-box' }} />
-                <button type="button" onClick={handleDownloadReport} disabled={reportLoading} style={{ ...ctaBtnStyle, justifyContent: 'center', minHeight: 42, fontWeight: 700, opacity: reportLoading ? 0.72 : 1 }}>{reportLoading && <Spinner size={14} color="#fff" />}{reportLoading ? 'Preparing…' : 'Download Report'}</button>
-                <button type="button" onClick={handleDownloadAllCards} disabled={cardsLoading || allStudents.length === 0} title="Download one PDF report card per student" style={{ ...ctaBtnStyle, justifyContent: 'center', minHeight: 42, fontWeight: 700, background: 'var(--surface-soft)', color: 'var(--text)', border: '1px solid var(--border)', opacity: cardsLoading ? 0.72 : 1 }}>{cardsLoading ? 'Saving cards…' : `Print All Report Cards (${allStudents.length})`}</button>
+                <Button type="button" onClick={handleDownloadReport} disabled={reportLoading} className="min-h-[42px] justify-center font-bold">{reportLoading && <Spinner size={14} color="#fff" />}{reportLoading ? 'Preparing…' : 'Download Report'}</Button>
+                <Button type="button" variant="outline" onClick={handleDownloadAllCards} disabled={cardsLoading || allStudents.length === 0} title="Download one PDF report card per student" className="min-h-[42px] justify-center font-bold">{cardsLoading ? 'Saving cards…' : `Print All Report Cards (${allStudents.length})`}</Button>
               </div>
             </div>
             <div style={{ marginTop: 'auto', display: 'grid', gap: 10 }}>
-              <button type="button" onClick={toggleTheme} className="pill-button">{theme === 'dark' ? <Sun size={18} weight="duotone" /> : <Moon size={18} weight="duotone" />}<span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button>
-              <button type="button" onClick={() => setPasswordOpen(true)} className="pill-button"><Key size={18} weight="duotone" /><span>Update Password</span></button>
-              <button type="button" onClick={handleSignOut} className="pill-button"><SignOut size={18} weight="duotone" /><span>Sign Out</span></button>
+              <Button type="button" variant="outline" onClick={toggleTheme} className="w-full justify-start rounded-full">{theme === 'dark' ? <SunIcon className="h-[18px] w-[18px]" /> : <MoonIcon className="h-[18px] w-[18px]" />}<span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></Button>
+              <Button type="button" variant="outline" onClick={() => setPasswordOpen(true)} className="w-full justify-start rounded-full"><KeyRound className="h-[18px] w-[18px]" /><span>Update Password</span></Button>
+              <Button type="button" variant="outline" onClick={handleSignOut} className="w-full justify-start rounded-full"><LogOut className="h-[18px] w-[18px]" /><span>Sign Out</span></Button>
             </div>
             {passwordOpen && <ChangePasswordModal onClose={() => setPasswordOpen(false)} />}
             <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', textAlign: 'center', opacity: 0.7 }}>{dataUpdatedAt ? (secsAgo < 5 ? 'Up to date' : `Refreshed ${secsAgo}s ago`) : (isLoading ? 'Loading...' : '—')}</span>
@@ -1708,51 +1750,51 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
                   <h1 style={{ margin: 0, fontSize: isMobile ? '1.2rem' : '1.35rem', color: 'var(--color-text)' }}>Class at a Glance</h1>
                   <p style={{ margin: '5px 0 0', color: 'var(--color-text-muted)', fontSize: isMobile ? '0.85rem' : '0.9rem' }}>Your students, materials, and quizzes, plus the link and QR code to get everyone in.</p>
                 </div>
-                {isMobile && <button type="button" onClick={() => setView('connect')} style={{ ...ctaBtnStyle, minHeight: 42, fontWeight: 700, whiteSpace: 'nowrap' }}><QrCode size={16} weight="duotone" />Connect Students</button>}
-                <button type="button" onClick={tour.start} className="pill-button" style={{ fontWeight: 700, whiteSpace: 'nowrap' }}><Sparkle size={16} weight="duotone" />Replay tour</button>
+                {isMobile && <Button type="button" onClick={() => setView('connect')} className="min-h-[42px] whitespace-nowrap font-bold"><QrCodeIcon className="h-4 w-4" />Connect Students</Button>}
+                <Button type="button" variant="outline" onClick={tour.start} className="whitespace-nowrap rounded-full font-bold"><SparklesIcon className="h-4 w-4" />Replay tour</Button>
               </section>
 
-              {error && <p style={{ color: 'var(--color-danger)', marginBottom: 16 }}>We could not load your dashboard: {error.message}</p>}
+              {error && <Alert variant="destructive" className="mb-4"><AlertDescription>We could not load your dashboard: {error.message}</AlertDescription></Alert>}
 
-              <div data-tour="teacher-glance" style={{ display: 'flex', gap: isMobile ? '12px' : '16px', marginBottom: isMobile ? '24px' : '28px', flexWrap: 'wrap' }}>
-                <div style={metricCardStyle}><div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--color-primary)' }}>{isLoading ? '—' : allStudents.length}</div><div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: 4 }}>Students in class</div></div>
-                <div style={metricCardStyle}><div style={{ fontSize: '2rem', fontWeight: 800, color: alertedStudents.length > 0 ? '#EF9F27' : 'var(--color-success)' }}>{isLoading ? '—' : alertedStudents.length}</div><div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: 4 }}>Students to check in on</div></div>
-                <div style={metricCardStyle}><div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--color-primary)' }}>{isLoading ? '—' : (heatmapData?.topics?.length ?? '—')}</div><div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: 4 }}>Topics covered so far</div></div>
+              <div data-tour="teacher-glance" className="mb-7 flex flex-wrap gap-4">
+                <Card className="min-w-0 flex-1 p-[20px_18px] text-center"><div className="text-[2rem] font-extrabold text-primary">{isLoading ? '—' : allStudents.length}</div><div className="mt-1 text-[0.85rem] text-muted-foreground">Students in class</div></Card>
+                <Card className="min-w-0 flex-1 p-[20px_18px] text-center"><div className="text-[2rem] font-extrabold" style={{ color: alertedStudents.length > 0 ? '#EF9F27' : 'hsl(var(--success))' }}>{isLoading ? '—' : alertedStudents.length}</div><div className="mt-1 text-[0.85rem] text-muted-foreground">Students to check in on</div></Card>
+                <Card className="min-w-0 flex-1 p-[20px_18px] text-center"><div className="text-[2rem] font-extrabold text-primary">{isLoading ? '—' : (heatmapData?.topics?.length ?? '—')}</div><div className="mt-1 text-[0.85rem] text-muted-foreground">Topics covered so far</div></Card>
               </div>
 
               <TeacherHackathonTools students={allStudents} />
 
               {alertedStudents.length > 0 && (
-                <section style={{ marginBottom: isMobile ? '24px' : '32px' }}>
-                  <h2 style={sectionHeadStyle}>Worth a Check-In</h2>
-                  <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
+                <section className="mb-8">
+                  <h2 className="mb-4 text-base font-bold text-foreground">Worth a Check-In</h2>
+                  <Card className="overflow-hidden p-0">
                     {alertedStudents.map((student, i) => (
-                      <div key={student.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 16px', flexWrap: 'wrap', borderBottom: i < alertedStudents.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
+                      <div key={student.id} className={cn('flex flex-wrap items-center gap-3 px-4 py-3.5', i < alertedStudents.length - 1 && 'border-b')}>
                         <AlertDot alerts={student.alerts} />
-                        <Link to={`/teacher/student/${student.id}`} style={{ fontWeight: 600, flex: 1, minWidth: 80, color: 'var(--color-text)', textDecoration: 'none' }}>{student.name}</Link>
-                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{student.alerts.map(a => <AlertBadge key={a} type={a} />)}</div>
-                        <span style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>{Math.round((student.mastery_avg || 0) * 100)}% average mastery</span>
+                        <Link to={`/teacher/student/${student.id}`} className="min-w-[80px] flex-1 font-semibold text-foreground no-underline">{student.name}</Link>
+                        <div className="flex flex-wrap gap-1.5">{student.alerts.map(a => <AlertBadge key={a} type={a} />)}</div>
+                        <span className="text-[0.82rem] text-muted-foreground">{Math.round((student.mastery_avg || 0) * 100)}% average mastery</span>
                       </div>
                     ))}
-                  </div>
+                  </Card>
                 </section>
               )}
 
-              <section data-tour="teacher-topics" style={{ marginBottom: isMobile ? '24px' : '32px' }}>
-                <h2 style={sectionHeadStyle}>How Each Topic Is Landing</h2>
-                <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '20px 16px' }}>{isLoading ? <p style={{ color: 'var(--color-text-muted)' }}>Loading...</p> : heatmapData ? <HeatmapFromApi data={heatmapData} /> : <TopicHeatmap students={allStudents} />}<HeatmapLegend /></div>
+              <section data-tour="teacher-topics" className="mb-8">
+                <h2 className="mb-4 text-base font-bold text-foreground">How Each Topic Is Landing</h2>
+                <Card><CardContent className="px-4 py-5">{isLoading ? <p className="text-muted-foreground">Loading...</p> : heatmapData ? <HeatmapFromApi data={heatmapData} /> : <TopicHeatmap students={allStudents} />}<HeatmapLegend /></CardContent></Card>
               </section>
 
               <TeacherCopilot />
 
-              <section style={{ marginBottom: isMobile ? '24px' : '32px' }}>
-                <div style={{ display: isMobile ? 'grid' : 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, gap: 12, flexWrap: 'wrap', gridTemplateColumns: isMobile ? '1fr' : undefined }}>
-                  <h2 style={{ ...sectionHeadStyle, marginBottom: 0 }}>Teaching Materials</h2>
+              <section className="mb-6 lg:mb-8">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="m-0 text-base font-bold text-foreground">Teaching Materials</h2>
                   <SearchBox value={materialSearch} onChange={setMaterialSearch} placeholder="Search by title or who added it..." />
-                  <div style={{ display: 'flex', gap: 8 }}><button type="button" onClick={() => refetchMaterials()} style={refreshBtnStyle}><ArrowClockwise size={14} /> Refresh</button><button type="button" onClick={() => setView('materials')} style={ctaBtnStyle}><UploadSimple size={14} /> Add New</button></div>
+                  <div className="flex gap-2"><Button type="button" variant="outline" size="sm" onClick={() => refetchMaterials()} className="gap-1.5"><RefreshCw className="h-3.5 w-3.5" /> Refresh</Button><Button type="button" size="sm" onClick={() => setView('materials')} className="gap-1.5"><Upload className="h-3.5 w-3.5" /> Add New</Button></div>
                 </div>
                 {isMobile && (
-                  <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
+                  <Card className="overflow-hidden p-0">
                     {!materials || materials.length === 0 ? (
                       <div style={{ padding: '32px 20px', textAlign: 'center', color: 'var(--color-text-muted)' }}><FileText size={32} weight="duotone" color="var(--color-primary)" style={{ marginBottom: 8 }} /><div style={{ fontWeight: 600, marginBottom: 6, color: 'var(--color-text)' }}>Nothing here yet</div><div style={{ fontSize: '0.85rem', marginBottom: 16, maxWidth: 340, margin: '0 auto 16px' }}>Add PDFs or images and the tutor will draw on them in lessons with your class.</div><button type="button" onClick={() => setView('materials')} style={{ ...ctaBtnStyle, display: 'inline-flex' }}><UploadSimple size={14} /> Add your first file</button></div>
                     ) : (
@@ -1766,21 +1808,21 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
                         ))}
                       </div>
                     )}
-                  </div>
+                  </Card>
                 )}
-                <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflow: 'hidden', display: isMobile ? 'none' : 'block' }}>
-                  {!materials || materials.length === 0 ? <div style={{ padding: '32px 20px', textAlign: 'center', color: 'var(--color-text-muted)' }}><FileText size={32} weight="duotone" color="var(--color-primary)" style={{ marginBottom: 8 }} /><div style={{ fontWeight: 600, marginBottom: 6, color: 'var(--color-text)' }}>Nothing here yet</div><div style={{ fontSize: '0.85rem', marginBottom: 16, maxWidth: 340, margin: '0 auto 16px' }}>Add PDFs or images and the tutor will draw on them in lessons with your class.</div><button type="button" onClick={() => setView('materials')} style={{ ...ctaBtnStyle, display: 'inline-flex' }}><UploadSimple size={14} /> Add your first file</button></div> : <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: isMobile ? '100%' : 760 }}><thead><tr style={{ borderBottom: '1px solid var(--color-border)' }}>{['Title', 'Subject', 'Pages', 'Added by', 'Added'].map(h => <th key={h} style={{ padding: '10px 14px', textAlign: 'left', fontSize: '0.8rem', color: 'var(--color-text-muted)', fontWeight: 600, whiteSpace: isMobile ? 'normal' : 'nowrap' }}>{h}</th>)}</tr></thead><tbody>{filteredMaterials.length === 0 ? <tr><td colSpan={5} style={{ padding: '18px 14px', textAlign: 'center', color: 'var(--color-text-muted)' }}>Nothing matches that search.</td></tr> : filteredMaterials.slice(0, 8).map((m, i) => <tr key={m.id} style={{ borderBottom: i < Math.min(filteredMaterials.length, 8) - 1 ? '1px solid var(--color-border)' : 'none' }}><td style={{ padding: '10px 14px', fontWeight: 500, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.title}</td><td style={{ padding: '10px 14px', color: 'var(--color-text-muted)' }}>{m.subject || '—'}</td><td style={{ padding: '10px 14px', color: 'var(--color-text-muted)' }}>{m.page_count || 1}</td><td style={{ padding: '10px 14px', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{m.uploaded_by_username || m.uploaded_by_display_name || '-'}</td><td style={{ padding: '10px 14px', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{relativeTime(m.created_at)}</td></tr>)}</tbody></table>}
-                </div>
+                <Card className={cn('overflow-hidden p-0', isMobile && 'hidden')}>
+                  {!materials || materials.length === 0 ? <div className="px-5 py-8 text-center text-muted-foreground"><FileTextIcon className="mx-auto mb-2 h-8 w-8 text-primary" /><div className="mb-1.5 font-semibold text-foreground">Nothing here yet</div><div className="mx-auto mb-4 max-w-[340px] text-[0.85rem]">Add PDFs or images and the tutor will draw on them in lessons with your class.</div><Button type="button" onClick={() => setView('materials')} className="inline-flex gap-1.5 text-sm"><Upload className="h-3.5 w-3.5" /> Add your first file</Button></div> : <Table className="min-w-[760px]"><TableHeader><TableRow>{['Title', 'Subject', 'Pages', 'Added by', 'Added'].map(h => <TableHead key={h} className="whitespace-nowrap">{h}</TableHead>)}</TableRow></TableHeader><TableBody>{filteredMaterials.length === 0 ? <TableRow><TableCell colSpan={5} className="px-3.5 py-[18px] text-center text-muted-foreground">Nothing matches that search.</TableCell></TableRow> : filteredMaterials.slice(0, 8).map((m) => <TableRow key={m.id}><TableCell className="max-w-[220px] truncate font-medium">{m.title}</TableCell><TableCell className="text-muted-foreground">{m.subject || '—'}</TableCell><TableCell className="text-muted-foreground">{m.page_count || 1}</TableCell><TableCell className="whitespace-nowrap text-muted-foreground">{m.uploaded_by_username || m.uploaded_by_display_name || '-'}</TableCell><TableCell className="whitespace-nowrap text-muted-foreground">{relativeTime(m.created_at)}</TableCell></TableRow>)}</TableBody></Table>}
+                </Card>
               </section>
 
-              <section style={{ marginBottom: isMobile ? '24px' : '32px' }}>
-                <div style={{ display: isMobile ? 'grid' : 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, gap: 12, flexWrap: 'wrap', gridTemplateColumns: isMobile ? '1fr' : undefined }}>
-                  <h2 style={{ ...sectionHeadStyle, marginBottom: 0 }}>Your Quizzes</h2>
+              <section className="mb-6 lg:mb-8">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="m-0 text-base font-bold text-foreground">Your Quizzes</h2>
                   <SearchBox value={quizSearch} onChange={setQuizSearch} placeholder="Search by title or who made it..." />
-                  <div style={{ display: 'flex', gap: 8 }}><button type="button" onClick={() => refetchQuizzes()} style={refreshBtnStyle}><ArrowClockwise size={14} /> Refresh</button><button type="button" onClick={() => setView('quiz-builder')} style={ctaBtnStyle}><Plus size={14} /> New Quiz</button></div>
+                  <div className="flex gap-2"><Button type="button" variant="outline" size="sm" onClick={() => refetchQuizzes()} className="gap-1.5"><RefreshCw className="h-3.5 w-3.5" /> Refresh</Button><Button type="button" size="sm" onClick={() => setView('quiz-builder')} className="gap-1.5"><PlusIcon className="h-3.5 w-3.5" /> New Quiz</Button></div>
                 </div>
                 {isMobile && (
-                  <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
+                  <Card className="overflow-hidden p-0">
                     {!quizzes || quizzes.length === 0 ? (
                       <div style={{ padding: '32px 20px', textAlign: 'center', color: 'var(--color-text-muted)' }}><ClipboardText size={32} weight="duotone" color="var(--color-primary)" style={{ marginBottom: 8 }} /><div style={{ fontWeight: 600, marginBottom: 6, color: 'var(--color-text)' }}>No quizzes created yet</div><div style={{ fontSize: '0.85rem', marginBottom: 16, maxWidth: 340, margin: '0 auto 16px' }}>Build short quizzes to help your class practise and remember what you have covered.</div><button type="button" onClick={() => setView('quiz-builder')} style={{ ...ctaBtnStyle, display: 'inline-flex' }}><Plus size={14} /> Build your first quiz</button></div>
                     ) : (
@@ -1794,41 +1836,41 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
                         ))}
                       </div>
                     )}
-                  </div>
+                  </Card>
                 )}
-                <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflow: 'auto', display: isMobile ? 'none' : 'block' }}>
-                  {!quizzes || quizzes.length === 0 ? <div style={{ padding: '32px 20px', textAlign: 'center', color: 'var(--color-text-muted)' }}><ClipboardText size={32} weight="duotone" color="var(--color-primary)" style={{ marginBottom: 8 }} /><div style={{ fontWeight: 600, marginBottom: 6, color: 'var(--color-text)' }}>No quizzes created yet</div><div style={{ fontSize: '0.85rem', marginBottom: 16, maxWidth: 340, margin: '0 auto 16px' }}>Build short quizzes to help your class practise and remember what you have covered.</div><button type="button" onClick={() => setView('quiz-builder')} style={{ ...ctaBtnStyle, display: 'inline-flex' }}><Plus size={14} /> Build your first quiz</button></div> : <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: isMobile ? '100%' : 760 }}><thead><tr style={{ borderBottom: '1px solid var(--color-border)' }}>{['Title', 'Subject', 'Questions', 'Made by', 'Given to'].map(h => <th key={h} style={{ padding: '10px 14px', textAlign: 'left', fontSize: '0.8rem', color: 'var(--color-text-muted)', fontWeight: 600, whiteSpace: isMobile ? 'normal' : 'nowrap' }}>{h}</th>)}</tr></thead><tbody>{filteredQuizzes.length === 0 ? <tr><td colSpan={5} style={{ padding: '18px 14px', textAlign: 'center', color: 'var(--color-text-muted)' }}>Nothing matches that search.</td></tr> : filteredQuizzes.slice(0, 8).map((q, i) => <tr key={q.id} style={{ borderBottom: i < Math.min(filteredQuizzes.length, 8) - 1 ? '1px solid var(--color-border)' : 'none' }}><td style={{ padding: '10px 14px', fontWeight: 500, maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{q.title}</td><td style={{ padding: '10px 14px', color: 'var(--color-text-muted)' }}>{q.subject || '—'}</td><td style={{ padding: '10px 14px', color: 'var(--color-text-muted)' }}>{Array.isArray(q.questions) ? q.questions.length : '—'}</td><td style={{ padding: '10px 14px', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{q.created_by_username || q.created_by_display_name || '-'}</td><td style={{ padding: '10px 14px', color: 'var(--color-text-muted)' }}>{q.assigned_to === 'all' ? 'All students' : 'Selected students'}</td></tr>)}</tbody></table>}
-                </div>
+                <Card className={cn('overflow-auto p-0', isMobile && 'hidden')}>
+                  {!quizzes || quizzes.length === 0 ? <div className="px-5 py-8 text-center text-muted-foreground"><ClipboardList className="mx-auto mb-2 h-8 w-8 text-primary" /><div className="mb-1.5 font-semibold text-foreground">No quizzes created yet</div><div className="mx-auto mb-4 max-w-[340px] text-[0.85rem]">Build short quizzes to help your class practise and remember what you have covered.</div><Button type="button" onClick={() => setView('quiz-builder')} className="inline-flex gap-1.5 text-sm"><PlusIcon className="h-3.5 w-3.5" /> Build your first quiz</Button></div> : <Table className="min-w-[760px]"><TableHeader><TableRow>{['Title', 'Subject', 'Questions', 'Made by', 'Given to'].map(h => <TableHead key={h} className="whitespace-nowrap">{h}</TableHead>)}</TableRow></TableHeader><TableBody>{filteredQuizzes.length === 0 ? <TableRow><TableCell colSpan={5} className="px-3.5 py-[18px] text-center text-muted-foreground">Nothing matches that search.</TableCell></TableRow> : filteredQuizzes.slice(0, 8).map((q) => <TableRow key={q.id}><TableCell className="max-w-[200px] truncate font-medium">{q.title}</TableCell><TableCell className="text-muted-foreground">{q.subject || '—'}</TableCell><TableCell className="text-muted-foreground">{Array.isArray(q.questions) ? q.questions.length : '—'}</TableCell><TableCell className="whitespace-nowrap text-muted-foreground">{q.created_by_username || q.created_by_display_name || '-'}</TableCell><TableCell className="text-muted-foreground">{q.assigned_to === 'all' ? 'All students' : 'Selected students'}</TableCell></TableRow>)}</TableBody></Table>}
+                </Card>
               </section>
 
-              <section>
-                <h2 style={sectionHeadStyle}>Everyone in Your Class</h2>
+              <section className="mb-6 lg:mb-8">
+                <h2 className="mb-4 text-base font-bold text-foreground">Everyone in Your Class</h2>
                 {isMobile && (
-                  <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
-                    {isLoading ? <p style={{ padding: 16, color: 'var(--color-text-muted)' }}>Loading...</p> : allStudents.length === 0 ? <div style={{ padding: '40px 24px', textAlign: 'center', color: 'var(--color-text-muted)' }}><ChalkboardTeacher size={36} weight="duotone" color="var(--color-primary)" style={{ marginBottom: 10 }} /><div style={{ fontWeight: 700, fontSize: '1.05rem', marginBottom: 8, color: 'var(--color-text)' }}>Your class list is empty</div><div style={{ fontSize: '0.9rem', maxWidth: 380, margin: '0 auto', lineHeight: 1.6 }}>Open Student Access to share the QR code and address for your classroom hotspot.</div></div> : (
-                      <div style={{ display: 'grid', gap: 10, padding: 10 }}>
+                  <Card className="overflow-hidden p-0">
+                    {isLoading ? <p className="p-4 text-muted-foreground">Loading...</p> : allStudents.length === 0 ? <div className="px-6 py-10 text-center text-muted-foreground"><Presentation className="mx-auto mb-2.5 h-9 w-9 text-primary" /><div className="mb-2 text-[1.05rem] font-bold text-foreground">Your class list is empty</div><div className="mx-auto max-w-[380px] text-[0.9rem] leading-relaxed">Open Student Access to share the QR code and address for your classroom hotspot.</div></div> : (
+                      <div className="grid gap-2.5 p-2.5">
                         {allStudents.map((s) => (
-                          <button key={s.id} type="button" onClick={() => navigate(`/teacher/student/${s.id}`)} style={{ border: '1px solid var(--color-border)', borderRadius: 12, background: 'var(--color-surface-2)', padding: 12, display: 'grid', gap: 8, textAlign: 'left', cursor: 'pointer', color: 'var(--color-text)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <button key={s.id} type="button" onClick={() => navigate(`/teacher/student/${s.id}`)} className="grid gap-2 rounded-xl border bg-muted p-3 text-left text-foreground">
+                            <div className="flex items-center gap-2.5">
                               <AlertDot alerts={s.alerts} />
-                              <span style={{ fontWeight: 800, flex: 1, minWidth: 0, wordBreak: 'break-word' }}>{s.name}</span>
+                              <span className="min-w-0 flex-1 break-words font-extrabold">{s.name}</span>
                               {s.mastery_summary?.length > 0 ? <MasteryBadge level={s.mastery_summary[0]?.level} /> : null}
                             </div>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, color: 'var(--color-text-muted)', fontSize: '0.84rem' }}>
+                            <div className="flex flex-wrap gap-2 text-[0.84rem] text-muted-foreground">
                               <span>{s.language}</span>
                               <span>Grade {s.grade_level}</span>
                               <span>{Math.round((s.mastery_avg || 0) * 100)}% average mastery</span>
                             </div>
-                            <div style={{ color: 'var(--color-text-muted)', fontSize: '0.82rem' }}>{relativeTime(s.last_active)}</div>
+                            <div className="text-[0.82rem] text-muted-foreground">{relativeTime(s.last_active)}</div>
                           </button>
                         ))}
                       </div>
                     )}
-                  </div>
+                  </Card>
                 )}
-                <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflow: 'hidden', overflowX: 'auto', display: isMobile ? 'none' : 'block' }}>
-                  {isLoading ? <p style={{ padding: 16, color: 'var(--color-text-muted)' }}>Loading...</p> : allStudents.length === 0 ? <div style={{ padding: '40px 24px', textAlign: 'center', color: 'var(--color-text-muted)' }}><ChalkboardTeacher size={36} weight="duotone" color="var(--color-primary)" style={{ marginBottom: 10 }} /><div style={{ fontWeight: 700, fontSize: '1.05rem', marginBottom: 8, color: 'var(--color-text)' }}>Your class list is empty</div><div style={{ fontSize: '0.9rem', maxWidth: 380, margin: '0 auto', lineHeight: 1.6 }}>Open Student Access to share the QR code and address for your classroom hotspot.</div></div> : <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 540 }}><thead><tr style={{ borderBottom: '1px solid var(--color-border)' }}>{['', 'Name', 'Language', 'Grade', 'Average Mastery', 'Current Level', 'Last Active'].map(h => <th key={h} style={{ padding: '12px 14px', textAlign: 'left', fontSize: '0.8rem', color: 'var(--color-text-muted)', fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>)}</tr></thead><tbody>{allStudents.map((s, i) => <tr key={s.id} onClick={() => navigate(`/teacher/student/${s.id}`)} style={{ borderBottom: i < allStudents.length - 1 ? '1px solid var(--color-border)' : 'none', cursor: 'pointer' }} onMouseEnter={e => { e.currentTarget.style.background = 'var(--color-surface-2)' }} onMouseLeave={e => { e.currentTarget.style.background = '' }}><td style={{ padding: '12px 8px 12px 14px', width: 30 }}><AlertDot alerts={s.alerts} /></td><td style={{ padding: '12px 14px', fontWeight: 600, whiteSpace: 'nowrap' }}>{s.name}</td><td style={{ padding: '12px 14px', color: 'var(--color-text-muted)' }}>{s.language}</td><td style={{ padding: '12px 14px', color: 'var(--color-text-muted)' }}>{s.grade_level}</td><td style={{ padding: '12px 14px' }}>{Math.round((s.mastery_avg || 0) * 100)}%</td><td style={{ padding: '12px 14px' }}>{s.mastery_summary?.length > 0 ? <MasteryBadge level={s.mastery_summary[0]?.level} /> : <span style={{ color: 'var(--color-text-hint)' }}>—</span>}</td><td style={{ padding: '12px 14px', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{relativeTime(s.last_active)}</td></tr>)}</tbody></table>}
-                </div>
+                <Card className={cn('overflow-x-auto p-0', isMobile && 'hidden')}>
+                  {isLoading ? <p className="p-4 text-muted-foreground">Loading...</p> : allStudents.length === 0 ? <div className="px-6 py-10 text-center text-muted-foreground"><Presentation className="mx-auto mb-2.5 h-9 w-9 text-primary" /><div className="mb-2 text-[1.05rem] font-bold text-foreground">Your class list is empty</div><div className="mx-auto max-w-[380px] text-[0.9rem] leading-relaxed">Open Student Access to share the QR code and address for your classroom hotspot.</div></div> : <Table className="min-w-[540px]"><TableHeader><TableRow>{['', 'Name', 'Language', 'Grade', 'Average Mastery', 'Current Level', 'Last Active'].map(h => <TableHead key={h} className="whitespace-nowrap">{h}</TableHead>)}</TableRow></TableHeader><TableBody>{allStudents.map((s) => <TableRow key={s.id} onClick={() => navigate(`/teacher/student/${s.id}`)} className="cursor-pointer"><TableCell className="w-[30px] py-3 pl-3.5 pr-2"><AlertDot alerts={s.alerts} /></TableCell><TableCell className="whitespace-nowrap font-semibold">{s.name}</TableCell><TableCell className="text-muted-foreground">{s.language}</TableCell><TableCell className="text-muted-foreground">{s.grade_level}</TableCell><TableCell>{Math.round((s.mastery_avg || 0) * 100)}%</TableCell><TableCell>{s.mastery_summary?.length > 0 ? <MasteryBadge level={s.mastery_summary[0]?.level} /> : <span className="text-muted-foreground">—</span>}</TableCell><TableCell className="whitespace-nowrap text-muted-foreground">{relativeTime(s.last_active)}</TableCell></TableRow>)}</TableBody></Table>}
+                </Card>
               </section>
             </div>
           )}
@@ -1839,45 +1881,43 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
 
       <ProductTour {...tour.props} />
 
-      <button ref={chatBtnRef} onClick={() => setChatOpen(o => !o)} title="LearnLocal Assistant" style={{ position: 'fixed', bottom: 24, right: 24, zIndex: 1000, width: 56, height: 56, borderRadius: '50%', background: 'var(--color-primary)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', boxShadow: '0 4px 14px rgba(181,84,44,0.42)', transition: 'transform 0.15s, box-shadow 0.15s' }} onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.07)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(181,84,44,0.5)' }} onMouseLeave={e => { e.currentTarget.style.transform = ''; e.currentTarget.style.boxShadow = '0 4px 14px rgba(181,84,44,0.42)' }}>
-        <Sparkle size={24} weight="fill" />
-      </button>
+      <Button ref={chatBtnRef} onClick={() => setChatOpen(o => !o)} title="LearnLocal Assistant" size="icon" className="fixed bottom-6 right-6 z-[1000] h-14 w-14 rounded-full shadow-[0_4px_14px_rgba(181,84,44,0.42)] transition-transform hover:scale-105">
+        <SparklesIcon className="h-6 w-6" />
+      </Button>
 
       {reportToast && (
-        <div style={{
-          position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
-          zIndex: 1100, display: 'flex', alignItems: 'center', gap: 10,
-          background: reportToast.type === 'ok' ? 'var(--success)' : 'var(--danger)',
-          color: '#fff', borderRadius: 10, padding: '11px 18px',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.22)', fontSize: '0.9rem', fontWeight: 600,
-          maxWidth: 380, animation: 'olSlideUp 0.2s ease-out',
-        }}>
-          <span style={{ flex: 1 }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              {reportToast.type === 'ok' ? <CheckCircle size={16} weight="fill" /> : <WarningCircle size={16} weight="fill" />}
+        <div
+          className="fixed bottom-6 left-1/2 z-[1100] flex max-w-[380px] -translate-x-1/2 items-center gap-2.5 rounded-[10px] px-[18px] py-2.5 text-[0.9rem] font-semibold text-white shadow-[0_4px_20px_rgba(0,0,0,0.22)]"
+          style={{ background: reportToast.type === 'ok' ? 'var(--success)' : 'var(--danger)' }}
+        >
+          <span className="flex flex-1">
+            <span className="inline-flex items-center gap-2">
+              {reportToast.type === 'ok' ? <CircleCheck className="h-4 w-4" /> : <CircleAlert className="h-4 w-4" />}
               <span>{reportToast.message}</span>
             </span>
           </span>
           {reportToast.type === 'error' && (
-            <button onClick={() => setReportToast(null)} style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', borderRadius: 6, width: 24, height: 24, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: '1rem' }}>×</button>
+            <button onClick={() => setReportToast(null)} className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-white/20 text-base text-white">×</button>
           )}
         </div>
       )}
 
       {chatOpen && (
-        <div ref={chatPanelRef} style={{ position: 'fixed', bottom: isMobile ? 82 : 90, right: isMobile ? 12 : 24, left: isMobile ? 12 : 'auto', zIndex: 999, width: isMobile ? 'auto' : 380, height: isMobile ? 'min(520px, calc(100dvh - 112px))' : 520, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.16)', display: 'flex', flexDirection: 'column', animation: 'olSlideUp 0.2s ease-out' }}>
-          <div style={{ height: 48, display: 'flex', alignItems: 'center', gap: 8, padding: '0 14px', borderBottom: '1px solid var(--color-border)', flexShrink: 0, background: 'var(--color-surface)', borderRadius: '16px 16px 0 0' }}>
-            <Sparkle size={18} weight="fill" color="var(--color-primary)" />
-            <span style={{ fontWeight: 700, fontSize: '0.9rem', flex: 1, color: 'var(--color-text)' }}>LearnLocal Assistant</span>
-            {e4bAvailable && (<div style={{ display: 'flex', borderRadius: 20, border: '1px solid var(--color-border)', overflow: 'hidden', fontSize: '0.73rem' }}>{['fast', 'deep'].map(mode => (<button key={mode} onClick={() => setModelPref(mode)} style={{ padding: '3px 11px', border: 'none', cursor: 'pointer', fontWeight: 600, background: modelPref === mode ? 'var(--color-primary)' : 'transparent', color: modelPref === mode ? '#fff' : 'var(--color-text-muted)', textTransform: 'capitalize' }}>{mode.charAt(0).toUpperCase() + mode.slice(1)}</button>))}</div>)}
-            <button onClick={() => setChatOpen(false)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', padding: 4 }}><X size={18} /></button>
+        <Card className="fixed bottom-[90px] right-3 left-3 z-[999] flex h-[min(520px,calc(100dvh-112px))] w-auto flex-col overflow-hidden rounded-2xl p-0 shadow-[0_8px_32px_rgba(0,0,0,0.16)] md:bottom-6 md:left-auto md:right-6 md:h-[520px] md:w-[380px]" ref={chatPanelRef}>
+          <div className="flex h-12 shrink-0 items-center gap-2 rounded-t-2xl border-b bg-card px-3.5">
+            <SparklesIcon className="h-[18px] w-[18px] text-primary" />
+            <span className="flex-1 text-[0.9rem] font-bold text-foreground">LearnLocal Assistant</span>
+            {e4bAvailable && (<div className="flex overflow-hidden rounded-full border text-[0.73rem]">{['fast', 'deep'].map(mode => (<button key={mode} onClick={() => setModelPref(mode)} className={cn('border-0 px-2.5 py-[3px] font-semibold capitalize', modelPref === mode ? 'bg-primary text-white' : 'bg-transparent text-muted-foreground')} style={{ cursor: 'pointer' }}>{mode === 'fast' ? 'Fast' : 'Deep'}</button>))}</div>)}
+            <Button onClick={() => setChatOpen(false)} variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground"><XIcon className="h-[18px] w-[18px]" /></Button>
           </div>
-          <div style={{ flex: 1, overflowY: 'auto', padding: '10px 10px 4px' }}>{chatMessages.map((msg, i) => (<div key={i} style={{ background: msg.role === 'user' ? 'var(--accent-soft)' : 'var(--color-surface-2)', borderRadius: 8, padding: '10px 12px', marginBottom: 8, fontSize: '0.87rem', lineHeight: 1.55, color: 'var(--color-text)', wordBreak: 'break-word' }}>{msg.role === 'assistant' && !msg.content && msg.streaming ? <span style={{ color: 'var(--color-primary)', display: 'inline-flex', alignItems: 'center' }}><Spinner size={16} /></span> : msg.role === 'assistant' ? renderMarkdown(msg.content) : msg.content}</div>))}<div ref={chatEndRef} /></div>
-          <div style={{ height: 56, display: 'flex', alignItems: 'center', borderTop: '1px solid var(--color-border)', padding: '0 8px 0 14px', flexShrink: 0, gap: 6, background: 'var(--color-surface)', borderRadius: '0 0 16px 16px' }}>
-            <input value={chatInput} onChange={e => setChatInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage() } }} disabled={chatStreaming} placeholder="Ask about your class..." style={{ flex: 1, border: 'none', outline: 'none', fontSize: '0.87rem', background: 'transparent', color: 'var(--color-text)' }} />
-            <button onClick={sendChatMessage} disabled={chatStreaming || !chatInput.trim()} style={{ width: 36, height: 36, borderRadius: '50%', border: 'none', background: chatInput.trim() && !chatStreaming ? 'var(--color-primary)' : 'var(--color-surface-2)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'background 0.15s', cursor: chatInput.trim() && !chatStreaming ? 'pointer' : 'default' }}><ArrowRight size={16} weight="bold" /></button>
+          <div className="flex-1 overflow-y-auto p-2.5 pb-1">{chatMessages.map((msg, i) => (<div key={i} className="mb-2 break-words rounded-lg px-3 py-2.5 text-[0.87rem] leading-relaxed" style={{ background: msg.role === 'user' ? 'var(--accent-soft)' : 'var(--color-surface-2)', color: 'var(--color-text)' }}>{msg.role === 'assistant' && !msg.content && msg.streaming ? <span className="inline-flex items-center text-primary"><Spinner size={16} /></span> : msg.role === 'assistant' ? renderMarkdown(msg.content) : msg.content}</div>))}<div ref={chatEndRef} /></div>
+          <div className="flex h-14 shrink-0 items-center gap-1.5 rounded-b-2xl border-t bg-card px-2 py-0 pl-3.5">
+            <Input value={chatInput} onChange={e => setChatInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage() } }} disabled={chatStreaming} placeholder="Ask about your class..." className="h-9 flex-1 border-0 bg-transparent text-[0.87rem] shadow-none focus-visible:ring-0" />
+            <Button onClick={sendChatMessage} disabled={chatStreaming || !chatInput.trim()} size="icon" className="h-9 w-9 shrink-0 rounded-full">
+              <ArrowRightIcon className="h-4 w-4" />
+            </Button>
           </div>
-        </div>
+        </Card>
       )}
     </div>
   )
@@ -1893,14 +1933,10 @@ function HeatmapLegend() {
     { color: '#AAAAAA', label: 'No data yet' },
   ]
   return (
-    <div style={{
-      display: 'flex', gap: 16, flexWrap: 'wrap',
-      marginTop: 14, paddingTop: 12,
-      borderTop: '1px solid var(--color-border)',
-    }}>
+    <div className="mt-3.5 flex flex-wrap gap-4 border-t pt-3">
       {items.map(({ color, label }) => (
-        <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>
-          <span style={{ width: 13, height: 13, borderRadius: 3, background: color, flexShrink: 0, display: 'inline-block' }} />
+        <div key={label} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="inline-block h-[13px] w-[13px] shrink-0 rounded-[3px]" style={{ background: color }} />
           {label}
         </div>
       ))}
@@ -1915,74 +1951,54 @@ function HeatmapFromApi({ data }) {
 
   if (!topics?.length) {
     return (
-      <div style={{ textAlign: 'center', padding: '24px 0', color: 'var(--color-text-hint)', fontSize: '0.9rem' }}>
+      <div className="px-0 py-6 text-center text-[0.9rem] text-muted-foreground">
         No topic results yet. Students will show up here once they have taken their first quiz.
       </div>
     )
   }
 
   const COLOR_MAP = { red: '#E24B4A', amber: '#EF9F27', green: '#639922', grey: '#AAAAAA' }
-  const COL_W = 72
 
   return (
-    <div style={{ overflowX: 'auto' }}>
-      <table style={{ borderCollapse: 'collapse', tableLayout: 'fixed', width: 'max-content' }}>
-        <thead>
-          <tr>
-            <th style={{
-              width: 130, minWidth: 130, padding: '6px 10px 6px 0',
-              textAlign: 'left', fontSize: '0.72rem', color: 'var(--color-text-muted)',
-              fontWeight: 600, borderBottom: '2px solid var(--color-border)',
-            }}>
+    <div className="overflow-x-auto">
+      <Table className="w-max table-fixed border-collapse">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="w-[130px] min-w-[130px] py-1.5 pl-0 pr-2.5 text-left text-xs font-semibold text-muted-foreground">
               Student
-            </th>
+            </TableHead>
             {topics.map(t => (
-              <th key={t} style={{
-                width: COL_W, minWidth: COL_W, maxWidth: COL_W,
-                padding: '6px 4px', textAlign: 'center',
-                fontSize: '0.7rem', color: 'var(--color-text-muted)', fontWeight: 600,
-                borderBottom: '2px solid var(--color-border)',
-                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-              }} title={t}>
+              <TableHead key={t} className="max-w-[72px] overflow-hidden text-ellipsis whitespace-nowrap px-1 py-1.5 text-center text-[0.7rem] font-semibold text-muted-foreground" title={t}>
                 {t}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {students.map((s, ri) => (
-            <tr key={s.id}>
-              <td style={{
-                padding: '4px 10px 4px 0', fontSize: '0.8rem',
-                color: 'var(--color-text-muted)', fontWeight: 500,
-                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                maxWidth: 130, borderBottom: '1px solid var(--color-border)',
-              }} title={s.name}>
+            <TableRow key={s.id} className="hover:bg-transparent">
+              <TableCell
+                className="max-w-[130px] overflow-hidden text-ellipsis whitespace-nowrap py-1 pl-0 pr-2.5 text-[0.8rem] font-medium text-muted-foreground"
+                title={s.name}>
                 {s.name}
-              </td>
+              </TableCell>
               {grid[ri]?.map((cell, ci) => {
                 const pct = cell?.value != null ? Math.round((cell.value || 0) * 100) : null
                 return (
-                  <td key={ci}
+                  <TableCell
+                    key={ci}
                     title={`${s.name} — ${topics[ci]}: ${pct !== null ? pct + '%' : 'no data'}`}
-                    style={{
-                      height: 34, textAlign: 'center', verticalAlign: 'middle',
-                      background: COLOR_MAP[cell?.color || 'grey'],
-                      border: '2px solid var(--color-surface)',
-                      fontSize: '0.68rem', fontWeight: 700,
-                      color: 'rgba(255,255,255,0.92)',
-                      cursor: 'default',
-                      borderRadius: 4,
-                    }}
+                    className="h-[34px] rounded border-2 text-center align-middle text-[0.68rem] font-bold text-white/90"
+                    style={{ background: COLOR_MAP[cell?.color || 'grey'], borderColor: 'hsl(var(--card))' }}
                   >
                     {pct !== null ? `${pct}%` : ''}
-                  </td>
+                  </TableCell>
                 )
               })}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   )
 }

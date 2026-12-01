@@ -16,6 +16,9 @@ export function ThemeProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
+    // shadcn/Tailwind dark mode runs on the `dark` class; keep it in sync
+    // with the existing data-theme attribute so both systems agree.
+    document.documentElement.classList.toggle('dark', theme === 'dark')
     localStorage.setItem(STORAGE_KEY, theme)
   }, [theme])
 

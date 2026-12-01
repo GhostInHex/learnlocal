@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { enqueueOfflineEvent, getOfflineBundle, getQueuedEvents } from '../lib/offlineStore'
+import { cn } from '../lib/utils'
+import { Alert, AlertDescription } from '../components/ui/alert'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { Card, CardContent } from '../components/ui/card'
+import { Progress } from '../components/ui/progress'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '../components/ui/tabs'
 
 function OfflinePracticeSession({ bundle, studentId, onExit }) {
   const questions = bundle?.daily_practice?.questions || []
@@ -66,167 +73,146 @@ function OfflinePracticeSession({ bundle, studentId, onExit }) {
   ).length
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg, #faf5ee)', color: 'var(--text, #2c241b)', padding: '20px 16px 48px' }}>
-      <div style={{ maxWidth: 640, margin: '0 auto', display: 'grid', gap: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+    <div className="min-h-screen bg-background px-4 pb-12 pt-5 text-foreground">
+      <div className="mx-auto grid max-w-[640px] gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
-            <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--accent, #b5542c)' }}>
+            <Badge variant="secondary" className="text-xs font-bold uppercase tracking-[0.08em]">
               Offline Study Mode · {queuedCount} queued to sync
-            </span>
-            <h2 style={{ margin: '4px 0 0', fontSize: 22 }}>LearnLocal Offline</h2>
+            </Badge>
+            <h2 className="mb-0 mt-1 text-[22px]">LearnLocal Offline</h2>
           </div>
-          <button type="button" className="btn btn-secondary" onClick={onExit}>
+          <Button type="button" variant="outline" onClick={onExit}>
             Back to Wi-Fi check
-          </button>
+          </Button>
         </div>
 
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button
-            type="button"
-            className={`btn ${tab === 'practice' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setTab('practice')}
-          >
-            Daily Practice ({questions.length})
-          </button>
-          <button
-            type="button"
-            className={`btn ${tab === 'cards' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setTab('cards')}
-          >
-            Flashcards ({flashcards.length})
-          </button>
-        </div>
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="practice">Daily Practice ({questions.length})</TabsTrigger>
+            <TabsTrigger value="cards">Flashcards ({flashcards.length})</TabsTrigger>
+          </TabsList>
 
-        {tab === 'practice' && (
-          <div style={{ background: 'var(--surface, #fff)', border: '1px solid var(--border, #e5dacb)', borderRadius: 16, padding: 20, display: 'grid', gap: 14 }}>
-            {submitted ? (
-              <div style={{ display: 'grid', gap: 10, textAlign: 'center', padding: 12 }}>
-                <div style={{ fontSize: 28, fontWeight: 700 }}>{scoreCount} / {questions.length}</div>
-                <div style={{ color: 'var(--text-muted, #7a6c5b)' }}>
-                  Saved on your phone! Your teacher&apos;s heatmap will update automatically when you rejoin classroom Wi-Fi.
-                </div>
-                <button type="button" className="btn btn-secondary" onClick={() => { setSubmitted(false); setIdx(0) }}>
-                  Review Questions
-                </button>
-              </div>
-            ) : currentQ ? (
-              <>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--text-muted, #7a6c5b)' }}>
-                  <span>Question {idx + 1} of {questions.length} · {currentQ.topic}</span>
-                  <span>{currentQ.difficulty}</span>
-                </div>
-                <div style={{ fontSize: 18, fontWeight: 600 }}>{currentQ.question}</div>
-                <div style={{ display: 'grid', gap: 8 }}>
-                  {(currentQ.options || []).map((opt) => {
-                    const selected = answers[currentQ.id]?.answer === opt
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => setAnswers((prev) => ({
-                          ...prev,
-                          [currentQ.id]: { answer: opt, hints_used: hintLevel },
-                        }))}
-                        style={{
-                          textAlign: 'left',
-                          padding: '12px 14px',
-                          borderRadius: 12,
-                          border: selected ? '2px solid var(--accent, #b5542c)' : '1px solid var(--border, #e5dacb)',
-                          background: selected ? 'var(--accent-soft, #f7e8de)' : 'transparent',
-                          fontWeight: selected ? 600 : 400,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {opt}
-                      </button>
-                    )
-                  })}
-                </div>
-                {currentQ.hints?.length > 0 && (
-                  <div style={{ display: 'grid', gap: 6 }}>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => setHintLevel((h) => Math.min(currentQ.hints.length, h + 1))}
-                    >
-                      {hintLevel === 0 ? 'Need a Hint? (Step 1)' : `Show Next Hint (${hintLevel}/${currentQ.hints.length})`}
-                    </button>
-                    {hintLevel > 0 && (
-                      <div style={{ padding: 10, borderRadius: 10, background: 'var(--accent-soft, #f7e8de)', fontSize: 14 }}>
-                        {currentQ.hints.slice(0, hintLevel).map((h, i) => (
-                          <div key={i}>Hint {i + 1}: {h}</div>
-                        ))}
+          <TabsContent value="practice">
+            <Card>
+              <CardContent className="grid gap-3.5 p-5">
+                {submitted ? (
+                  <div className="grid gap-2.5 p-3 text-center">
+                    <div className="text-[28px] font-bold">{scoreCount} / {questions.length}</div>
+                    <div className="text-muted-foreground">
+                      Saved on your phone! Your teacher&apos;s heatmap will update automatically when you rejoin classroom Wi-Fi.
+                    </div>
+                    <Button type="button" variant="outline" onClick={() => { setSubmitted(false); setIdx(0) }}>
+                      Review Questions
+                    </Button>
+                  </div>
+                ) : currentQ ? (
+                  <>
+                    <div className="flex justify-between text-[13px] text-muted-foreground">
+                      <span>Question {idx + 1} of {questions.length} · {currentQ.topic}</span>
+                      <span>{currentQ.difficulty}</span>
+                    </div>
+                    <Progress value={((idx + 1) / questions.length) * 100} className="h-1.5" />
+                    <div className="text-[18px] font-semibold">{currentQ.question}</div>
+                    <div className="grid gap-2">
+                      {(currentQ.options || []).map((opt) => {
+                        const selected = answers[currentQ.id]?.answer === opt
+                        return (
+                          <Button
+                            key={opt}
+                            type="button"
+                            variant={selected ? 'default' : 'outline'}
+                            onClick={() => setAnswers((prev) => ({
+                              ...prev,
+                              [currentQ.id]: { answer: opt, hints_used: hintLevel },
+                            }))}
+                            className={cn('h-auto min-h-[48px] justify-start whitespace-normal border-2 px-3.5 py-3 text-left font-normal', !selected && 'border-border')}
+                          >
+                            {opt}
+                          </Button>
+                        )
+                      })}
+                    </div>
+                    {currentQ.hints?.length > 0 && (
+                      <div className="grid gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setHintLevel((h) => Math.min(currentQ.hints.length, h + 1))}
+                        >
+                          {hintLevel === 0 ? 'Need a Hint? (Step 1)' : `Show Next Hint (${hintLevel}/${currentQ.hints.length})`}
+                        </Button>
+                        {hintLevel > 0 && (
+                          <Alert className="bg-accent text-sm">
+                            <AlertDescription>
+                              {currentQ.hints.slice(0, hintLevel).map((h, i) => (
+                                <div key={i}>Hint {i + 1}: {h}</div>
+                              ))}
+                            </AlertDescription>
+                          </Alert>
+                        )}
                       </div>
                     )}
-                  </div>
+                    <div className="mt-1.5 flex justify-between gap-2">
+                      <Button type="button" variant="outline" disabled={idx === 0} onClick={() => { setIdx((i) => i - 1); setHintLevel(0) }}>
+                        Previous
+                      </Button>
+                      {idx < questions.length - 1 ? (
+                        <Button type="button" onClick={() => { setIdx((i) => i + 1); setHintLevel(0) }}>
+                          Next
+                        </Button>
+                      ) : (
+                        <Button type="button" disabled={savingOffline} onClick={handleSubmitPractice}>
+                          {savingOffline ? 'Saving...' : 'Save Practice Offline'}
+                        </Button>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <div>No cached practice questions yet.</div>
                 )}
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 6 }}>
-                  <button type="button" className="btn btn-secondary" disabled={idx === 0} onClick={() => { setIdx((i) => i - 1); setHintLevel(0) }}>
-                    Previous
-                  </button>
-                  {idx < questions.length - 1 ? (
-                    <button type="button" className="btn btn-primary" onClick={() => { setIdx((i) => i + 1); setHintLevel(0) }}>
-                      Next
-                    </button>
-                  ) : (
-                    <button type="button" className="btn btn-primary" disabled={savingOffline} onClick={handleSubmitPractice}>
-                      {savingOffline ? 'Saving...' : 'Save Practice Offline'}
-                    </button>
-                  )}
-                </div>
-              </>
-            ) : (
-              <div>No cached practice questions yet.</div>
-            )}
-          </div>
-        )}
+              </CardContent>
+            </Card>
+          </TabsContent>
 
-        {tab === 'cards' && (
-          <div style={{ background: 'var(--surface, #fff)', border: '1px solid var(--border, #e5dacb)', borderRadius: 16, padding: 20, display: 'grid', gap: 14 }}>
-            {currentCard ? (
-              <>
-                <div style={{ fontSize: 13, color: 'var(--text-muted, #7a6c5b)' }}>
-                  Card {cardIdx + 1} of {flashcards.length} · {currentCard.topic}
-                </div>
-                <div
-                  onClick={() => setFlipped((f) => !f)}
-                  style={{
-                    minHeight: 160,
-                    display: 'grid',
-                    placeItems: 'center',
-                    textAlign: 'center',
-                    padding: 20,
-                    borderRadius: 14,
-                    background: 'var(--bg, #faf5ee)',
-                    cursor: 'pointer',
-                    fontSize: 17,
-                    fontWeight: flipped ? 400 : 600,
-                  }}
-                >
-                  {flipped ? currentCard.back : currentCard.front}
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => handleReviewCard(false)}
-                  >
-                    Review Again
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => handleReviewCard(true)}
-                  >
-                    Got It!
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div>No cached flashcards yet.</div>
-            )}
-          </div>
-        )}
+          <TabsContent value="cards">
+            <Card>
+              <CardContent className="grid gap-3.5 p-5">
+                {currentCard ? (
+                  <>
+                    <div className="text-[13px] text-muted-foreground">
+                      Card {cardIdx + 1} of {flashcards.length} · {currentCard.topic}
+                    </div>
+                    <div
+                      onClick={() => setFlipped((f) => !f)}
+                      className="grid min-h-[160px] cursor-pointer place-items-center rounded-[14px] bg-muted p-5 text-center text-[17px]"
+                      style={{ fontWeight: flipped ? 400 : 600 }}
+                    >
+                      {flipped ? currentCard.back : currentCard.front}
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => handleReviewCard(false)}
+                      >
+                        Review Again
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={() => handleReviewCard(true)}
+                      >
+                        Got It!
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <div>No cached flashcards yet.</div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   )
@@ -255,20 +241,7 @@ export default function OfflineScreen() {
   }
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 20,
-        background: 'var(--bg, #faf5ee)',
-        color: 'var(--text, #2c241b)',
-        padding: 32,
-        textAlign: 'center',
-      }}
-    >
+    <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-background p-8 text-center text-foreground">
       <style>{`
         @keyframes ol-pulse {
           0%, 100% { opacity: 1; transform: scale(1); }
@@ -277,30 +250,15 @@ export default function OfflineScreen() {
       `}</style>
 
       {/* Logo */}
-      <div
-        style={{
-          width: 80, height: 80,
-          borderRadius: 22,
-          overflow: 'hidden',
-          boxShadow: '0 4px 24px rgba(84, 56, 32, 0.2)',
-          flexShrink: 0,
-        }}
-      >
-        <img src="/icons/icon.svg" alt="LearnLocal" style={{ width: '100%', height: '100%', display: 'block' }} />
+      <div className="h-20 w-20 shrink-0 overflow-hidden rounded-[22px] shadow-[0_4px_24px_rgba(84,56,32,0.2)]">
+        <img src="/icons/icon.svg" alt="LearnLocal" className="block h-full w-full" />
       </div>
 
       <div>
-        <div
-          style={{
-            fontSize: 24, fontWeight: 700,
-            fontFamily: 'var(--font-display)',
-            color: 'var(--text, #2c241b)',
-            marginBottom: 8,
-          }}
-        >
+        <div className="font-display mb-2 text-2xl font-bold text-foreground">
           You are not connected to classroom Wi-Fi
         </div>
-        <div style={{ fontSize: 15, color: 'var(--text-muted, #7a6c5b)', lineHeight: 1.6, maxWidth: 380 }}>
+        <div className="mx-auto max-w-[380px] text-[15px] leading-relaxed text-muted-foreground">
           {bundle
             ? 'Your lessons and Daily Practice are saved on this device. You can keep studying offline and sync later.'
             : 'Join your classroom Wi-Fi network, and LearnLocal will pick up right where you left off.'}
@@ -308,26 +266,22 @@ export default function OfflineScreen() {
       </div>
 
       {bundle && (
-        <button
+        <Button
           type="button"
-          className="btn btn-primary"
-          style={{ padding: '12px 22px', fontSize: 15, fontWeight: 700 }}
+          className="px-[22px] py-3 text-[15px] font-bold"
           onClick={() => setStudyingOffline(true)}
         >
           Study Offline Now ({bundle.daily_practice?.questions?.length || 0} Questions · {bundle.flashcards?.length || 0} Cards)
-        </button>
+        </Button>
       )}
 
       {/* Animated retry dot */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
+      <div className="mt-2 flex items-center gap-2.5">
         <div
-          style={{
-            width: 12, height: 12, borderRadius: '50%',
-            background: 'var(--accent, #b5542c)',
-            animation: 'ol-pulse 1.2s ease-in-out infinite',
-          }}
+          className="h-3 w-3 rounded-full bg-primary"
+          style={{ animation: 'ol-pulse 1.2s ease-in-out infinite' }}
         />
-        <span style={{ fontSize: 13, color: 'var(--text-muted, #7a6c5b)' }}>
+        <span className="text-[13px] text-muted-foreground">
           {`Listening for classroom Wi-Fi${'.'.repeat(dots)}`}
         </span>
       </div>

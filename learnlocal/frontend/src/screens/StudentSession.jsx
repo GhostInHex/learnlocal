@@ -2,18 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import {
   Camera,
-  CaretRight,
-  CheckCircle,
-  ChatCircleText,
-  ClockCounterClockwise,
-  PaperPlaneTilt,
-  Paperclip,
+  ChevronRight,
+  CircleAlert,
+  CircleCheck,
+  History,
+  Languages,
+  MessagesSquare,
   Plus,
-  Sparkle,
-  Translate,
-  WarningCircle,
+  Send,
+  Sparkles,
   X,
-} from '@phosphor-icons/react'
+} from 'lucide-react'
 import {
   feature1,
   getChatSessions,
@@ -33,6 +32,20 @@ import MasteryBadge from '../components/MasteryBadge'
 import QuizCard from '../components/QuizCard'
 import Spinner from '../components/Spinner'
 import { useSSE } from '../hooks/useSSE'
+import { cn } from '../lib/utils'
+import { Alert, AlertDescription } from '../components/ui/alert'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { Card, CardContent } from '../components/ui/card'
+import { Progress } from '../components/ui/progress'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../components/ui/select'
+import { Textarea } from '../components/ui/textarea'
 
 const TOOL_LABELS = {
   detect_language: 'Listening for your language...',
@@ -63,104 +76,6 @@ function previewText(value) {
     .trim()
     .slice(0, 120)
 }
-
-const css = `
-@keyframes spin { to { transform: rotate(360deg); } }
-.tutor-workspace {
-  height: 100%;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(248px, 312px);
-  gap: 14px;
-}
-.tutor-panel {
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.tutor-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--border);
-}
-.tutor-select {
-  min-height: 40px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  padding: 0 12px;
-  font: inherit;
-  outline: none;
-}
-.tutor-icon-button {
-  min-width: 42px;
-  min-height: 42px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.tutor-input {
-  flex: 1;
-  min-height: 44px;
-  max-height: 116px;
-  resize: none;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 10px 12px;
-  background: var(--surface-soft);
-  color: var(--text);
-  font: inherit;
-  line-height: 1.5;
-  outline: none;
-}
-.tutor-send {
-  min-width: 44px;
-  min-height: 44px;
-  border: none;
-  border-radius: 14px;
-  background: var(--accent);
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.tutor-send:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-.saved-chat {
-  width: 100%;
-  border: 1px solid var(--border);
-  background: var(--surface-soft);
-  color: var(--text);
-  border-radius: 12px;
-  padding: 10px;
-  text-align: left;
-  cursor: pointer;
-}
-.saved-chat:hover {
-  border-color: var(--accent);
-}
-@media (max-width: 1100px) {
-  .tutor-workspace {
-    height: auto;
-    grid-template-columns: 1fr;
-  }
-  .tutor-panel {
-    min-height: 560px;
-  }
-}
-`
 
 export default function StudentSession() {
   const { studentId } = useParams()
@@ -546,98 +461,75 @@ export default function StudentSession() {
 
   function renderChatPanel() {
     return (
-      <section className="surface-card tutor-panel">
-        <div className="tutor-toolbar">
-          <span className="icon-only" aria-hidden style={{ width: 42, height: 42, borderRadius: 14 }}>
-            <Sparkle size={21} weight="duotone" />
+      <Card className="flex min-h-0 flex-col overflow-hidden">
+        <div className="flex items-center gap-2.5 border-b p-3.5 px-4">
+          <span className="grid h-[42px] w-[42px] place-items-center rounded-[14px] bg-primary text-primary-foreground" aria-hidden>
+            <Sparkles className="h-[21px] w-[21px]" />
           </span>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontWeight: 800, fontSize: '1.08rem' }}>Your Tutor</div>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+          <div className="min-w-0 flex-1">
+            <div className="text-[1.08rem] font-extrabold">Your Tutor</div>
+            <div className="text-[0.82rem] text-muted-foreground">
               LearnLocal Tutor · {languageName}
             </div>
           </div>
           {currentTopic && <MasteryBadge level={topMastery?.level} />}
           {isOnline && (
-            <button
+            <Button
               type="button"
-              className="tutor-icon-button"
+              variant="outline"
+              size="sm"
+              className="gap-1.5 rounded-full border-primary px-3 text-primary"
               onClick={() => setShowPersonaPicker(true)}
               disabled={personaLoading}
               title="Chat with a learning companion"
-              style={{ gap: 6, paddingInline: 12, minWidth: 'auto', borderColor: 'var(--accent)', color: 'var(--accent)' }}
             >
               {personaLoading
-                ? <span style={{ fontSize: '0.78rem' }}>Joining…</span>
-                : <><ChatCircleText size={18} weight="duotone" /><span style={{ fontSize: '0.78rem', fontWeight: 700 }}>Chat</span></>
+                ? <span className="text-xs">Joining…</span>
+                : <><MessagesSquare className="h-[18px] w-[18px]" /><span className="text-xs font-bold">Chat</span></>
               }
-            </button>
+            </Button>
           )}
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: '0.86rem' }}>
-            <Translate size={18} weight="duotone" />
-            <select
-              className="tutor-select"
+          <label className="inline-flex items-center gap-2 text-[0.86rem] text-muted-foreground">
+            <Languages className="h-[18px] w-[18px]" />
+            <Select
               value={conversationLanguage}
-              onChange={e => {
-                const lang = e.target.value
+              onValueChange={lang => {
                 setConversationLanguage(lang)
                 startFreshChat({ ...student, language: lang })
               }}
               disabled={isThinking}
             >
-              {languageOptions.map(lang => (
-                <option key={lang.code} value={lang.code}>{lang.flag} {lang.name}</option>
-              ))}
-            </select>
+              <SelectTrigger className="h-10 w-auto min-w-[120px] rounded-full" aria-label="Conversation language">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {languageOptions.map(lang => (
+                  <SelectItem key={lang.code} value={lang.code}>{lang.flag} {lang.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
         </div>
 
         {activeToolNotice && (
-          <div style={{
-            padding: '8px 16px',
-            borderBottom: '1px solid var(--border)',
-            color: 'var(--text-muted)',
-            background: 'var(--surface-soft)',
-            fontSize: '0.84rem',
-          }}>
+          <div className="border-b bg-muted px-4 py-2 text-[0.84rem] text-muted-foreground">
             {activeToolNotice}
           </div>
         )}
 
         {visibleUiMessage && (
-          <div style={{
-            margin: '12px 16px 0',
-            display: 'flex',
-            gap: 8,
-            alignItems: 'flex-start',
-            border: '1px solid var(--border)',
-            borderRadius: 12,
-            background: 'var(--accent-soft)',
-            color: 'var(--text)',
-            padding: '10px 12px',
-            fontSize: '0.9rem',
-          }}>
-            <WarningCircle size={18} weight="duotone" />
-            <span>{visibleUiMessage}</span>
+          <div className="mx-4 mt-3">
+            <Alert className="flex items-start gap-2 bg-accent">
+              <CircleAlert className="mt-0.5 h-[18px] w-[18px] shrink-0" />
+              <AlertDescription className="text-[0.9rem] text-foreground">{visibleUiMessage}</AlertDescription>
+            </Alert>
           </div>
         )}
 
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 12px' }}>
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
           {tutorPreparing && (
-            <div style={{
-              margin: '0 4px 12px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              border: '1px solid var(--border)',
-              borderRadius: 14,
-              background: 'var(--surface-soft)',
-              color: 'var(--text-muted)',
-              padding: '10px 12px',
-              fontSize: '0.9rem',
-              fontWeight: 700,
-            }}>
-              <Spinner size={16} color="var(--accent)" />
+            <div className="mb-3 ml-1 inline-flex items-center gap-2 rounded-[14px] border bg-muted px-3 py-2.5 text-[0.9rem] font-bold text-muted-foreground">
+              <Spinner size={16} color="var(--primary)" />
               <span>Getting your tutor ready...</span>
             </div>
           )}
@@ -648,129 +540,118 @@ export default function StudentSession() {
         </div>
 
         {(imageAttachment || isUploadingImage) && (
-          <div style={{
-            padding: '10px 16px',
-            borderTop: '1px solid var(--border)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            background: 'var(--surface-soft)',
-          }}>
+          <div className="flex items-center gap-2.5 border-t bg-muted px-4 py-2.5">
             {imageAttachment?.preview && (
               <img
                 src={imageAttachment.preview}
                 alt=""
-                style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: 10,
-                  objectFit: 'cover',
-                  border: '1px solid var(--border)',
-                  background: 'var(--surface)',
-                }}
+                className="h-[42px] w-[42px] rounded-[10px] border object-cover"
               />
             )}
-            <span style={{ color: 'var(--text)', display: 'grid', gap: 2, minWidth: 0, flex: 1, fontSize: '0.88rem' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 800 }}>
-                {isUploadingImage ? <Spinner size={16} color="var(--accent)" /> : <CheckCircle size={18} weight="fill" color="var(--accent)" />}
+            <span className="grid min-w-0 flex-1 gap-0.5 text-[0.88rem]">
+              <span className="inline-flex items-center gap-2 font-extrabold">
+                {isUploadingImage ? <Spinner size={16} color="var(--primary)" /> : <CircleCheck className="h-[18px] w-[18px] text-primary" />}
                 {isUploadingImage ? 'Adding your photo...' : 'Photo ready'}
               </span>
               {imageAttachment?.name && (
-                <span style={{ color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span className="truncate whitespace-nowrap text-muted-foreground">
                   {imageAttachment.name}
                 </span>
               )}
             </span>
-            <button
+            <Button
               type="button"
-              className="tutor-icon-button"
+              variant="outline"
+              size="icon"
+              className="rounded-full"
               onClick={() => { setImageB64(null); setImageAttachment(null) }}
               aria-label="Remove photo"
               disabled={isUploadingImage}
             >
-              <X size={18} weight="bold" />
-            </button>
+              <X className="h-[18px] w-[18px]" />
+            </Button>
           </div>
         )}
 
-        <div style={{
-          padding: 12,
-          borderTop: '1px solid var(--border)',
-          display: 'flex',
-          alignItems: 'flex-end',
-          gap: 8,
-          background: 'var(--surface)',
-        }}>
+        <div className="flex items-end gap-2 border-t bg-card p-3">
           <input
             type="file"
             accept="image/*"
             capture="environment"
             ref={fileInputRef}
             onChange={handleImageSelect}
-            style={{ display: 'none' }}
+            className="hidden"
           />
-          <button type="button" onClick={() => fileInputRef.current?.click()} className="tutor-icon-button" title="Add a photo">
-            <Camera size={22} weight="duotone" />
-          </button>
-          <textarea
+          <Button type="button" variant="outline" size="icon" className="h-[42px] min-h-[42px] w-[42px] shrink-0 rounded-full" onClick={() => fileInputRef.current?.click()} title="Add a photo">
+            <Camera className="h-[22px] w-[22px]" />
+          </Button>
+          <Textarea
             value={inputText}
             onChange={e => setInputText(e.target.value)}
             onKeyDown={handleKeyDown}
             rows={1}
             placeholder={tutorPreparing ? 'Getting your tutor ready...' : 'Ask me anything...'}
-            className="tutor-input"
+            className="max-h-[116px] min-h-[44px] flex-1 resize-none rounded-2xl bg-muted px-3 py-2.5 leading-relaxed"
           />
-          <button type="button" onClick={handleSend} disabled={!tutorCanSend || isThinking || isUploadingImage || (!inputText.trim() && !imageB64)} className="tutor-send" aria-label="Send message">
-            {isThinking ? <Spinner size={22} color="#fff" /> : <PaperPlaneTilt size={22} weight="bold" />}
-          </button>
+          <Button type="button" onClick={handleSend} disabled={!tutorCanSend || isThinking || isUploadingImage || (!inputText.trim() && !imageB64)} className="h-11 min-h-[44px] w-11 shrink-0 rounded-[14px]" size="icon" aria-label="Send message">
+            {isThinking ? <Spinner size={22} color="#fff" /> : <Send className="h-[22px] w-[22px]" />}
+          </Button>
         </div>
-      </section>
+      </Card>
     )
   }
 
   function renderSavedChats() {
     return (
-      <aside className="surface-card tutor-panel" style={{ padding: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-          <ClockCounterClockwise size={20} weight="duotone" color="var(--accent)" />
-          <div style={{ fontWeight: 800, flex: 1 }}>Your Past Chats</div>
-          {savedChatsLoading && <Spinner size={18} color="var(--accent)" />}
+      <Card className="flex min-h-0 flex-col overflow-hidden p-3.5">
+        <div className="mb-3 flex items-center gap-2">
+          <History className="h-5 w-5 text-primary" />
+          <div className="flex-1 font-extrabold">Your Past Chats</div>
+          {savedChatsLoading && <Spinner size={18} color="var(--primary)" />}
         </div>
-        <button
+        <Button
           type="button"
-          className="pill-button primary"
+          className="mb-3 w-full justify-center rounded-full"
           onClick={() => startFreshChat(student).catch(err => setUiMessage(err.message || 'A new chat is not ready yet - please try again in a moment.'))}
-          style={{ width: '100%', justifyContent: 'center', marginBottom: 12 }}
         >
-          <Plus size={18} weight="bold" />
+          <Plus className="h-[18px] w-[18px]" />
           <span>Start a New Chat</span>
-        </button>
-        <div style={{ display: 'grid', gap: 8, overflowY: 'auto', minHeight: 0, paddingRight: 2 }}>
+        </Button>
+        <div className="grid min-h-0 gap-2 overflow-y-auto pr-0.5">
           {!savedChatsLoading && savedChats.length === 0 && (
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.5, padding: 8 }}>
+            <div className="p-2 text-[0.9rem] leading-relaxed text-muted-foreground">
               Chats you have had will live here, ready to pick up again.
             </div>
           )}
           {savedChats.map(chat => (
-            <button key={chat.id} type="button" className="saved-chat" onClick={() => openSavedChat(chat)} disabled={!!openingChatId}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <ChatCircleText size={18} weight="duotone" color="var(--accent)" />
-                <span style={{ fontWeight: 700, fontSize: '0.86rem', flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <button
+              key={chat.id}
+              type="button"
+              className={cn(
+                'w-full cursor-pointer rounded-xl border bg-muted p-2.5 text-left text-foreground transition-colors hover:border-primary',
+                'disabled:cursor-default'
+              )}
+              onClick={() => openSavedChat(chat)}
+              disabled={!!openingChatId}
+            >
+              <div className="flex items-center gap-2">
+                <MessagesSquare className="h-[18px] w-[18px] text-primary" />
+                <span className="min-w-0 flex-1 truncate whitespace-nowrap text-[0.86rem] font-bold">
                   {sessionDateLabel(chat.last_message_at || chat.started_at)}
                 </span>
                 {openingChatId === chat.id ? (
-                  <Spinner size={16} color="var(--accent)" />
+                  <Spinner size={16} color="var(--primary)" />
                 ) : (
-                  <CaretRight size={16} weight="bold" color="var(--text-muted)" />
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
                 )}
               </div>
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem', lineHeight: 1.45, marginTop: 6 }}>
+              <div className="mt-1.5 text-[0.82rem] leading-relaxed text-muted-foreground">
                 {previewText(chat.preview)}
               </div>
             </button>
           ))}
         </div>
-      </aside>
+      </Card>
     )
   }
 
@@ -779,19 +660,16 @@ export default function StudentSession() {
     const total = quizData.questions.length
 
     return (
-      <div className="tutor-workspace">
-        <style>{css}</style>
-        <section className="surface-card tutor-panel" style={{ padding: 22 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+      <div className="grid h-auto min-h-0 gap-3.5 lg:h-full lg:grid-cols-[minmax(0,1fr)_minmax(248px,312px)]">
+        <Card className="min-h-[560px] p-[22px] lg:min-h-0">
+          <div className="mb-6 flex items-center justify-between">
             <div>
-              <div style={{ fontWeight: 800, fontSize: '1.08rem' }}>Show What You Know</div>
-              {currentTopic && <div style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>{currentTopic}</div>}
+              <div className="text-[1.08rem] font-extrabold">Show What You Know</div>
+              {currentTopic && <div className="text-[0.86rem] text-muted-foreground">{currentTopic}</div>}
             </div>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>{quizIndex + 1} of {total}</span>
+            <span className="text-[0.86rem] text-muted-foreground">{quizIndex + 1} of {total}</span>
           </div>
-          <div style={{ height: 6, background: 'var(--surface-soft)', border: '1px solid var(--border)', borderRadius: 999, overflow: 'hidden', marginBottom: 24 }}>
-            <div style={{ height: '100%', width: `${((quizIndex + 1) / total) * 100}%`, background: 'var(--accent)' }} />
-          </div>
+          <Progress value={((quizIndex + 1) / total) * 100} className="mb-6 h-1.5" />
           <QuizCard
             question={q.question}
             options={q.options}
@@ -800,7 +678,7 @@ export default function StudentSession() {
             selectedAnswer={pendingAnswer?.answer}
             correctAnswer={pendingAnswer?.correctAnswer}
           />
-        </section>
+        </Card>
         {renderSavedChats()}
       </div>
     )
@@ -812,40 +690,36 @@ export default function StudentSession() {
     const levelChanged = quizResult.new_level !== (quizResult.previous_level || quizResult.new_level)
 
     return (
-      <div className="tutor-workspace">
-        <style>{css}</style>
-        <section className="surface-card tutor-panel" style={{ padding: 24, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-          <div style={{ fontSize: '3rem', fontWeight: 800, color: 'var(--accent)', marginBottom: 8 }}>
+      <div className="grid h-auto min-h-0 gap-3.5 lg:h-full lg:grid-cols-[minmax(0,1fr)_minmax(248px,312px)]">
+        <Card className="items-center justify-center p-6 text-center">
+          <div className="mb-2 text-[3rem] font-extrabold text-primary">
             {correct} / {total}
           </div>
-          <p style={{ color: 'var(--text-muted)', marginBottom: 24 }}>all done - nice work finishing</p>
+          <p className="mb-6 text-muted-foreground">all done - nice work finishing</p>
           {levelChanged && (
-            <div style={{ background: 'var(--accent-soft)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 20px', marginBottom: 20, fontWeight: 700 }}>
+            <Badge variant="secondary" className="mb-5 border px-3 py-2 text-sm font-bold text-foreground">
               You have grown to {quizResult.new_level.charAt(0).toUpperCase() + quizResult.new_level.slice(1)} - well done!
-            </div>
+            </Badge>
           )}
-          <div style={{ width: '100%', maxWidth: 420, marginBottom: 24 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: '0.86rem', marginBottom: 6 }}>
+          <div className="mb-6 w-full max-w-[420px]">
+            <div className="mb-1.5 flex justify-between text-[0.86rem] text-muted-foreground">
               <span>Understanding: {currentTopic || 'this topic'}</span>
               <span>{Math.round(quizResult.mastery * 100)}%</span>
             </div>
-            <div style={{ height: 10, background: 'var(--surface-soft)', border: '1px solid var(--border)', borderRadius: 999, overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${quizResult.mastery * 100}%`, background: 'var(--accent)' }} />
-            </div>
+            <Progress value={quizResult.mastery * 100} className="h-2.5" />
           </div>
-          <p style={{ fontSize: '1.05rem', marginBottom: 28 }}>{encouragement(quizResult.score)}</p>
-          <button type="button" onClick={handleKeepLearning} className="pill-button primary" style={{ minWidth: 180, justifyContent: 'center' }}>
+          <p className="mb-7 text-[1.05rem]">{encouragement(quizResult.score)}</p>
+          <Button type="button" onClick={handleKeepLearning} className="min-w-[180px] justify-center rounded-full">
             Keep Going
-          </button>
-        </section>
+          </Button>
+        </Card>
         {renderSavedChats()}
       </div>
     )
   }
 
   return (
-    <div className="tutor-workspace">
-      <style>{css}</style>
+    <div className="grid h-auto min-h-0 gap-3.5 lg:h-full lg:grid-cols-[minmax(0,1fr)_minmax(248px,312px)]">
       {renderChatPanel()}
       {renderSavedChats()}
 

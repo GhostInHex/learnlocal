@@ -25,6 +25,7 @@ export default function LanguageSelect({
   value,
   onChange,
   style,
+  className,
   disabled,
   includeAutoDetect,
   format = 'flag',
@@ -40,7 +41,7 @@ export default function LanguageSelect({
   }
 
   return (
-    <select value={value} onChange={onChange} style={style} disabled={disabled}>
+    <select value={value} onChange={onChange} style={style} className={className} disabled={disabled}>
       {includeAutoDetect && (
         <option value="auto">Detect for me</option>
       )}

@@ -1,6 +1,7 @@
-import { CheckCircle, ImageSquare } from '@phosphor-icons/react'
+import { CircleCheck, Image as ImageIcon } from 'lucide-react'
 import FormattedText from './FormattedText'
 import LoadingDots from './LoadingDots'
+import { cn } from '../lib/utils'
 
 const cursorStyle = `
 @keyframes blink {
@@ -24,42 +25,30 @@ export default function ChatMessage({ role, content, isStreaming, attachment }) 
   return (
     <>
       <style>{cursorStyle}</style>
-      <div style={{
-        display: 'flex',
-        justifyContent: isUser ? 'flex-end' : 'flex-start',
-        marginBottom: '12px',
-        padding: '0 4px',
-      }}>
-        <div style={{
-          maxWidth: '80%',
-          padding: '10px 14px',
-          borderRadius: isUser
-            ? 'var(--radius-md) var(--radius-md) var(--radius-sm) var(--radius-md)'
-            : 'var(--radius-md) var(--radius-md) var(--radius-md) var(--radius-sm)',
-          background: isUser ? 'var(--color-primary-dim)' : 'var(--color-surface-2)',
-          color: isUser ? '#ffffff' : 'var(--color-text)',
-          fontSize: '1rem',
-          lineHeight: 1.6,
-          wordBreak: 'break-word',
-          whiteSpace: isUser ? 'pre-wrap' : 'normal',
-        }}>
+      <div className={cn('mb-3 flex px-1', isUser ? 'justify-end' : 'justify-start')}>
+        <div
+          className={cn('max-w-[80%] break-words px-3.5 py-2.5 text-base leading-relaxed')}
+          style={{
+            borderRadius: isUser
+              ? 'var(--radius-md) var(--radius-md) var(--radius-sm) var(--radius-md)'
+              : 'var(--radius-md) var(--radius-md) var(--radius-md) var(--radius-sm)',
+            background: isUser ? 'var(--color-primary-dim)' : 'var(--color-surface-2)',
+            color: isUser ? '#ffffff' : 'var(--color-text)',
+            whiteSpace: isUser ? 'pre-wrap' : 'normal',
+          }}
+        >
           {attachment?.type === 'image' && (
-            <div style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '6px 9px',
-              marginBottom: content ? 8 : 0,
-              borderRadius: 10,
-              border: isUser ? '1px solid rgba(255,255,255,0.34)' : '1px solid var(--border)',
-              background: isUser ? 'rgba(255,255,255,0.14)' : 'var(--surface)',
-              color: isUser ? '#fff' : 'var(--text-muted)',
-              fontSize: '0.82rem',
-              fontWeight: 700,
-            }}>
-              <ImageSquare size={17} weight="duotone" />
+            <div
+              className={cn('mb-2 inline-flex items-center gap-2 rounded-[10px] px-2.5 py-1.5 text-[0.82rem] font-bold')}
+              style={{
+                border: isUser ? '1px solid rgba(255,255,255,0.34)' : '1px solid var(--border)',
+                background: isUser ? 'rgba(255,255,255,0.14)' : 'var(--surface)',
+                color: isUser ? '#fff' : 'var(--text-muted)',
+              }}
+            >
+              <ImageIcon className="h-[17px] w-[17px]" />
               <span>{attachment.label || 'Picture included'}</span>
-              {isUser && <CheckCircle size={16} weight="fill" />}
+              {isUser && <CircleCheck className="h-4 w-4" />}
             </div>
           )}
           {isStreaming && !content

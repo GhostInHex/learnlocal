@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { cn } from '../lib/utils'
 
 function masteryColor(value) {
   if (value === null || value === undefined) return 'var(--color-border)'
@@ -28,7 +29,7 @@ export default function TopicHeatmap({ students }) {
 
   if (topics.length === 0) {
     return (
-      <p style={{ color: 'var(--color-text-hint)', fontSize: '0.9rem' }}>
+      <p className="text-[0.9rem] text-muted-foreground">
         Topic progress will appear here once learners get started.
       </p>
     )
@@ -48,37 +49,23 @@ export default function TopicHeatmap({ students }) {
   const HEADER_HEIGHT = 80
 
   return (
-    <div style={{ overflowX: 'auto', position: 'relative' }}>
-      <div style={{
-        display: 'inline-block',
-        minWidth: NAME_WIDTH + topics.length * (CELL + 4),
-      }}>
+    <div className="relative overflow-x-auto">
+      <div
+        className="inline-block"
+        style={{ minWidth: NAME_WIDTH + topics.length * (CELL + 4) }}
+      >
         {/* Topic headers */}
-        <div style={{ display: 'flex', marginLeft: NAME_WIDTH }}>
+        <div className="flex" style={{ marginLeft: NAME_WIDTH }}>
           {topics.map(topic => (
             <div
               key={topic}
-              style={{
-                width: CELL,
-                marginRight: 4,
-                height: HEADER_HEIGHT,
-                display: 'flex',
-                alignItems: 'flex-end',
-                justifyContent: 'center',
-                paddingBottom: 4,
-              }}
+              className="flex items-end justify-center pb-1"
+              style={{ width: CELL, marginRight: 4, height: HEADER_HEIGHT }}
             >
-              <span style={{
-                display: 'block',
-                transform: 'rotate(-45deg)',
-                transformOrigin: 'bottom center',
-                fontSize: '0.7rem',
-                color: 'var(--color-text-muted)',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                maxWidth: '72px',
-              }}>
+              <span
+                className="block max-w-[72px] overflow-hidden text-ellipsis whitespace-nowrap text-[0.7rem] text-muted-foreground"
+                style={{ transform: 'rotate(-45deg)', transformOrigin: 'bottom center' }}
+              >
                 {topic.slice(0, 10)}
               </span>
             </div>
@@ -87,17 +74,11 @@ export default function TopicHeatmap({ students }) {
 
         {/* Rows */}
         {students.map(s => (
-          <div key={s.id} style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
-            <span style={{
-              width: NAME_WIDTH,
-              fontSize: '0.8rem',
-              color: 'var(--color-text-muted)',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-              paddingRight: 8,
-              flexShrink: 0,
-            }}>
+          <div key={s.id} className="mb-1 flex items-center">
+            <span
+              className="shrink-0 overflow-hidden text-ellipsis whitespace-nowrap pr-2 text-[0.8rem] text-muted-foreground"
+              style={{ width: NAME_WIDTH }}
+            >
               {s.name.slice(0, 12)}
             </span>
             {topics.map(topic => {
@@ -117,14 +98,12 @@ export default function TopicHeatmap({ students }) {
                       text: `${s.name} - ${topic}: ${val !== null ? Math.round(val * 100) + '%' : 'nothing recorded yet'} (${masteryLevel(val)})`
                     }
                   )}
+                  className="shrink-0 cursor-pointer rounded-[var(--radius-sm)]"
                   style={{
                     width: CELL,
                     height: CELL,
                     marginRight: 4,
-                    borderRadius: 'var(--radius-sm)',
                     background: masteryColor(val),
-                    cursor: 'pointer',
-                    flexShrink: 0,
                   }}
                 />
               )
@@ -134,21 +113,18 @@ export default function TopicHeatmap({ students }) {
       </div>
 
       {tooltip && (
-        <div style={{
-          position: 'fixed',
-          left: tooltip.x + 12,
-          top: tooltip.y - 8,
-          background: 'var(--color-surface)',
-          border: '1px solid var(--color-border)',
-          borderRadius: 'var(--radius-sm)',
-          padding: '6px 10px',
-          fontSize: '0.8rem',
-          color: 'var(--color-text)',
-          pointerEvents: 'none',
-          zIndex: 100,
-          maxWidth: 240,
-          boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
-        }}>
+        <div
+          className={cn(
+            'pointer-events-none fixed z-[100] max-w-[240px] rounded-[var(--radius-sm)] border px-2.5 py-1.5 text-[0.8rem] shadow-lg'
+          )}
+          style={{
+            left: tooltip.x + 12,
+            top: tooltip.y - 8,
+            background: 'var(--color-surface)',
+            borderColor: 'var(--color-border)',
+            color: 'var(--color-text)',
+          }}
+        >
           {tooltip.text}
         </div>
       )}

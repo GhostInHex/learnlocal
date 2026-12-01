@@ -14,6 +14,7 @@ import { ThemeProvider } from './context/ThemeContext'
 import { _setPrompt } from './pwaInstall'
 import '@fontsource-variable/geist'
 import './styles/app.css'
+import './index.css'
 
 // Capture beforeinstallprompt before React mounts so the event is never missed
 // regardless of when GetAppBanner mounts.

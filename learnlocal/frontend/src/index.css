@@ -1,0 +1,71 @@
+/*
+ * index.css — Tailwind + shadcn design tokens for LearnLocal.
+ *
+ * Colour values are the classroom paper-and-terracotta palette from
+ * styles/app.css, expressed as HSL channels for the shadcn token system.
+ * The `dark` class (toggled by ThemeContext alongside `data-theme`) switches
+ * palettes. app.css remains loaded for unmigrated screens; as screens migrate
+ * to shadcn components, their bespoke classes get deleted from app.css.
+ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 35 55% 96%;
+    --foreground: 32 9% 14%;
+    --card: 40 100% 99%;
+    --card-foreground: 32 9% 14%;
+    --popover: 40 100% 99%;
+    --popover-foreground: 32 9% 14%;
+    --primary: 18 61% 44%;
+    --primary-foreground: 25 100% 97%;
+    --secondary: 39 46% 91%;
+    --secondary-foreground: 32 9% 14%;
+    --muted: 39 51% 94%;
+    --muted-foreground: 33 15% 42%;
+    --accent: 26 61% 90%;
+    --accent-foreground: 17 63% 37%;
+    --destructive: 12 41% 47%;
+    --destructive-foreground: 25 100% 97%;
+    --border: 38 36% 83%;
+    --input: 38 36% 83%;
+    --ring: 18 61% 44%;
+    --radius: 0.875rem;
+  }
+
+  .dark {
+    --background: 26 3% 8%;
+    --foreground: 35 46% 91%;
+    --card: 27 6% 11%;
+    --card-foreground: 35 46% 91%;
+    --popover: 27 6% 11%;
+    --popover-foreground: 35 46% 91%;
+    --primary: 21 68% 62%;
+    --primary-foreground: 23 13% 11%;
+    --secondary: 32 8% 14%;
+    --secondary-foreground: 35 46% 91%;
+    --muted: 32 8% 14%;
+    --muted-foreground: 35 21% 63%;
+    --accent: 23 21% 18%;
+    --accent-foreground: 21 68% 70%;
+    --destructive: 18 50% 62%;
+    --destructive-foreground: 23 13% 11%;
+    --border: 28 13% 20%;
+    --input: 28 13% 20%;
+    --ring: 21 68% 62%;
+  }
+}
+
+@layer base {
+  /*
+   * Minimal base layer (Tailwind preflight is disabled in tailwind.config.js
+   * to protect unmigrated screens). Only what shadcn components assume.
+   */
+  *,
+  *::before,
+  *::after {
+    border-color: hsl(var(--border));
+  }
+}

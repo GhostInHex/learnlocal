@@ -1,3 +1,7 @@
+import { cn } from '../lib/utils'
+import { Button } from './ui/button'
+import { Check } from 'lucide-react'
+
 export default function QuizCard({
   question,
   options,
@@ -6,53 +10,36 @@ export default function QuizCard({
   selectedAnswer,
   correctAnswer,
 }) {
-  function optionStyle(opt) {
-    const base = {
-      display: 'block',
-      width: '100%',
-      minHeight: '52px',
-      padding: '12px 16px',
-      marginBottom: '10px',
-      border: '2px solid var(--color-border)',
-      borderRadius: 'var(--radius-md)',
-      background: 'var(--color-surface-2)',
-      color: 'var(--color-text)',
-      fontSize: '1rem',
-      textAlign: 'left',
-      cursor: answered ? 'default' : 'pointer',
-      transition: 'background 0.2s, border-color 0.2s',
-    }
-    if (!answered) return base
+  function optionClass(opt) {
+    const base = 'min-h-[52px] w-full justify-start whitespace-normal rounded-md border-2 px-4 py-3 text-left text-base font-normal'
+    if (!answered) return cn(base, 'border-border bg-muted text-foreground hover:border-primary hover:bg-accent')
     if (opt === correctAnswer) {
-      return { ...base, background: '#14532d', borderColor: '#4ade80', color: '#4ade80' }
+      return cn(base, 'border-green-400 bg-green-950 text-green-300 dark:border-green-400')
     }
     if (opt === selectedAnswer && opt !== correctAnswer) {
-      return { ...base, background: 'rgba(115, 201, 247, 0.12)', borderColor: 'var(--color-primary)', color: 'var(--color-text)' }
+      return cn(base, 'border-primary bg-accent text-foreground')
     }
-    return { ...base, opacity: 0.5 }
+    return cn(base, 'border-border bg-muted text-foreground opacity-50')
   }
 
   return (
-    <div style={{ padding: '0 4px' }}>
-      <p style={{
-        fontSize: '1.1rem',
-        fontWeight: 600,
-        color: 'var(--color-text)',
-        marginBottom: '20px',
-        lineHeight: 1.5,
-      }}>
+    <div className="px-1">
+      <p className="mb-5 text-[1.1rem] font-semibold leading-relaxed text-foreground">
         {question}
       </p>
-      {options.map(opt => (
-        <button
-          key={opt}
-          style={optionStyle(opt)}
-          disabled={answered}
-          onClick={() => !answered && onAnswer(opt)}
-        >
-          {opt}
-        </button>
-      ))}
+      <div className="grid gap-2.5">
+        {options.map(opt => (
+          <Button
+            key={opt}
+            className={optionClass(opt)}
+            disabled={answered}
+            onClick={() => !answered && onAnswer(opt)}
+          >
+            {answered && opt === correctAnswer && <Check className="mr-1 h-4 w-4 shrink-0" />}
+            <span>{opt}</span>
+          </Button>
+        ))}
+      </div>
     </div>
   )
 }

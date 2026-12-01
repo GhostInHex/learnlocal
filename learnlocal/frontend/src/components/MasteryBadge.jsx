@@ -1,22 +1,17 @@
-const LEVEL_STYLES = {
-  beginner: { background: '#1e3a5f', color: '#60a5fa' },
-  intermediate: { background: '#3b2e0a', color: '#fbbf24' },
-  advanced: { background: '#14532d', color: '#4ade80' },
+import { Badge } from './ui/badge'
+import { cn } from '../lib/utils'
+
+const LEVEL_CLASSES = {
+  beginner: 'border-transparent bg-[#1e3a5f] text-[#60a5fa] hover:bg-[#1e3a5f]/80',
+  intermediate: 'border-transparent bg-[#3b2e0a] text-[#fbbf24] hover:bg-[#3b2e0a]/80',
+  advanced: 'border-transparent bg-[#14532d] text-[#4ade80] hover:bg-[#14532d]/80',
 }
 
 export default function MasteryBadge({ level }) {
-  if (!level || !LEVEL_STYLES[level]) return null
+  if (!level || !LEVEL_CLASSES[level]) return null
   return (
-    <span style={{
-      ...LEVEL_STYLES[level],
-      padding: '2px 10px',
-      borderRadius: 'var(--radius-sm)',
-      fontSize: '0.75rem',
-      fontWeight: 600,
-      textTransform: 'capitalize',
-      display: 'inline-block',
-    }}>
+    <Badge className={cn('px-2.5 py-0.5 text-xs font-semibold capitalize', LEVEL_CLASSES[level])}>
       {level}
-    </span>
+    </Badge>
   )
 }
