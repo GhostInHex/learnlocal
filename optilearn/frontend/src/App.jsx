@@ -141,7 +141,7 @@ function NetworkHeartbeat() {
 
 function NetworkGate({ children }) {
   const isOfflineTest = new URLSearchParams(window.location.search).get('offline_test') === '1'
-  const [state, setState] = useState(isOfflineTest ? 'down' : 'up')
+  const [state, setState] = useState(isOfflineTest ? 'down' : 'checking')
   const failCountRef = useRef(0)
 
   useEffect(() => {

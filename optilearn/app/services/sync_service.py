@@ -26,6 +26,15 @@ from app.services import db
 
 
 def _get_pack_secret() -> bytes:
+    """Return the HMAC key used to sign/verify content packs.
+
+    Operators must set the same CONTENT_PACK_SECRET env value on every
+    classroom server that exchanges packs; only then does a verified
+    signature prove the pack came from a trusted peer. Without a shared
+    secret each machine falls back to a local per-machine key in
+    data/.pack_secret, which only proves the pack was created on *this*
+    machine — cross-classroom trust is unverified in that case.
+    """
     if settings.CONTENT_PACK_SECRET:
         return settings.CONTENT_PACK_SECRET.encode("utf-8")
     secret_file = Path("data/.pack_secret")
@@ -101,6 +110,7 @@ async def export_content_pack(subject: str | None = None) -> tuple[bytes, dict[s
         "subject": subject or "all",
         "material_count": len(bundle_materials),
         "quiz_count": len(bundle_quizzes),
+        "signed": bool(settings.CONTENT_PACK_SECRET),
     }
 
     payload_bytes = json.dumps(
@@ -123,19 +133,36 @@ async def export_content_pack(subject: str | None = None) -> tuple[bytes, dict[s
 
 async def import_content_pack(zip_bytes: bytes, uploaded_by: str = "sync") -> dict[str, Any]:
     """Import a .optipack.zip archive idempotently into materials and teacher_quizzes."""
+    if len(zip_bytes) > 50 * 1024 * 1024:
+        raise ValueError("Content pack exceeds 50 MB upload limit.")
     try:
         with zipfile.ZipFile(io.BytesIO(zip_bytes), "r") as zf:
-            if "pack.json" not in zf.namelist():
+            names = zf.namelist()
+            if len(names) > 2000:
+                raise ValueError("Content pack has too many entries.")
+            if "pack.json" not in names:
                 raise ValueError("Invalid content pack: missing pack.json")
+            total_uncompressed = sum(i.file_size for i in zf.infolist())
+            if total_uncompressed > 100 * 1024 * 1024:
+                raise ValueError("Content pack exceeds 100 MB uncompressed limit.")
             info = zf.getinfo("pack.json")
             if info.file_size > 50 * 1024 * 1024:
                 raise ValueError("Content pack exceeds 50 MB uncompressed limit.")
             payload_bytes = zf.read("pack.json")
-            sig = zf.read("signature.sha256").decode("utf-8").strip() if "signature.sha256" in zf.namelist() else ""
+            sig = zf.read("signature.sha256").decode("utf-8").strip() if "signature.sha256" in names else ""
     except zipfile.BadZipFile as exc:
         raise ValueError("Uploaded file is not a valid ZIP content pack.") from exc
 
+    shared_secret = bool(settings.CONTENT_PACK_SECRET)
     signature_verified = bool(sig and hmac.compare_digest(sig, _sign_bytes(payload_bytes)))
+    if shared_secret:
+        # Cross-classroom trust: packs must carry a signature from the shared secret.
+        if not signature_verified:
+            raise ValueError("Content pack signature verification failed.")
+    elif not signature_verified:
+        logger.warning("importing pack without shared secret; signature_unverified")
+    if not signature_verified:
+        logger.warning("imported content pack with signature_verified=False")
     try:
         data = json.loads(payload_bytes.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -158,14 +185,46 @@ async def import_content_pack(zip_bytes: bytes, uploaded_by: str = "sync") -> di
         txt_path = mat_dir / f"pack_{secrets.token_hex(6)}.txt"
         content_text = mat.get("translated_text") or mat.get("tutor_summary") or mat.get("preview") or mat.get("title")
         txt_path.write_text(str(content_text), encoding="utf-8")
-        await db.create_material(
-            title=mat["title"],
-            subject=mat.get("subject") or "General",
-            file_path=str(txt_path),
-            uploaded_by=uploaded_by,
-            material_type=mat.get("material_type") or "text",
-            preview=mat.get("preview") or str(content_text)[:240],
-        )
+        try:
+            created_mat = await db.create_material(
+                title=mat["title"],
+                subject=mat.get("subject") or "General",
+                file_path=str(txt_path),
+                uploaded_by=uploaded_by,
+                material_type=mat.get("material_type") or "text",
+                preview=mat.get("preview") or str(content_text)[:240],
+                translated_text=mat.get("translated_text"),
+                tutor_summary=mat.get("tutor_summary"),
+                target_language=mat.get("target_language"),
+            )
+            mat_id = created_mat.get("id")
+        except TypeError:
+            # Older create_material signature without translation passthrough.
+            created_mat = await db.create_material(
+                title=mat["title"],
+                subject=mat.get("subject") or "General",
+                file_path=str(txt_path),
+                uploaded_by=uploaded_by,
+                material_type=mat.get("material_type") or "text",
+                preview=mat.get("preview") or str(content_text)[:240],
+            )
+            mat_id = created_mat.get("id")
+        if mat_id:
+            # Tolerate older schemas missing these columns.
+            try:
+                await db.update_material_translation(
+                    mat_id,
+                    str(mat.get("translated_text") or content_text),
+                    faiss_indexed=False,
+                    target_language=mat.get("target_language"),
+                )
+            except Exception:
+                pass
+            try:
+                if mat.get("tutor_summary"):
+                    await db.update_material_tutor_summary(mat_id, str(mat.get("tutor_summary")))
+            except Exception:
+                pass
         existing_materials.add(key)
         imported_materials += 1
 
@@ -223,33 +282,80 @@ async def export_roster_sync() -> dict[str, Any]:
 
 
 async def import_roster_sync(payload: dict[str, Any]) -> dict[str, Any]:
-    """Merge another classroom's roster and mastery records without overwriting local pins."""
-    existing = {s["id"]: s for s in await db.get_all_students()}
+    """Merge another classroom's roster and mastery records.
+
+    Mastery scores from the incoming payload are absorbed into the local
+    running average for each (student, topic) via db.update_mastery —
+    they refine, not overwrite, existing local mastery.
+    """
+    from app.core.grades import normalize_grade_level
+
+    students = await db.get_all_students()
+    existing_by_id: dict[str, dict[str, Any]] = {s["id"]: s for s in students}
+    by_name: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for s in students:
+        key = (
+            (s.get("name") or "").strip().lower(),
+            (s.get("language") or "en"),
+            normalize_grade_level(s.get("grade_level")),
+        )
+        by_name.setdefault(key, s)
     added = 0
+    updated = 0
     updated_mastery = 0
 
     for item in payload.get("students", []):
         sid = item.get("id")
         name = item.get("name")
-        if not sid or not name:
+        if not name:
             continue
-        if sid not in existing:
+        language = item.get("language") or "en"
+        grade = normalize_grade_level(item.get("grade_level") or "7th")
+        target = existing_by_id.get(sid) if sid else None
+        if target is None:
+            target = by_name.get(((name or "").strip().lower(), language, grade))
+        if target is None:
             created = await db.create_student(
                 name=name,
                 age=item.get("age"),
-                language=item.get("language") or "en",
-                grade_level=item.get("grade_level") or "7th",
+                language=language,
+                grade_level=grade,
             )
             sid = created["id"]
+            # Persist explicit age the caller supplied (create_student derives age from grade).
+            try:
+                age_val = item.get("age")
+                if isinstance(age_val, bool):
+                    raise ValueError("bool age")
+                age_int = int(age_val) if age_val is not None else None
+                if age_int is not None:
+                    async with db._get_db() as _c:
+                        await _c.execute("UPDATE students SET age=? WHERE id=?", (age_int, sid))
+                        await _c.commit()
+            except Exception as exc:
+                logger.warning("skipping invalid age for roster student {}: {}", name, exc)
             added += 1
+            target = {"id": sid, "name": name, "language": language, "grade_level": grade}
+            existing_by_id[sid] = target
+            by_name[((name or "").strip().lower(), language, grade)] = target
+        else:
+            sid = target["id"]
+            updated += 1
         for m in item.get("mastery", []):
             topic = m.get("topic")
-            score = float(m.get("mastery") or 0.0)
-            if topic:
-                await db.update_mastery(sid, topic, score)
-                updated_mastery += 1
+            if not topic:
+                continue
+            try:
+                raw = m.get("mastery")
+                score = float(raw if raw is not None else 0.0)
+            except (TypeError, ValueError):
+                logger.warning("skipping invalid mastery score for topic {}: {!r}", topic, m.get("mastery"))
+                continue
+            score = max(0.0, min(1.0, score))
+            await db.update_mastery(sid, topic, score)
+            updated_mastery += 1
 
-    return {"ok": True, "students_added": added, "mastery_records_merged": updated_mastery}
+    return {"ok": True, "students_added": added, "students_updated": updated, "mastery_records_merged": updated_mastery}
 
 
 async def get_sync_status() -> dict[str, Any]:
@@ -267,6 +373,7 @@ async def get_sync_status() -> dict[str, Any]:
         "available_local_packs": local_packs,
         "last_sync": logs[0] if logs else None,
         "logs": logs,
+        "shared_secret_configured": bool(settings.CONTENT_PACK_SECRET),
     }
 
 
@@ -350,8 +457,11 @@ async def sync_pull_from_hub() -> dict[str, Any]:
     total_materials = 0
     total_quizzes = 0
     packs_processed = 0
+    unverified_packs = 0
     for pack_file in sorted(hub_dir.glob("*.optipack.zip")):
         res = await import_content_pack(pack_file.read_bytes(), uploaded_by=provider)
+        if not res.get("signature_verified"):
+            unverified_packs += 1
         total_materials += res["imported_materials"]
         total_quizzes += res["imported_quizzes"]
         packs_processed += 1
@@ -361,6 +471,7 @@ async def sync_pull_from_hub() -> dict[str, Any]:
         "downloaded_from_s3": downloaded_from_s3,
         "imported_materials": total_materials,
         "imported_quizzes": total_quizzes,
+        "unverified_packs": unverified_packs,
     }
     log_entry = await db.record_sync_log(provider=provider, direction="pull", summary=summary)
     return {"ok": True, "provider": provider, "summary": summary, "log": log_entry}

@@ -270,8 +270,35 @@ export default function LiveTranslator() {
   const [loadingPastLive, setLoadingPastLive] = useState(false)
   const liveSSEAbortRef = useRef(null)
 
+  // ── Confusion pulse (30s student cooldown, server-enforced) ──
+  const [confusionState, setConfusionState] = useState('idle') // idle | sending | cooldown | rate_limited
+  const confusionCooldownRef = useRef(null)
+
+  useEffect(() => () => { if (confusionCooldownRef.current) clearTimeout(confusionCooldownRef.current) }, [])
+
   // Refs
   const sessionIdRef = useRef(null)
+  async function handleConfusionPulse() {
+    if (!joinedSession || confusionState === 'sending' || confusionState === 'cooldown') return
+    const sid = joinedSession.session_id || joinedSession.id
+    if (!sid) { setLiveError('That class is no longer available. Please leave and join again.'); return }
+    setConfusionState('sending')
+    try {
+      const res = await reportLiveConfusion(sid, studentId)
+      if (res?.rate_limited) {
+        setConfusionState('rate_limited')
+        if (confusionCooldownRef.current) clearTimeout(confusionCooldownRef.current)
+        confusionCooldownRef.current = setTimeout(() => setConfusionState('idle'), 30000)
+      } else {
+        setConfusionState('cooldown')
+        if (confusionCooldownRef.current) clearTimeout(confusionCooldownRef.current)
+        confusionCooldownRef.current = setTimeout(() => setConfusionState('idle'), 30000)
+      }
+    } catch (err) {
+      setConfusionState('idle')
+      setLiveError(err?.message || 'Your message did not send. Please try again in a moment.')
+    }
+  }
   const recorderRef = useRef(null)
   const streamRef = useRef(null)
   const audioCaptureRef = useRef(null)
@@ -1478,10 +1505,11 @@ export default function LiveTranslator() {
           )}
           <button
             type="button"
-            onClick={() => reportLiveConfusion(joinedSession.id, studentId).catch(() => {})}
-            style={{ minHeight: 36, padding: '6px 14px', border: `1px solid ${C.primary}`, borderRadius: 8, background: C.primaryLight, color: C.primary, fontWeight: 700, cursor: 'pointer', fontSize: '0.85rem' }}
+            onClick={handleConfusionPulse}
+            disabled={confusionState === 'sending' || confusionState === 'cooldown'}
+            style={{ minHeight: 36, padding: '6px 14px', border: `1px solid ${C.primary}`, borderRadius: 8, background: C.primaryLight, color: C.primary, fontWeight: 700, cursor: confusionState === 'cooldown' ? 'default' : 'pointer', fontSize: '0.85rem', opacity: confusionState === 'sending' ? 0.65 : 1 }}
           >
-            I&apos;m Confused
+            {confusionState === 'sending' ? 'Sending...' : confusionState === 'cooldown' ? 'Confused sent ✓' : confusionState === 'rate_limited' ? 'Already sent — wait 30s' : "I'm Confused"}
           </button>
           <button onClick={leaveLiveSession} style={{ minHeight: 36, padding: '6px 14px', border: '1px solid var(--border,#ddd)', borderRadius: 8, background: 'transparent', color: C.textSecondary, fontWeight: 600, cursor: 'pointer', fontSize: '0.85rem' }}>
             Leave Class

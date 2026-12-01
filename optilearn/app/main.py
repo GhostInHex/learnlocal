@@ -335,7 +335,11 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})(:\d+)?$",
+    # Classroom LAN (ad-hoc hotspot) + localhost/IPv6 loopback for dev, plus
+    # `.local` mDNS hostnames and demo hosts (Vercel/Render) for split-hosting
+    # demos. Deliberately NOT "*" — cross-classroom sync goes through the hub
+    # pull/push endpoints with HMAC-signed packs, not through browsers.
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|\[?::1\]?|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|([a-zA-Z0-9-]+\.)*local|([a-zA-Z0-9-]+\.)*vercel\.app|([a-zA-Z0-9-]+\.)*onrender\.com)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

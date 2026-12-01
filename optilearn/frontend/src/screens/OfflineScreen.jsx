@@ -15,9 +15,24 @@ function OfflinePracticeSession({ bundle, studentId, onExit }) {
   const [queuedCount, setQueuedCount] = useState(0)
   const [savingOffline, setSavingOffline] = useState(false)
 
+  const refreshQueuedCount = async () => {
+    try {
+      const ev = await getQueuedEvents(studentId)
+      setQueuedCount(ev.length)
+    } catch (_) {}
+  }
+
   useEffect(() => {
-    getQueuedEvents(studentId).then((ev) => setQueuedCount(ev.length))
+    refreshQueuedCount()
   }, [studentId, submitted])
+
+  const handleReviewCard = async (known) => {
+    await enqueueOfflineEvent(studentId, 'flashcard_review', { topic: currentCard.topic, known })
+    // B8: refresh immediately so the "N queued to sync" header is never stale.
+    await refreshQueuedCount()
+    setFlipped(false)
+    setCardIdx((c) => (c + 1) % flashcards.length)
+  }
 
   const currentQ = questions[idx]
   const currentCard = flashcards[cardIdx]
@@ -38,6 +53,7 @@ function OfflinePracticeSession({ bundle, studentId, onExit }) {
       }
       await enqueueOfflineEvent(studentId, 'daily_practice', payload)
       setSubmitted(true)
+      await refreshQueuedCount()
     } catch (_) {
       setSubmitted(true)
     } finally {
@@ -193,22 +209,14 @@ function OfflinePracticeSession({ bundle, studentId, onExit }) {
                   <button
                     type="button"
                     className="btn btn-secondary"
-                    onClick={async () => {
-                      await enqueueOfflineEvent(studentId, 'flashcard_review', { topic: currentCard.topic, known: false })
-                      setFlipped(false)
-                      setCardIdx((c) => (c + 1) % flashcards.length)
-                    }}
+                    onClick={() => handleReviewCard(false)}
                   >
                     Review Again
                   </button>
                   <button
                     type="button"
                     className="btn btn-primary"
-                    onClick={async () => {
-                      await enqueueOfflineEvent(studentId, 'flashcard_review', { topic: currentCard.topic, known: true })
-                      setFlipped(false)
-                      setCardIdx((c) => (c + 1) % flashcards.length)
-                    }}
+                    onClick={() => handleReviewCard(true)}
                   >
                     Got It!
                   </button>

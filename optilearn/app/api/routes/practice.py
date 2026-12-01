@@ -156,22 +156,32 @@ async def build_daily_practice(student_id: str) -> dict[str, Any]:
     grade = student.get("grade_level") or "7th"
     cache_key = f"daily_practice:{student_id}:{today}:{lang}"
 
-    cached, mastery_rows, streak_days, materials, class_notes = await asyncio.gather(
+    cached, mastery_rows, streak_days, materials, class_notes, teacher_quizzes = await asyncio.gather(
         db.get_generated_cache(cache_key),
         db.get_student_mastery(student_id),
         db.get_student_streak_days(student_id),
-        db.get_all_materials(),
+        # B6: teacher_only=True so other students' Translate-&-Learn sessions
+        # (which carry a student_id) never leak into this student's bundle.
+        db.get_all_materials(teacher_only=True),
         db.list_student_class_notes(student_id),
+        db.get_teacher_quizzes_for_student(student_id),
     )
     flashcards = _build_flashcards(materials, class_notes)
+    quiz_count = len(teacher_quizzes)
 
     if cached and cached.get("payload"):
         try:
             raw_payload = cached["payload"]
             payload = json.loads(raw_payload) if isinstance(raw_payload, str) else dict(raw_payload)
+            # B7: cached questions go stale when a teacher adds/removes quizzes.
+            # quiz_count is stored on the payload; a mismatch forces a rebuild.
+            if payload.get("quiz_count") is not None and payload.get("quiz_count") != quiz_count:
+                raise ValueError("quiz set changed; rebuild daily practice")
             payload["streak_days"] = streak_days
             payload["flashcards"] = flashcards
             return payload
+        except ValueError:
+            pass  # fall through to rebuild below
         except Exception:
             pass
 
@@ -180,7 +190,7 @@ async def build_daily_practice(student_id: str) -> dict[str, Any]:
     target_topics = weak_topics + strong_topics
 
     questions: list[dict[str, Any]] = []
-    quizzes = await db.get_teacher_quizzes_for_student(student_id)
+    quizzes = teacher_quizzes
     for qz in quizzes:
         qz_subject = qz.get("subject") or "General"
         raw_qs = qz.get("questions") or []
@@ -229,6 +239,7 @@ async def build_daily_practice(student_id: str) -> dict[str, Any]:
         "weak_topics": weak_topics[:4],
         "review_topics": strong_topics[:3],
         "streak_days": streak_days,
+        "quiz_count": quiz_count,
         "questions": questions[:10],
         "flashcards": flashcards,
     }
@@ -241,12 +252,29 @@ async def build_daily_practice(student_id: str) -> dict[str, Any]:
     return payload
 
 
-async def _apply_daily_practice_submission(body: DailyPracticeSubmitRequest) -> dict[str, Any]:
-    if body.offline_id:
-        inserted = await db.record_offline_sync_event(body.offline_id, body.student_id, "daily_practice")
-        if not inserted:
-            return {"already_synced": True, "offline_id": body.offline_id}
+async def _check_already_synced(event_id: str | None) -> bool:
+    """Fast-path duplicate check: True if this offline event was already applied."""
+    if not event_id:
+        return False
+    return await db.has_offline_sync_event(event_id)
 
+
+async def _already_synced_response(student_id: str, offline_id: str) -> dict[str, Any]:
+    """B4: full success-like shape so frontend setResult never breaks on duplicates."""
+    streak_days = await db.get_student_streak_days(student_id)
+    return {
+        "already_synced": True,
+        "offline_id": offline_id,
+        "score": None,
+        "correct_count": 0,
+        "total": 0,
+        "streak_days": streak_days,
+        "mastery_updates": [],
+        "results": [],
+    }
+
+
+async def _run_daily_practice_scoring(body: DailyPracticeSubmitRequest) -> dict[str, Any]:
     student = await db.get_student(body.student_id)
     if student is None:
         raise HTTPException(status_code=404, detail="Student not found.")
@@ -314,6 +342,29 @@ async def _apply_daily_practice_submission(body: DailyPracticeSubmitRequest) -> 
     }
 
 
+async def _apply_daily_practice_submission(body: DailyPracticeSubmitRequest) -> dict[str, Any]:
+    """Apply a daily-practice submission, claiming the offline id AFTER success.
+
+    B1/B2: the offline_sync_events row is inserted only after the scoring
+    work succeeds, so a mid-apply exception leaves no claim row behind and
+    a retry can still succeed. A fast-path duplicate check avoids double
+    work, and the post-apply INSERT OR IGNORE covers the race where two
+    requests pass the fast path concurrently (either way we return success
+    because the work was just applied by this request).
+    """
+    if body.offline_id and await _check_already_synced(body.offline_id):
+        return await _already_synced_response(body.student_id, body.offline_id)
+
+    result = await _run_daily_practice_scoring(body)
+
+    if body.offline_id:
+        # Claim-after-apply: INSERT OR IGNORE so a concurrent duplicate still
+        # yields success (the scoring work above already applied).
+        await db.record_offline_sync_event(body.offline_id, body.student_id, "daily_practice")
+        result["offline_id"] = body.offline_id
+    return result
+
+
 @router.get("/api/practice/daily/{student_id}")
 async def get_daily_practice(student_id: str) -> dict[str, Any]:
     return await build_daily_practice(student_id)
@@ -330,7 +381,8 @@ async def get_student_offline_bundle(student_id: str) -> dict[str, Any]:
     daily, quizzes, materials, class_notes, mastery = await asyncio.gather(
         build_daily_practice(student_id),
         db.get_teacher_quizzes_for_student(student_id),
-        db.get_all_materials(),
+        # B6: exclude other students' Translate-&-Learn sessions from the bundle.
+        db.get_all_materials(teacher_only=True),
         db.list_student_class_notes(student_id),
         db.get_student_mastery(student_id),
     )
@@ -369,10 +421,14 @@ async def sync_student_offline_queue(body: StudentSyncRequest) -> dict[str, Any]
     synced_count = 0
     skipped_count = 0
     processed_ids: list[str] = []
+    failed_ids: list[dict[str, str]] = []
 
     for event in body.queued_events:
         try:
             if event.type == "daily_practice":
+                # B1/B2: claim-after-apply lives inside
+                # _apply_daily_practice_submission, so a failure here leaves
+                # no claim row and the client can safely retry.
                 sub = DailyPracticeSubmitRequest(
                     student_id=body.student_id,
                     date=event.payload.get("date"),
@@ -386,19 +442,22 @@ async def sync_student_offline_queue(body: StudentSyncRequest) -> dict[str, Any]
                     synced_count += 1
                 processed_ids.append(event.id)
             elif event.type == "flashcard_review":
-                inserted = await db.record_offline_sync_event(event.id, body.student_id, "flashcard_review")
-                if not inserted:
+                # B1/B2: fast-path duplicate check first, then apply, then
+                # claim — so a failed update_progress never blocks retry.
+                if await _check_already_synced(event.id):
                     skipped_count += 1
-                else:
-                    topic = str(event.payload.get("topic") or "General")
-                    known = bool(event.payload.get("known", True))
-                    await update_progress(
-                        student_id=body.student_id,
-                        topic=topic,
-                        score=0.9 if known else 0.4,
-                        question_ids=[event.id],
-                    )
-                    synced_count += 1
+                    processed_ids.append(event.id)
+                    continue
+                topic = str(event.payload.get("topic") or "General")
+                known = bool(event.payload.get("known", True))
+                await update_progress(
+                    student_id=body.student_id,
+                    topic=topic,
+                    score=0.9 if known else 0.4,
+                    question_ids=[event.id],
+                )
+                await db.record_offline_sync_event(event.id, body.student_id, "flashcard_review")
+                synced_count += 1
                 processed_ids.append(event.id)
             else:
                 inserted = await db.record_offline_sync_event(event.id, body.student_id, event.type)
@@ -408,7 +467,11 @@ async def sync_student_offline_queue(body: StudentSyncRequest) -> dict[str, Any]
                     skipped_count += 1
                 processed_ids.append(event.id)
         except Exception as exc:
+            # B3: poison events stay queued on the client (they are NOT in
+            # processed_ids) and are reported with their error so the UI can
+            # surface them instead of silently dropping them.
             logger.warning("Failed replaying offline event {}: {}", event.id, exc)
+            failed_ids.append({"id": event.id, "error": str(exc)})
 
     bundle = await get_student_offline_bundle(body.student_id)
     return {
@@ -416,6 +479,7 @@ async def sync_student_offline_queue(body: StudentSyncRequest) -> dict[str, Any]
         "synced_count": synced_count,
         "skipped_count": skipped_count,
         "processed_ids": processed_ids,
+        "failed_ids": failed_ids,
         "bundle": bundle,
     }
 
@@ -499,7 +563,9 @@ async def get_hint_ladder(body: HintLadderRequest) -> dict[str, Any]:
     """Return progressive 3-step Socratic hints without immediately giving away the answer."""
     step = max(1, min(3, body.step))
     student = await db.get_student(body.student_id)
-    lang_label = language_prompt_label((student or {}).get("language") or "en")
+    if student is None:
+        raise HTTPException(status_code=404, detail="Student not found.")
+    lang_label = language_prompt_label(student.get("language") or "en")
 
     if step == 1:
         hint = f"Hint 1 (Nudge): Look closely at the key numbers or terms in {body.topic}. What is the question asking you to find?"
