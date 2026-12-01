@@ -47,6 +47,7 @@ class ApiKeysRequest(BaseModel):
     aws_region: str | None = None
     aws_s3_bucket: str | None = None
     use_local_ollama: bool | None = None
+    stt_use_scribe: bool | None = None
 
 
 @router.get("/network-mode")
@@ -130,6 +131,8 @@ async def set_api_keys_route(
         updates["AWS_S3_BUCKET"] = body.aws_s3_bucket
     if body.use_local_ollama is not None:
         updates["USE_LOCAL_OLLAMA"] = "true" if body.use_local_ollama else "false"
+    if body.stt_use_scribe is not None:
+        updates["STT_USE_SCRIBE"] = "true" if body.stt_use_scribe else "false"
 
     # Rewrite matching lines in-place; append any keys not already present
     written: set[str] = set()
@@ -181,6 +184,8 @@ async def set_api_keys_route(
         settings.USE_LOCAL_OLLAMA = body.use_local_ollama
         # Sync runtime mode to match the new setting
         set_network_mode("offline" if body.use_local_ollama else "auto")
+    if body.stt_use_scribe is not None:
+        settings.STT_USE_SCRIBE = body.stt_use_scribe
 
     return {
         "ok": True,

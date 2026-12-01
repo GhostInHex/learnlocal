@@ -103,6 +103,13 @@ async def transcribe_chunk(audio_bytes: bytes, hint_language: str | None = None)
     if not audio_bytes:
         return ""
 
+    if settings.STT_USE_SCRIBE:
+        from app.services import scribe_client
+
+        scribe_text = await scribe_client.transcribe(audio_bytes, hint_language)
+        if scribe_text:
+            return scribe_text
+
     whisper_binary = Path(settings.WHISPER_BINARY)
     whisper_model = Path(settings.WHISPER_MODEL)
     if whisper_binary.exists() and whisper_model.exists():

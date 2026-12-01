@@ -109,6 +109,9 @@ class Settings(BaseSettings):
     # imported but flagged signature_verified=False / unverified.
     CONTENT_PACK_SECRET: str = ""
 
+    # Speech-to-text
+    STT_USE_SCRIBE: bool = False
+
     # Whisper / TTS (Phase 2–3, not used yet)
     WHISPER_BINARY: str = "./bin/whisper.exe" if _IS_WINDOWS else "./bin/whisper"
     WHISPER_MODEL: str = "./data/whisper-models/ggml-base.bin"
