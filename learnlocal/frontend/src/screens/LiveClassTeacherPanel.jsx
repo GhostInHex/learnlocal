@@ -10,13 +10,27 @@ import {
 } from '../utils/audioCapture'
 import Spinner from '../components/Spinner'
 
+// Same order as app/core/languages.py: English, Indian languages,
+// then Arabic and famous languages, then the rest.
 const LANGUAGES = [
-  { code: 'en', name: 'English' }, { code: 'si', name: 'Sinhala' }, { code: 'ta', name: 'Tamil' },
-  { code: 'ar', name: 'Arabic' }, { code: 'fr', name: 'French' }, { code: 'sw', name: 'Swahili' },
-  { code: 'so', name: 'Somali' }, { code: 'am', name: 'Amharic' }, { code: 'hi', name: 'Hindi' },
-  { code: 'ur', name: 'Urdu' }, { code: 'fa', name: 'Dari / Farsi' }, { code: 'my', name: 'Burmese' },
-  { code: 'bn', name: 'Bengali' }, { code: 'tr', name: 'Turkish' }, { code: 'ps', name: 'Pashto' },
-  { code: 'kn', name: 'Kannada' },
+  { code: 'en', name: 'English' },
+  { code: 'kn', name: 'Kannada' }, { code: 'hi', name: 'Hindi' },
+  { code: 'mr', name: 'Marathi' }, { code: 'te', name: 'Telugu' },
+  { code: 'ta', name: 'Tamil' }, { code: 'gu', name: 'Gujarati' },
+  { code: 'pa', name: 'Punjabi' }, { code: 'bn', name: 'Bengali' },
+  { code: 'ml', name: 'Malayalam' }, { code: 'or', name: 'Odia (Oriya)' },
+  { code: 'as', name: 'Assamese' },
+  { code: 'ar', name: 'Arabic' }, { code: 'fa', name: 'Dari / Farsi' },
+  { code: 'fr', name: 'French' }, { code: 'es', name: 'Spanish' },
+  { code: 'de', name: 'German' }, { code: 'it', name: 'Italian' },
+  { code: 'pt', name: 'Portuguese' }, { code: 'ru', name: 'Russian' },
+  { code: 'zh', name: 'Chinese (Simplified)' }, { code: 'ja', name: 'Japanese' },
+  { code: 'ko', name: 'Korean' }, { code: 'tr', name: 'Turkish' },
+  { code: 'ur', name: 'Urdu' }, { code: 'id', name: 'Indonesian' },
+  { code: 'nl', name: 'Dutch' },
+  { code: 'ps', name: 'Pashto' }, { code: 'sw', name: 'Swahili' },
+  { code: 'so', name: 'Somali' }, { code: 'am', name: 'Amharic' },
+  { code: 'si', name: 'Sinhala' }, { code: 'my', name: 'Burmese' },
 ]
 
 function getHttpsUrl() {
