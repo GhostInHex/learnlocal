@@ -524,9 +524,9 @@ export default function HomeScreen() {
                 <button
                   onClick={submitImport}
                   disabled={busy || !importPin}
-                  style={{ 
-                    minHeight: 42, border: 'none', borderRadius: 12, background: 'var(--accent)', 
-                    color: 'var(--text-inverse)', flex: 1, fontWeight: 600, cursor: (busy || !importPin) ? 'default' : 'pointer', 
+                  style={{
+                    minHeight: 42, border: 'none', borderRadius: 12, background: 'var(--accent)',
+                    color: 'var(--text-inverse)', flex: 1, fontWeight: 600, cursor: (busy || !importPin) ? 'default' : 'pointer',
                     opacity: (busy || !importPin) ? 0.6 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
                   }}
                 >
