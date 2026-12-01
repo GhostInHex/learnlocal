@@ -7,14 +7,14 @@ function SubjectCard({ studentId, subject, mastery }) {
   const percent = mastery !== undefined ? Math.round(mastery * 100) : null
 
   return (
-    <Link to={`/student/${studentId}/course/${encodeURIComponent(subject)}`} className="surface-card" style={{ textDecoration: 'none', padding: 14, display: 'grid', gap: 'var(--space-2)' }}>
+    <Link to={`/student/${studentId}/course/${encodeURIComponent(subject)}`} className="surface-card t5-subject-card">
       <span className="icon-only">
         <BookOpen size={20} weight="duotone" />
       </span>
-      <div style={{ fontWeight: 500 }}>{subject}</div>
-      <div style={{ color: 'var(--text-2)', fontSize: '0.82rem' }}>Explore lessons and try practice at your own pace.</div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', color: 'var(--text-2)', fontSize: '0.82rem' }}>
+      <div className="t5-name">{subject}</div>
+      <div className="t5-subject-sub">Explore lessons and try practice at your own pace.</div>
+      <div className="t5-subject-foot">
+        <div className="t5-subject-meta">
           <Gauge size={14} weight="duotone" />
           <span>{percent === null ? 'Ready when you are' : `${percent}% explored`}</span>
         </div>
@@ -33,24 +33,24 @@ export default function CoursesPage() {
   const masteryList = progress?.mastery_by_topic || []
 
   return (
-    <section style={{ display: 'grid', gap: 'var(--space-3)' }}>
-      <div className="surface-card" style={{ padding: 16 }}>
-        <h1 style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 20, lineHeight: 1.2, fontWeight: 500 }}>
+    <section className="t5-stack">
+      <div className="surface-card t5-head">
+        <h1 className="t5-title">
           <BookOpen size={22} weight="duotone" />
           <span>My Learning</span>
         </h1>
-        <p style={{ margin: 'var(--space-2) 0 0', color: 'var(--text-2)', fontSize: '0.84rem' }}>Pick any subject below and begin wherever feels good for you.</p>
+        <p className="t5-sub">Pick any subject below and begin wherever feels good for you.</p>
       </div>
 
       {isLoading ? (
-        <div className="surface-card" style={{ padding: 18, color: 'var(--text-2)' }}>Getting your subjects ready…</div>
+        <div className="surface-card t5-loading-roomy">Getting your subjects ready…</div>
       ) : subjects.length === 0 ? (
-        <div className="surface-card" style={{ padding: 22, textAlign: 'center', color: 'var(--text-2)' }}>
+        <div className="surface-card t5-empty">
           <BookOpen size={34} weight="duotone" />
-          <div style={{ marginTop: 8 }}>Nothing here yet - new subjects will appear here soon.</div>
+          <div className="t5-empty-icon">Nothing here yet - new subjects will appear here soon.</div>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 'var(--space-2)' }}>
+        <div className="t5-grid-subjects">
           {subjects.map((subject) => {
             const mastery = masteryList.find((item) => item.topic?.toLowerCase().includes(subject.toLowerCase()))?.mastery
             return <SubjectCard key={subject} studentId={studentId} subject={subject} mastery={mastery} />

@@ -8,28 +8,23 @@ import Spinner from '../components/Spinner'
 
 function QuizTile({ quiz, completed, score, onStart }) {
   return (
-    <article className="surface-card" style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
-      <span className="icon-only" style={{ width: 34, height: 34, flexShrink: 0 }}>
+    <article className="surface-card t5-tile">
+      <span className="icon-only t5-icon-sm-fixed">
         {completed ? <CheckCircle size={18} weight="duotone" /> : <ClipboardText size={18} weight="duotone" />}
       </span>
-      <div style={{ flex: 1, minWidth: 140 }}>
-        <div style={{ fontWeight: 500 }}>{quiz.title}</div>
-        <div style={{ color: 'var(--text-2)', fontSize: '0.8rem' }}>
+      <div className="t5-grow-lg">
+        <div className="t5-name">{quiz.title}</div>
+        <div className="t5-tile-sub">
           {quiz.subject || 'All topics'} · {quiz.question_count ?? (quiz.questions?.length ?? 0)} questions to explore
         </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexShrink: 0 }}>
+      <div className="t5-tile-side">
         {completed && (
-          <span style={{ fontSize: '0.82rem', color: 'var(--success)', fontWeight: 500 }}>{score}%</span>
+          <span className="t5-tile-score">{score}%</span>
         )}
         <button
           onClick={onStart}
-          style={{
-            minHeight: 32, padding: '0 var(--space-4)', background: 'var(--button-primary)', color: 'var(--text-inverse)',
-            border: 'none', borderRadius: 'var(--radius-soft)', fontWeight: 500,
-            cursor: 'pointer', fontSize: '0.88rem',
-            display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)',
-          }}
+          className="t5-btn-primary-sm"
         >
           <Play size={14} />
           <span>{completed ? 'Try Again' : 'Begin'}</span>
@@ -102,16 +97,16 @@ export default function AssignmentsPage() {
 
   if (activeQuiz) {
     return (
-      <section style={{ display: 'grid', gap: 'var(--space-3)' }}>
-        <div className="surface-card" style={{ overflow: 'hidden' }}>
-          <div style={{ padding: 'var(--space-4) var(--space-4)', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+      <section className="t5-stack">
+        <div className="surface-card t5-clip">
+          <div className="t5-backbar">
             <button
                 onClick={() => setActiveQuiz(null)}
-              style={{ background: 'none', border: '1px solid var(--border)', color: 'var(--text-2)', borderRadius: 'var(--radius-soft)', padding: 'var(--space-2) var(--space-3)', cursor: 'pointer', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}
+              className="t5-backbtn"
             >
               <X size={14} /> Back
             </button>
-              <span style={{ fontWeight: 500 }}>{activeQuiz.title}</span>
+              <span className="t5-backtitle">{activeQuiz.title}</span>
           </div>
             <QuizFlow
               quiz={activeQuiz}
@@ -127,17 +122,17 @@ export default function AssignmentsPage() {
   }
 
   return (
-    <section style={{ display: 'grid', gap: 'var(--space-3)' }}>
-      <div className="surface-card" style={{ padding: 16, display: 'grid', gap: 'var(--space-2)' }}>
-        <h1 style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 20, lineHeight: 1.2, fontWeight: 500 }}>
+    <section className="t5-stack">
+      <div className="surface-card t5-head t5-panel-soft">
+        <h1 className="t5-title">
           <ListChecks size={22} weight="duotone" />
           <span>My Tasks</span>
         </h1>
-        <div style={{ color: 'var(--text-2)', fontSize: '0.84rem' }}>Choose one task and take it step by step - there is no rush.</div>
+        <div className="t5-sub">Choose one task and take it step by step - there is no rush.</div>
         <div className="tid-banner">Take a break anytime. We save your place for you.</div>
       </div>
 
-      <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+      <div className="t5-filterbar">
         {[
           ['all', `Everything ${rows.length}`],
           ['pending', `To Do ${rows.filter((x) => !x.completed).length}`],
@@ -145,13 +140,8 @@ export default function AssignmentsPage() {
         ].map(([key, label]) => (
           <button
             key={key}
-            className="pill-button"
+            className={`pill-button ${filter === key ? 't5-filter-on' : 't5-filter-off'}`}
             onClick={() => setFilter(key)}
-            style={{
-              background: filter === key ? 'var(--surface-selected)' : 'var(--surface)',
-              borderColor: filter === key ? 'var(--accent)' : 'var(--border)',
-              fontWeight: 500,
-            }}
           >
             <FunnelSimple size={16} weight="duotone" />
             <span>{label}</span>
@@ -160,16 +150,16 @@ export default function AssignmentsPage() {
       </div>
 
       {isLoading ? (
-        <div className="surface-card" style={{ padding: 24, display: 'flex', justifyContent: 'center' }}>
+        <div className="surface-card t5-loading-center">
           <Spinner />
         </div>
       ) : visible.length === 0 ? (
-        <div className="surface-card" style={{ padding: 24, color: 'var(--text-2)', textAlign: 'center' }}>
+        <div className="surface-card t5-empty">
           <Timer size={30} weight="duotone" />
-          <div style={{ marginTop: 8 }}>Nothing in this group right now. Try another group above.</div>
+          <div className="t5-empty-icon">Nothing in this group right now. Try another group above.</div>
         </div>
       ) : (
-        <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
+        <div className="t5-list">
           {visible.map(({ quiz, completed, score }) => (
             <QuizTile key={quiz.id} quiz={quiz} completed={completed} score={score} onStart={() => setActiveQuiz(quiz)} />
           ))}

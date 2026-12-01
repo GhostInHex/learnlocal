@@ -10,7 +10,10 @@ const GRADES = ['Pre-K', 'K', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '
 
 const FALLBACK_LANGUAGES = [{ code: 'en', name: 'English', flag: 'GB' }]
 
-const inputStyle = {
+// LanguageSelect only accepts a `style` prop (shared component, out of Tier 5
+// scope to change), so this one inline style stays. All other inputs use
+// the `.t5-input` class with identical values.
+const selectStyle = {
   minHeight: 44,
   border: '1px solid var(--border)',
   borderRadius: 'var(--radius-frame)',
@@ -31,11 +34,11 @@ const secretInputProps = {
 
 function Field({ label, hint, children, status }) {
   return (
-    <label style={{ display: 'grid', gap: 5 }}>
-      <span style={{ color: 'var(--text-muted)', fontSize: '0.84rem', fontWeight: 500 }}>{label}</span>
+    <label className="t5-field">
+      <span className="t5-field-label">{label}</span>
       {children}
       {(hint || status) && (
-        <span style={{ color: status?.tone || 'var(--text-muted)', fontSize: '0.78rem', minHeight: 18 }}>
+        <span className="t5-field-hint" style={{ color: status?.tone || 'var(--text-muted)' }}>
           {status?.text || hint}
         </span>
       )}
@@ -239,19 +242,19 @@ export default function HomeScreen() {
     }
   }
 
-  if (checkingSetup) return <div style={{ minHeight: '100vh', background: 'var(--bg)' }} />
+  if (checkingSetup) return <div className="t5-home-loading" />
 
   if (importSuccess) {
     return (
-      <main style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 18, boxSizing: 'border-box' }}>
-        <section style={{ width: '100%', maxWidth: 480, display: 'grid', gap: 20, textAlign: 'center' }}>
-          <div className="surface-card" style={{ padding: 32, display: 'grid', gap: 16 }}>
-            <div style={{ margin: '0 auto' }}>
-              <CheckCircle size={56} weight="fill" style={{ color: 'var(--success)' }} />
+      <main className="t5-import-done">
+        <section className="t5-import-card">
+          <div className="surface-card t5-import-inner">
+            <div className="t5-center">
+              <CheckCircle size={56} weight="fill" className="t5-success-icon" />
             </div>
             <div>
-              <h2 style={{ margin: '0 0 8px', fontSize: '1.5rem', fontWeight: 500 }}>All done, welcome back</h2>
-              <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text-muted)' }}>Your learning profile is back. Sign in with the details you used before.</p>
+              <h2 className="t5-import-h2">All done, welcome back</h2>
+              <p className="t5-import-sub">Your learning profile is back. Sign in with the details you used before.</p>
             </div>
             <button
               onClick={() => {
@@ -263,7 +266,7 @@ export default function HomeScreen() {
                 setTab('signin')
               }}
               type="button"
-              style={{ minHeight: 44, border: 'none', borderRadius: 'var(--radius-frame)', background: 'var(--accent)', color: 'var(--text-inverse)', fontWeight: 500, cursor: 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 8, fontSize: '1rem' }}
+              className="t5-btn-continue"
             >
               <LockKey size={18} weight="duotone" />
               Continue to sign in
@@ -286,28 +289,28 @@ export default function HomeScreen() {
   return (
     <main className="auth-layout">
       <aside className="auth-brand">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <img src="/icons/icon.svg" alt="LearnLocal" style={{ width: 46, height: 44, display: 'block', objectFit: 'contain' }} />
-          <span style={{ fontWeight: 500, fontSize: '1.15rem', letterSpacing: '0.01em' }}>LearnLocal</span>
+        <div className="t5-brand-row">
+          <img src="/icons/icon.svg" alt="LearnLocal" className="t5-brand-logo" />
+          <span className="t5-brand-name">LearnLocal</span>
         </div>
         <div className="auth-brand-extras">
-          <h1 style={{ margin: '0 0 14px', fontSize: '2.1rem', lineHeight: 1.15, fontWeight: 500 }}>
+          <h1 className="t5-brand-h1">
             Learning that works, even without the internet.
           </h1>
-          <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.98rem', lineHeight: 1.6, maxWidth: 420 }}>
+          <p className="t5-brand-sub">
             One teacher device runs the classroom. Every student joins from their own screen, in their own language, at their own pace.
           </p>
         </div>
-        <ul className="auth-brand-extras" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 10, color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+        <ul className="auth-brand-extras t5-brand-list">
           <li>Runs on the classroom network, nothing to install</li>
           <li>Lessons, translation and quizzes in many languages</li>
           <li>Made for shared devices and low-cost hardware</li>
         </ul>
       </aside>
       <div className="auth-main">
-      <section style={{ width: '100%', maxWidth: 440, display: 'grid', gap: 18 }}>
-        <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-frame)', overflow: 'hidden', background: 'var(--surface)', boxShadow: 'var(--shadow)' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', borderBottom: '1px solid var(--border)' }}>
+      <section className="t5-auth-col">
+        <div className="t5-auth-card">
+          <div className="t5-auth-tabs">
             {[
               ['signin', 'Sign In', UserCircle],
               ['signup', 'New Account', UserPlus],
@@ -316,20 +319,7 @@ export default function HomeScreen() {
                 type="button"
                 key={key}
                 onClick={() => { setTab(key); setError('') }}
-                style={{
-                  minHeight: 44,
-                  border: 'none',
-                  background: 'transparent',
-                  color: tab === key ? 'var(--text)' : 'var(--text-muted)',
-                  borderBottom: tab === key ? '2px solid var(--accent)' : '2px solid transparent',
-                  marginBottom: -1,
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
+                className={`t5-auth-tab ${tab === key ? 't5-auth-tab-on' : 't5-auth-tab-off'}`}
               >
                 <Icon size={18} weight="duotone" />
                 {label}
@@ -337,9 +327,9 @@ export default function HomeScreen() {
             ))}
           </div>
 
-          <form onSubmit={tab === 'signin' ? submitSignin : submitSignup} style={{ padding: 18, display: 'grid', gap: 13 }}>
+          <form onSubmit={tab === 'signin' ? submitSignin : submitSignup} className="t5-auth-form">
             {sessionMessage && (
-              <div style={{ border: '1px solid var(--warn-text)', background: 'var(--surface-soft)', color: 'var(--text)', borderRadius: 'var(--radius-frame)', padding: '9px 11px', fontSize: '0.84rem', display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div className="t5-notice">
                 <WarningCircle size={17} /> {sessionMessage}
               </div>
             )}
@@ -347,19 +337,20 @@ export default function HomeScreen() {
             {tab === 'signin' ? (
               <>
                 <Field label="Username">
-                  <input style={inputStyle} placeholder="Type your username" value={signin.username} onChange={(e) => setSignin((f) => ({ ...f, username: e.target.value }))} autoComplete="username" />
+                  <input className="t5-input" placeholder="Type your username" value={signin.username} onChange={(e) => setSignin((f) => ({ ...f, username: e.target.value }))} autoComplete="username" />
                 </Field>
                 <Field label="Teacher password or student PIN">
-                  <div style={{ display: 'flex', border: '1px solid var(--border)', borderRadius: 'var(--radius-frame)', overflow: 'hidden' }}>
+                  <div className="t5-secret-wrap">
                     <input
                       {...secretInputProps}
                       name="learnlocal_signin_secret"
-                      style={{ ...inputStyle, border: 'none', borderRadius: 'var(--radius-frame)', WebkitTextSecurity: showSecret ? 'none' : 'disc' }}
+                      className="t5-input t5-secret-input"
+                      style={{ WebkitTextSecurity: showSecret ? 'none' : 'disc' }}
                       placeholder="Your password or 4 number PIN"
                       value={signin.password}
                       onChange={(e) => setSignin((f) => ({ ...f, password: e.target.value }))}
                     />
-                    <button type="button" onClick={() => setShowSecret((v) => !v)} aria-label="Show or hide password" style={{ width: 48, border: 'none', background: 'var(--surface-soft)', color: 'var(--text-muted)', cursor: 'pointer' }}>
+                    <button type="button" onClick={() => setShowSecret((v) => !v)} aria-label="Show or hide password" className="t5-secret-toggle">
                       {showSecret ? <EyeSlash size={18} /> : <Eye size={18} />}
                     </button>
                   </div>
@@ -368,17 +359,17 @@ export default function HomeScreen() {
             ) : (
               <>
                 <Field label="Your full name">
-                  <input style={inputStyle} value={signup.name} onChange={(e) => setSignup((f) => ({ ...f, name: e.target.value }))} placeholder="Write your full name" autoComplete="name" />
+                  <input className="t5-input" value={signup.name} onChange={(e) => setSignup((f) => ({ ...f, name: e.target.value }))} placeholder="Write your full name" autoComplete="name" />
                 </Field>
                 <Field label="Username" hint="Pick something easy to remember, like your first name" status={usernameStatus}>
-                  <div style={{ position: 'relative' }}>
-                    <input style={{ ...inputStyle, paddingRight: 42 }} value={signup.username} onChange={(e) => setSignup((f) => ({ ...f, username: e.target.value }))} placeholder="Choose your username" autoComplete="username" />
-                    {usernameState.status === 'ok' && <CheckCircle size={20} weight="fill" color="var(--success)" style={{ position: 'absolute', right: 12, top: 13 }} />}
+                  <div className="t5-username-wrap">
+                    <input className="t5-input t5-input-padded" value={signup.username} onChange={(e) => setSignup((f) => ({ ...f, username: e.target.value }))} placeholder="Choose your username" autoComplete="username" />
+                    {usernameState.status === 'ok' && <CheckCircle size={20} weight="fill" color="var(--success)" className="t5-username-ok" />}
                   </div>
                 </Field>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div className="t5-grade-lang">
                   <Field label="Your class grade">
-                    <select style={inputStyle} value={signup.grade_level} onChange={(e) => setSignup((f) => ({ ...f, grade_level: e.target.value }))}>
+                    <select className="t5-input" value={signup.grade_level} onChange={(e) => setSignup((f) => ({ ...f, grade_level: e.target.value }))}>
                       {GRADES.map((grade) => <option key={grade} value={grade}>{grade}</option>)}
                     </select>
                   </Field>
@@ -387,25 +378,25 @@ export default function HomeScreen() {
                       languages={languageOptions}
                       value={signup.language}
                       onChange={(e) => setSignup((f) => ({ ...f, language: e.target.value }))}
-                      style={inputStyle}
+                      style={selectStyle}
                     />
                   </Field>
                 </div>
                 <Field label="PIN" hint="Pick 4 numbers that are easy for you to remember">
-                  <input {...secretInputProps} name="learnlocal_signup_pin" style={{ ...inputStyle, WebkitTextSecurity: 'disc' }} value={signup.pin} onChange={(e) => setSignup((f) => ({ ...f, pin: e.target.value.replace(/\D/g, '').slice(0, 4) }))} inputMode="numeric" maxLength={4} />
+                  <input {...secretInputProps} name="learnlocal_signup_pin" className="t5-input" style={{ WebkitTextSecurity: 'disc' }} value={signup.pin} onChange={(e) => setSignup((f) => ({ ...f, pin: e.target.value.replace(/\D/g, '').slice(0, 4) }))} inputMode="numeric" maxLength={4} />
                 </Field>
                 <Field label="Type your PIN again">
-                  <input {...secretInputProps} name="learnlocal_signup_pin_confirm" style={{ ...inputStyle, WebkitTextSecurity: 'disc' }} value={signup.confirmPin} onChange={(e) => setSignup((f) => ({ ...f, confirmPin: e.target.value.replace(/\D/g, '').slice(0, 4) }))} inputMode="numeric" maxLength={4} />
+                  <input {...secretInputProps} name="learnlocal_signup_pin_confirm" className="t5-input" style={{ WebkitTextSecurity: 'disc' }} value={signup.confirmPin} onChange={(e) => setSignup((f) => ({ ...f, confirmPin: e.target.value.replace(/\D/g, '').slice(0, 4) }))} inputMode="numeric" maxLength={4} />
                 </Field>
               </>
             )}
 
-            {error && <div style={{ color: 'var(--warn-text)', fontSize: '0.84rem' }}>{error}</div>}
+            {error && <div className="t5-form-error">{error}</div>}
 
             <button
               type="submit"
               disabled={busy}
-              style={{ minHeight: 44, border: 'none', borderRadius: 'var(--radius-frame)', background: 'var(--accent)', color: 'var(--text-inverse)', fontWeight: 500, cursor: busy ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
+              className={`t5-btn-submit ${busy ? 't5-btn-submit-busy' : 't5-btn-submit-idle'}`}
             >
               {tab === 'signin' ? <LockKey size={18} weight="duotone" /> : <UserPlus size={18} weight="duotone" />}
               {busy ? 'Just a moment...' : tab === 'signin' ? 'Sign In' : 'Create my account'}
@@ -413,10 +404,10 @@ export default function HomeScreen() {
 
             {tab === 'signup' && (
               <>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'var(--text-muted)', fontSize: '0.8rem', margin: '4px 0' }}>
-                  <span style={{ flex: 1, borderTop: '1px solid var(--border)' }} />
+                <div className="t5-divider">
+                  <span className="t5-divider-line" />
                   or
-                  <span style={{ flex: 1, borderTop: '1px solid var(--border)' }} />
+                  <span className="t5-divider-line" />
                 </div>
                 <button
                   type="button"
@@ -427,7 +418,7 @@ export default function HomeScreen() {
                     input.onchange = (e) => handleImportFileSelect(e.target.files?.[0] || null)
                     input.click()
                   }}
-                  style={{ minHeight: 44, border: '1px solid var(--accent)', borderRadius: 'var(--radius-frame)', background: 'var(--surface)', color: 'var(--accent)', fontWeight: 500, cursor: 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
+                  className="t5-btn-outline"
                 >
                   <FileZip size={18} weight="duotone" />
                   Bring in a saved profile
@@ -438,24 +429,25 @@ export default function HomeScreen() {
         </div>
 
         {demo?.demo_mode && demo.demo_teacher && demo.demo_student && (
-          <div style={{ border: '1px solid var(--accent)', background: 'var(--accent-soft)', borderRadius: 'var(--radius-frame)', padding: 18, display: 'grid', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Sparkle size={18} weight="fill" style={{ color: 'var(--accent)' }} />
-              <strong style={{ fontSize: '1rem' }}>Try the demo</strong>
+          <div className="t5-demo">
+            <div className="t5-demo-head">
+              <Sparkle size={18} weight="fill" className="t5-accent-icon" />
+              <strong className="t5-demo-title">Try the demo</strong>
             </div>
-            <p style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.55 }}>
+            <p className="t5-demo-sub">
               Look around a ready-made classroom with students, materials and quizzes already in place. No sign-up needed.
             </p>
-            <div style={{ display: 'grid', gap: 4, fontSize: '0.86rem' }}>
+            <div className="t5-demo-creds">
               <span>Teacher: <strong>{demo.demo_teacher.username}</strong>, password <strong>{demo.demo_teacher.password}</strong></span>
               <span>Student: <strong>{demo.demo_student.username}</strong>, PIN <strong>{demo.demo_student.pin}</strong></span>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div className="t5-demo-btns">
               <button
                 type="button"
                 onClick={exploreAsTeacher}
                 disabled={busy}
-                style={{ minHeight: 44, border: 'none', borderRadius: 'var(--radius-frame)', background: 'var(--accent)', color: 'var(--text-inverse)', fontWeight: 500, cursor: busy ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
+                className="t5-btn-submit"
+                style={{ cursor: busy ? 'default' : 'pointer' }}
               >
                 <UserCircle size={17} weight="duotone" />
                 Explore as Teacher
@@ -464,13 +456,14 @@ export default function HomeScreen() {
                 type="button"
                 onClick={exploreAsStudent}
                 disabled={busy}
-                style={{ minHeight: 44, border: '1px solid var(--accent)', borderRadius: 'var(--radius-frame)', background: 'var(--surface)', color: 'var(--accent)', fontWeight: 500, cursor: busy ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
+                className="t5-btn-outline"
+                style={{ cursor: busy ? 'default' : 'pointer' }}
               >
                 <Student size={17} weight="duotone" />
                 Explore as Student
               </button>
             </div>
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Demo data resets from time to time.</span>
+            <span className="t5-demo-note">Demo data resets from time to time.</span>
           </div>
         )}
 
@@ -488,12 +481,11 @@ export default function HomeScreen() {
               boxShadow: 'var(--elev-overlay)',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ background: 'var(--accent-wash)', color: 'var(--accent)', padding: 8, borderRadius: 'var(--radius-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <FileZip size={20} weight="duotone" />
+                <div style={{ background: 'var(--accent-wash)', color: 'var(--accent)', padding: 8, borderRadius: 'var(--radius-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>                  <FileZip size={20} weight="duotone" />
                 </div>
-                <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Enter your student PIN</h3>
+                <h3 className="t5-modal-box-h3">Enter your student PIN</h3>
               </div>
-              <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.5 }}>Type the 4 number PIN you used at your last school:</p>
+              <p className="t5-modal-box-sub">Type the 4 number PIN you used at your last school:</p>
               <input
                 type="text"
                 inputMode="numeric"
@@ -501,38 +493,28 @@ export default function HomeScreen() {
                 placeholder="0000"
                 value={importPin}
                 onChange={(e) => setImportPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                style={{
-                  minHeight: 44, padding: '10px 12px', border: '2px solid var(--border)',
-                  borderRadius: 'var(--radius-frame)', background: 'var(--surface)', color: 'var(--text)', width: '100%', boxSizing: 'border-box',
-                  fontSize: '1rem', fontWeight: 500, textAlign: 'center', letterSpacing: '4px',
-                }}
+                className="t5-pin-input"
               />
               {error && (
-                <div style={{ background: 'var(--accent-soft)', color: 'var(--warn-text)', padding: 12, borderRadius: 'var(--radius-soft)', display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: '0.85rem' }}>
-                  <WarningCircle size={16} weight="fill" style={{ flexShrink: 0, marginTop: 2 }} />
+                <div className="t5-modal-err">
+                  <WarningCircle size={16} weight="fill" className="t5-modal-err-icon" />
                   <span>{error}</span>
                 </div>
               )}
-              <div style={{ display: 'flex', gap: 10 }}>
+              <div className="t5-modal-btns">
                 <button
                   onClick={() => { setImportModal(false); setImportFile(null); setImportPin(''); setError('') }}
                   disabled={busy}
-                  style={{
-                    minHeight: 44, border: '1px solid var(--border)', borderRadius: 'var(--radius-frame)', background: 'var(--surface)',
-                    color: 'var(--text)', flex: 1, fontWeight: 500, cursor: busy ? 'default' : 'pointer',
-                    opacity: busy ? 0.6 : 1, transition: 'all 0.2s'
-                  }}
+                  className="t5-btn-back"
+                  style={{ opacity: busy ? 0.6 : 1, cursor: busy ? 'default' : 'pointer' }}
                 >
                   Go back
                 </button>
                 <button
                   onClick={submitImport}
                   disabled={busy || !importPin}
-                  style={{
-                    minHeight: 44, border: 'none', borderRadius: 'var(--radius-frame)', background: 'var(--accent)',
-                    color: 'var(--text-inverse)', flex: 1, fontWeight: 500, cursor: (busy || !importPin) ? 'default' : 'pointer',
-                    opacity: (busy || !importPin) ? 0.6 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
-                  }}
+                  className="t5-btn-restore"
+                  style={{ opacity: (busy || !importPin) ? 0.6 : 1, cursor: (busy || !importPin) ? 'default' : 'pointer' }}
                 >
                   {busy ? 'Bringing it in...' : <>Restore profile<ArrowRight size={16} weight="bold" /></>}
                 </button>

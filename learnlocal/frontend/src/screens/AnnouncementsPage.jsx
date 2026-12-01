@@ -32,17 +32,17 @@ export default function AnnouncementsPage() {
 
   if (activeQuiz) {
     return (
-      <section style={{ display: 'grid', gap: 'var(--space-3)' }}>
+      <section className="t5-stack">
         {viewingMaterial && <MaterialViewer material={viewingMaterial} onClose={() => setViewingMaterial(null)} />}
-        <div className="surface-card" style={{ overflow: 'hidden' }}>
-          <div style={{ padding: 'var(--space-4) var(--space-4)', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+        <div className="surface-card t5-clip">
+          <div className="t5-backbar">
             <button
               onClick={() => setActiveQuiz(null)}
-              style={{ background: 'none', border: '1px solid var(--border)', color: 'var(--text-2)', borderRadius: 'var(--radius-soft)', padding: 'var(--space-2) var(--space-3)', cursor: 'pointer', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}
+              className="t5-backbtn"
             >
               <X size={14} /> Back
             </button>
-            <span style={{ fontWeight: 500, minWidth: 0 }}>{activeQuiz.title}</span>
+            <span className="t5-backtitle">{activeQuiz.title}</span>
           </div>
           <QuizFlow quiz={activeQuiz} studentId={studentId} onDone={() => setActiveQuiz(null)} />
         </div>
@@ -51,51 +51,50 @@ export default function AnnouncementsPage() {
   }
 
   return (
-    <section style={{ display: 'grid', gap: 'var(--space-3)' }}>
+    <section className="t5-stack">
       {viewingMaterial && <MaterialViewer material={viewingMaterial} onClose={() => setViewingMaterial(null)} />}
-      <div className="surface-card" style={{ padding: 16 }}>
-        <h1 style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 20, lineHeight: 1.2, fontWeight: 500 }}>
+      <div className="surface-card t5-head">
+        <h1 className="t5-title">
           <Megaphone size={22} weight="duotone" />
           <span>News & Updates</span>
         </h1>
-        <div style={{ marginTop: 8, color: 'var(--text-2)', fontSize: '0.84rem' }}>Fresh tasks and readings from your teacher, all in one calm place.</div>
+        <div className="t5-sub">Fresh tasks and readings from your teacher, all in one calm place.</div>
       </div>
 
       {qLoading || mLoading ? (
-        <div className="surface-card" style={{ padding: 16, color: 'var(--text-2)' }}>Loading your updates…</div>
+        <div className="surface-card t5-loading-line">Loading your updates…</div>
       ) : notes.length === 0 ? (
-        <div className="surface-card" style={{ padding: 24, textAlign: 'center', color: 'var(--text-2)' }}>
+        <div className="surface-card t5-empty">
           <BellSimple size={30} weight="duotone" />
-          <div style={{ marginTop: 8 }}>All quiet for now - new updates will show up here.</div>
+          <div className="t5-empty-icon">All quiet for now - new updates will show up here.</div>
         </div>
       ) : (
-        <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
+        <div className="t5-list">
           {notes.map((note) => {
             const Icon = note.icon
             return (
-              <article key={note.id} className="surface-card" style={{ padding: 12 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-                  <span className="icon-only" style={{ width: 34, height: 34 }}>
+              <article key={note.id} className="surface-card t5-note">
+                <div className="t5-note-row">
+                  <span className="icon-only t5-icon-sm">
                     <Icon size={18} weight="duotone" />
                   </span>
-                  <div style={{ flex: '1 1 180px', minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-                      <span style={{ fontWeight: 500 }}>{note.title}</span>
-                      <span style={{ color: 'var(--text-2)', fontSize: '0.78rem' }}>{note.kind}</span>
+                  <div className="t5-grow">
+                    <div className="t5-note-row">
+                      <span className="t5-name">{note.title}</span>
+                      <span className="t5-kind">{note.kind}</span>
                       {isNew(note.timestamp) && (
-                        <span style={{ background: 'var(--hue-5-wash)', color: 'var(--success)', fontSize: '0.72rem', padding: 'var(--space-0-5) var(--space-2)', borderRadius: 'var(--radius-full)' }}>
+                        <span className="t5-new">
                           New
                         </span>
                       )}
                     </div>
-                    <div style={{ color: 'var(--text-2)', fontSize: '0.8rem' }}>{note.meta}</div>
+                    <div className="t5-meta">{note.meta}</div>
                   </div>
                   {note.kind === 'Assignment' ? (
                     <button
                       type="button"
                       onClick={() => setActiveQuiz(note.resource)}
-                      className="pill-button primary"
-                      style={{ minHeight: 38, fontWeight: 500, flexShrink: 0 }}
+                      className="pill-button primary t5-cta"
                     >
                       <Play size={15} weight="bold" />
                       <span>Start this task</span>
@@ -104,8 +103,7 @@ export default function AnnouncementsPage() {
                     <button
                       type="button"
                       onClick={() => setViewingMaterial(note.resource)}
-                      className="pill-button"
-                      style={{ minHeight: 38, fontWeight: 500, flexShrink: 0 }}
+                      className="pill-button t5-cta"
                     >
                       <ArrowSquareOut size={15} weight="bold" />
                       <span>Open and read</span>

@@ -43,39 +43,38 @@ function EventDetailModal({ event, onClose }) {
       <div className="modal-panel" style={{ background:'var(--bg)', borderRadius: 'var(--radius-frame)', padding:28, maxWidth:420, width:'100%', boxShadow:'0 8px 32px var(--elev-overlay)', border:'1px solid var(--border)' }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:16 }}>
           <div style={{ display:'inline-flex', alignItems:'center', gap: 'var(--space-2)' }}>
-            <span className="icon-only" style={{ width:40, height:40, background:'var(--accent-wash)', color:'var(--accent)' }}>
-              <CalendarDots size={20} weight="duotone" />
+            <span className="icon-only" style={{ width:40, height:40, background:'var(--accent-wash)', color:'var(--accent)' }}>              <CalendarDots size={20} weight="duotone" />
             </span>
-            <span style={{ fontWeight: 500, fontSize:'1.1rem' }}>{event.title}</span>
+            <span className="t5-modal-name">{event.title}</span>
           </div>
-          <button onClick={onClose} style={{ border:'none', background:'none', cursor:'pointer', color:'var(--text-2)', padding:4, display:'flex' }}>
+          <button onClick={onClose} className="t5-modal-close">
             <X size={20} />
           </button>
         </div>
 
         {event.subject && (
-          <div style={{ display:'inline-block', background:'var(--accent-wash)', color:'var(--accent)', fontWeight: 500, fontSize:'0.82rem', padding: 'var(--space-1) var(--space-2)', borderRadius: 'var(--radius-full)', marginBottom:14 }}>
+          <div className="t5-chip">
             {event.subject}
           </div>
         )}
 
-        <div style={{ display:'grid', gap: 'var(--space-2)', fontSize:'0.9rem', color:'var(--text-1)' }}>
-          <div style={{ display:'flex', alignItems:'center', gap: 'var(--space-2)' }}>
+        <div className="t5-modal-lines">
+          <div className="t5-modal-line">
             <CalendarDots size={16} color="var(--text-2)" />
             <span>{fmtDate(event.start_datetime)}</span>
           </div>
-          <div style={{ display:'flex', alignItems:'center', gap: 'var(--space-2)' }}>
+          <div className="t5-modal-line">
             <Clock size={16} color="var(--text-2)" />
             <span>{fmtTime(event.start_datetime)}{event.end_datetime ? ` — ${fmtTime(event.end_datetime)}` : ''}</span>
           </div>
           {event.description && (
-            <div style={{ marginTop:6, padding: 'var(--space-3) var(--space-4)', background:'var(--surface)', borderRadius: 'var(--radius-frame)', border:'1px solid var(--border)', lineHeight:1.6, color:'var(--text-2)', fontSize:'0.88rem' }}>
+            <div className="t5-modal-desc">
               {event.description}
             </div>
           )}
         </div>
 
-        <button onClick={onClose} style={{ marginTop:20, width:'100%', padding: 'var(--space-3)', background:'var(--accent)', color:'var(--text-inverse)', border:'none', borderRadius: 'var(--radius-frame)', fontWeight: 500, cursor:'pointer', fontSize:'0.95rem' }}>
+        <button onClick={onClose} className="t5-modal-btn">
           Sounds Good
         </button>
       </div>
@@ -131,17 +130,17 @@ export default function CalendarPage() {
 
   if (activeQuiz) {
     return (
-      <section style={{ display: 'grid', gap: 'var(--space-3)' }}>
+      <section className="t5-stack">
         {viewingMaterial && <MaterialViewer material={viewingMaterial} onClose={() => setViewingMaterial(null)} />}
-        <div className="surface-card" style={{ overflow: 'hidden' }}>
-          <div style={{ padding: 'var(--space-4) var(--space-4)', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+        <div className="surface-card t5-clip">
+          <div className="t5-backbar">
             <button
               onClick={() => setActiveQuiz(null)}
-              style={{ background: 'none', border: '1px solid var(--border)', color: 'var(--text-2)', borderRadius: 'var(--radius-soft)', padding: 'var(--space-2) var(--space-3)', cursor: 'pointer', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}
+              className="t5-backbtn"
             >
               <X size={14} /> Back to My Week
             </button>
-            <span style={{ fontWeight: 500, minWidth: 0 }}>{activeQuiz.title}</span>
+            <span className="t5-backtitle">{activeQuiz.title}</span>
           </div>
           <QuizFlow quiz={activeQuiz} studentId={studentId} onDone={() => setActiveQuiz(null)} />
         </div>
@@ -150,67 +149,54 @@ export default function CalendarPage() {
   }
 
   return (
-    <section style={{ display:'grid', gap: 'var(--space-3)', alignContent:'start', maxWidth:1150, marginInline:'auto', width:'100%' }}>
+    <section className="t5-stack t5-stack-contained">
       {selected && <EventDetailModal event={selected} onClose={() => setSelected(null)} />}
       {viewingMaterial && <MaterialViewer material={viewingMaterial} onClose={() => setViewingMaterial(null)} />}
 
-      <div className="surface-card" style={{ padding:'var(--space-4)' }}>
-        <h1 style={{ margin:0, display:'flex', alignItems:'center', gap: 'var(--space-2)', fontSize:20, lineHeight:1.2, fontWeight:500 }}>
+      <div className="surface-card t5-head">
+        <h1 className="t5-title">
           <CalendarDots size={22} weight="duotone" />
           <span>My Timetable</span>
         </h1>
-        <div style={{ marginTop:6, color:'var(--text-2)', fontSize:'0.84rem' }}>
+        <div className="t5-cal-sub">
           Here is what your teacher has planned. Tap any class to see more.
         </div>
-        <div className="tid-banner" style={{ marginTop:8 }}>
-          One step at a time - just look at what is coming up next.
+        <div className="tid-banner t5-banner-gap">          One step at a time - just look at what is coming up next.
         </div>
       </div>
 
       {isLoading ? (
-        <div className="surface-card" style={{ padding:24, display:'flex', justifyContent:'center' }}><Spinner /></div>
+        <div className="surface-card t5-loading-center"><Spinner /></div>
       ) : (
-        <div className="surface-card" style={{ padding:'var(--space-4)' }}>
-          {/* Month nav */}
-          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:12 }}>
-            <button onClick={prev} className="pill-button" style={{ padding: 'var(--space-2) var(--space-4)' }}>←</button>
-            <span style={{ fontWeight: 500 }}>{MONTH_NAMES[current.month]} {current.year}</span>
-            <button onClick={next} className="pill-button" style={{ padding: 'var(--space-2) var(--space-4)' }}>→</button>
+        <div className="surface-card t5-head">          {/* Month nav */}
+          <div className="t5-cal-nav">
+            <button onClick={prev} className="pill-button t5-cal-nav-btn">←</button>
+            <span className="t5-cal-month">{MONTH_NAMES[current.month]} {current.year}</span>
+            <button onClick={next} className="pill-button t5-cal-nav-btn">→</button>
           </div>
 
           {/* Day headers */}
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', gap: 'var(--space-0-5)', marginBottom:4 }}>
+          <div className="t5-cal-dow">
             {DAY_NAMES.map(d => (
-              <div key={d} style={{ textAlign:'center', fontSize:'0.72rem', color:'var(--text-2)', fontWeight: 500, padding: 'var(--space-1) 0' }}>{d}</div>
+              <div key={d} className="t5-cal-dow-cell">{d}</div>
             ))}
           </div>
 
           {/* Calendar grid */}
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', gap: 'var(--space-0-5)' }}>
+          <div className="t5-cal-grid">
             {calDays.map((day, i) => {
               if (!day) return <div key={`e${i}`} />
               const isToday = day.toDateString()===today.toDateString()
               const dayEvs = eventsForDay(events, day)
               return (
-                <div key={i} style={{
-                  minHeight:46, padding: 'var(--space-1) var(--space-1) var(--space-0-5)',
-                  borderRadius: 'var(--radius-soft)',
-                  background: isToday ? 'var(--accent-wash)' : 'transparent',
-                  border: `1px solid ${isToday ? 'var(--accent)' : 'var(--border)'}`,
-                }}>
-                  <div style={{ fontSize:'0.75rem', fontWeight:isToday?500:500, color:isToday?'var(--accent)':'var(--text-2)', marginBottom:2 }}>{day.getDate()}</div>
-                  {dayEvs.slice(0,2).map((ev,ei) => (
-                    <button key={ei} onClick={() => setSelected(ev)} title={ev.title} style={{
-                      width:'100%', background:'var(--accent)', color:'var(--text-inverse)', fontSize:'0.62rem', fontWeight: 500,
-                      borderRadius: 'var(--radius-inner)', padding: 'var(--space-0-5) var(--space-1)', marginBottom:1, border:'none', cursor:'pointer',
-                      overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', textAlign:'left',
-                      display:'block',
-                    }}>
+                <div key={i} className={`t5-day${isToday ? ' t5-day-today' : ''}`}>
+                  <div className={`t5-day-num${isToday ? ' t5-day-num-today' : ''}`}>{day.getDate()}</div>                  {dayEvs.slice(0,2).map((ev,ei) => (
+                    <button key={ei} onClick={() => setSelected(ev)} title={ev.title} className="t5-day-ev">
                       {ev.title}
                     </button>
                   ))}
                   {dayEvs.length>2 && (
-                    <button onClick={() => setSelected(dayEvs[2])} style={{ background:'none', border:'none', fontSize:'0.6rem', color:'var(--text-2)', cursor:'pointer', padding:0 }}>
+                    <button onClick={() => setSelected(dayEvs[2])} className="t5-day-more">
                       +{dayEvs.length-2} more to see
                     </button>
                   )}
@@ -222,33 +208,25 @@ export default function CalendarPage() {
       )}
 
       {/* Upcoming */}
-      <div className="surface-card" style={{ padding:'var(--space-4)' }}>
-        <div style={{ fontWeight: 500, marginBottom:10, fontSize:'0.95rem' }}>Coming Up This Week</div>
-        {upcoming.length===0 ? (
-          <div style={{ color:'var(--text-2)', textAlign:'center', padding: 'var(--space-4) 0', fontSize:'0.9rem' }}>
-            <Sparkle size={24} weight="duotone" style={{ display:'block', margin:'0 auto var(--space-2)' }} />
+      <div className="surface-card t5-head">
+        <div className="t5-upcoming-head">Coming Up This Week</div>        {upcoming.length===0 ? (
+          <div className="t5-upcoming-empty">
+            <Sparkle size={24} weight="duotone" className="t5-upcoming-empty-icon" />
             No classes in the next 7 days - enjoy the quiet week ahead.
           </div>
         ) : upcoming.map(ev => (
-          <button key={ev.id} onClick={() => setSelected(ev)} style={{
-            width:'100%', display:'flex', gap: 'var(--space-2)', padding: 'var(--space-3) var(--space-2)',
-            borderBottom:'1px solid var(--border)', background:'none', border:'none',
-            cursor:'pointer', textAlign:'left', borderRadius: 'var(--radius-soft)', transition:'background 0.1s',
-          }}
-          onMouseEnter={e => e.currentTarget.style.background='var(--surface)'}
-          onMouseLeave={e => e.currentTarget.style.background='none'}
-          >
-            <span className="icon-only" style={{ width:34, height:34, flexShrink:0, color:'var(--accent)', background:'var(--accent-wash)' }}>
+          <button key={ev.id} onClick={() => setSelected(ev)} className="t5-upcoming">
+            <span className="icon-only t5-upcoming-icon">
               <CalendarDots size={18} weight="duotone" />
             </span>
-            <div style={{ flex:1, minWidth:0 }}>
-              <div style={{ fontWeight: 500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', color:'var(--text-1)' }}>{ev.title}</div>
-              {ev.subject && <div style={{ fontSize:'0.78rem', color:'var(--accent)', fontWeight: 500 }}>{ev.subject}</div>}
-              {ev.description && <div style={{ fontSize:'0.78rem', color:'var(--text-2)', marginTop:2, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{ev.description}</div>}
+            <div className="t5-upcoming-main">
+              <div className="t5-upcoming-title">{ev.title}</div>
+              {ev.subject && <div className="t5-upcoming-subject">{ev.subject}</div>}
+              {ev.description && <div className="t5-upcoming-desc">{ev.description}</div>}
             </div>
-            <div style={{ fontSize:'0.78rem', color:'var(--text-2)', textAlign:'right', flexShrink:0 }}>
+            <div className="t5-upcoming-when">
               <div>{new Date(ev.start_datetime).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}</div>
-              <div style={{ display:'flex', alignItems:'center', gap: 'var(--space-1)', justifyContent:'flex-end', marginTop:2 }}>
+              <div className="t5-upcoming-time">
                 <Clock size={11} /> {fmtTime(ev.start_datetime)}
               </div>
             </div>
@@ -257,42 +235,41 @@ export default function CalendarPage() {
       </div>
 
       {/* Class News (merged from News & Notes) */}
-      <div className="surface-card" style={{ padding:'var(--space-4)' }}>
-        <div style={{ fontWeight: 500, marginBottom:4, fontSize:'0.95rem' }}>Class News</div>
-        <div style={{ color:'var(--text-2)', fontSize:'0.82rem', marginBottom:10 }}>Fresh tasks and readings from your teacher, alongside your week.</div>
-        {qLoading || mLoading ? (
-          <div style={{ color:'var(--text-2)', fontSize:'0.88rem' }}>Loading your updates…</div>
+      <div className="surface-card t5-head">
+        <div className="t5-news-head">Class News</div>
+        <div className="t5-news-sub">Fresh tasks and readings from your teacher, alongside your week.</div>        {qLoading || mLoading ? (
+          <div className="t5-news-loading">Loading your updates…</div>
         ) : notes.length === 0 ? (
-          <div style={{ color:'var(--text-2)', textAlign:'center', padding: 'var(--space-3) 0', fontSize:'0.9rem' }}>
-            <BellSimple size={24} weight="duotone" style={{ display:'block', margin:'0 auto var(--space-2)' }} />
+          <div className="t5-news-empty">
+            <BellSimple size={24} weight="duotone" className="t5-upcoming-empty-icon" />
             All quiet for now - new updates will show up here.
           </div>
         ) : (
-          <div style={{ display:'grid', gap: 'var(--space-2)' }}>
+          <div className="t5-list">
             {notes.slice(0, 8).map((note) => {
               const Icon = note.icon
               return (
-                <article key={note.id} style={{ display:'flex', alignItems:'center', gap: 'var(--space-2)', flexWrap:'wrap', padding: 'var(--space-2) var(--space-0-5)', borderBottom:'1px solid var(--border)' }}>
-                  <span className="icon-only" style={{ width:34, height:34, flexShrink:0 }}>
+                <article key={note.id} className="t5-news-row">
+                  <span className="icon-only t5-icon-sm-fixed">
                     <Icon size={18} weight="duotone" />
                   </span>
-                  <div style={{ flex:'1 1 160px', minWidth:0 }}>
-                    <div style={{ display:'flex', alignItems:'center', gap: 'var(--space-2)', flexWrap:'wrap' }}>
-                      <span style={{ fontWeight: 500 }}>{note.title}</span>
-                      <span style={{ color:'var(--text-2)', fontSize:'0.76rem' }}>{note.kind}</span>
+                  <div className="t5-grow-sm">
+                    <div className="t5-note-row">
+                      <span className="t5-name">{note.title}</span>
+                      <span className="t5-kind">{note.kind}</span>
                       {isNew(note.timestamp) && (
-                        <span style={{ background: 'var(--hue-5-wash)', color:'var(--success)', fontSize:'0.7rem', padding: 'var(--space-0-5) var(--space-2)', borderRadius: 'var(--radius-full)' }}>New</span>
+                        <span className="t5-new-sm">New</span>
                       )}
                     </div>
-                    <div style={{ color:'var(--text-2)', fontSize:'0.78rem' }}>{note.meta}</div>
+                    <div className="t5-meta">{note.meta}</div>
                   </div>
                   {note.kind === 'Assignment' ? (
-                    <button type="button" onClick={() => setActiveQuiz(note.resource)} className="pill-button primary" style={{ minHeight:36, fontWeight: 500, flexShrink:0 }}>
+                    <button type="button" onClick={() => setActiveQuiz(note.resource)} className="pill-button primary t5-cta-sm">
                       <Play size={14} weight="bold" />
                       <span>Start</span>
                     </button>
                   ) : (
-                    <button type="button" onClick={() => setViewingMaterial(note.resource)} className="pill-button" style={{ minHeight:36, fontWeight: 500, flexShrink:0 }}>
+                    <button type="button" onClick={() => setViewingMaterial(note.resource)} className="pill-button t5-cta-sm">
                       <ArrowSquareOut size={14} weight="bold" />
                       <span>Read</span>
                     </button>
