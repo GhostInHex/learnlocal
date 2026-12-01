@@ -1,18 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { Users, X, Waveform } from '@phosphor-icons/react'
-import { getPersonas } from '../api/client'
+import { getPersonaVoiceMode, getPersonas } from '../api/client'
 import { PERSONA_ICON_KEYS, PersonaAvatarIcon } from '../utils/personaIcons'
 
 export default function PersonaPickerPopup({ onSelect, onDismiss }) {
   const [personas, setPersonas] = useState([])
   const [loading, setLoading] = useState(true)
+  const [voiceMode, setVoiceMode] = useState('bey')
   const overlayRef = useRef(null)
 
   useEffect(() => {
+    let cancelled = false
     getPersonas()
-      .then(d => setPersonas(d.personas || []))
+      .then(d => { if (!cancelled) setPersonas(d.personas || []) })
       .catch(() => {})
-      .finally(() => setLoading(false))
+      .finally(() => { if (!cancelled) setLoading(false) })
+    getPersonaVoiceMode()
+      .then(d => { if (!cancelled && d?.mode) setVoiceMode(d.mode) })
+      .catch(() => {})
+    return () => { cancelled = true }
   }, [])
 
   function handleOverlayClick(e) {
@@ -60,9 +66,44 @@ export default function PersonaPickerPopup({ onSelect, onDismiss }) {
           <Waveform size={24} weight="duotone" color="var(--accent)" />
           <span style={{ fontWeight: 800, fontSize: '1.12rem' }}>Chat with a study buddy</span>
         </div>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginBottom: 20, lineHeight: 1.5 }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginBottom: 16, lineHeight: 1.5 }}>
           Pick a buddy to talk things through with. They listen, walk through ideas with you, and speak your language.
         </p>
+        <div style={{ display: 'grid', gap: 8, marginBottom: 18 }}>
+          <span style={{ fontSize: '0.76rem', fontWeight: 600, color: 'var(--text-muted)' }}>How do you want to hear them?</span>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }} role="radiogroup" aria-label="Persona voice mode">
+            {[
+              { value: 'bey', label: 'Beyond Presence', hint: 'New tab' },
+              { value: 'elevenlabs', label: 'ElevenLabs', hint: 'This page' },
+              { value: 'both', label: 'Both', hint: 'Tab and page' },
+            ].map((opt) => {
+              const active = voiceMode === opt.value
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setVoiceMode(opt.value)}
+                  style={{
+                    padding: '10px 8px',
+                    borderRadius: 12,
+                    border: `2px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
+                    background: active ? 'var(--accent-soft)' : 'var(--surface-soft)',
+                    cursor: 'pointer',
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+                  }}
+                >
+                  <span style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--text)' }}>{opt.label}</span>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{opt.hint}</span>
+                </button>
+              )
+            })}
+          </div>
+          <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+            Both keeps the Beyond Presence tab and adds the in-page ElevenLabs read-aloud panel.
+          </span>
+        </div>
 
         {loading ? (
           <div style={{ display: 'flex', justifyContent: 'center', padding: 32, color: 'var(--text-muted)' }}>
@@ -79,7 +120,7 @@ export default function PersonaPickerPopup({ onSelect, onDismiss }) {
                 key={p.id}
                 persona={p}
                 fallbackIconKey={PERSONA_ICON_KEYS[i] || 'flower'}
-                onSelect={() => onSelect(p)}
+                onSelect={() => onSelect(p, voiceMode)}
               />
             ))}
           </div>

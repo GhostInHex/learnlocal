@@ -664,6 +664,23 @@ export function endPersonaCall() {
   return Promise.resolve()
 }
 
+export function startPersonaSession(personaId, mode = 'bey', language = 'en') {
+  const params = new URLSearchParams({ persona_id: personaId, mode, language })
+  return request(`/api/persona/start?${params.toString()}`)
+}
+
+export function getPersonaVoiceMode() {
+  return request('/api/persona/voice-mode')
+}
+
+export function setPersonaVoiceMode(mode) {
+  return request('/api/persona/voice-mode', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode }),
+  })
+}
+
 // Shared Live Class
 export function startLiveClass(body) {
   return request('/api/live-class/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })

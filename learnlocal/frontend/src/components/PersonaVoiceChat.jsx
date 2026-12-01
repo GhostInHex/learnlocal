@@ -1,19 +1,24 @@
 import { useEffect, useRef } from 'react'
 import { ArrowSquareOut, PhoneDisconnect, X } from '@phosphor-icons/react'
 import { PersonaAvatarIcon } from '../utils/personaIcons'
+import TtsButton from './TtsButton'
 
 export default function PersonaVoiceChat({ callData, onClose }) {
-  const { call_url, persona } = callData
+  const { call_url, persona, mode = 'bey', greeting, lastAssistantMessage, language = 'en' } = callData
   const windowRef = useRef(null)
+  const showBey = mode === 'bey' || mode === 'both'
+  const showElevenLabs = mode === 'elevenlabs' || mode === 'both'
+  const greetingText = greeting || ''
+  const lastMessageText = lastAssistantMessage || ''
 
-  // Open the call in a new tab immediately on mount
+  // Open the Beyond Presence call in a new tab only in bey or both mode.
   useEffect(() => {
+    if (!showBey || !call_url) return undefined
     windowRef.current = window.open(call_url, '_blank', 'noopener,noreferrer')
     return () => {
-      // Try to close the tab when the widget is dismissed
       try { windowRef.current?.close() } catch (_) {}
     }
-  }, [call_url])
+  }, [call_url, showBey])
 
   return (
     <div style={{
@@ -60,13 +65,57 @@ export default function PersonaVoiceChat({ callData, onClose }) {
         </button>
       </div>
 
+      {/* In-page ElevenLabs read-aloud panel. Playing here stays in this page. */}
+      {showElevenLabs && (
+        <div style={{
+          display: 'flex', flexDirection: 'column',
+          padding: '16px 16px 12px',
+          gap: 10,
+          background: `color-mix(in srgb, ${persona.color || 'var(--button-primary)'} 12%, transparent)`,
+        }}>
+          <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text)' }}>
+            Listen to {persona.name}
+          </div>
+          {greetingText && (
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              padding: '10px 12px', borderRadius: 12,
+              background: 'var(--surface)', border: '1px solid var(--border)',
+            }}>
+              <span style={{ flex: 1, fontSize: '0.83rem', lineHeight: 1.45, color: 'var(--text)' }}>
+                {greetingText}
+              </span>
+              <TtsButton text={greetingText} language={language} panelId="persona-greeting" small />
+            </div>
+          )}
+          {lastMessageText && (
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              padding: '10px 12px', borderRadius: 12,
+              background: 'var(--surface)', border: '1px solid var(--border)',
+            }}>
+              <span style={{ flex: 1, fontSize: '0.83rem', lineHeight: 1.45, color: 'var(--text)' }}>
+                {lastMessageText}
+              </span>
+              <TtsButton text={lastMessageText} language={language} panelId="persona-last-assistant" small />
+            </div>
+          )}
+          {!lastMessageText && (
+            <div style={{ fontSize: '0.8rem', lineHeight: 1.45, color: 'var(--text-muted)' }}>
+              Play the greeting now. The next reply from {persona.name} will appear here.
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Call launched notice */}
+      {showBey && (
       <div style={{
         display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center',
         padding: '28px 20px',
         gap: 14,
-        background: `color-mix(in srgb, ${persona.color || 'var(--button-primary)'} 12%, transparent)`,
+        background: showElevenLabs ? 'var(--surface-soft)' : `color-mix(in srgb, ${persona.color || 'var(--button-primary)'} 12%, transparent)`,
       }}>
         <div style={{
           width: 64, height: 64, borderRadius: '50%',
@@ -99,6 +148,7 @@ export default function PersonaVoiceChat({ callData, onClose }) {
           Jump back to the tab
         </a>
       </div>
+      )}
 
       {/* End call button */}
       <div style={{

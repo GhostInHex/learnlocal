@@ -16,6 +16,8 @@ import {
 } from '@phosphor-icons/react'
 import { getMaterialsBySubject, getQuizzesBySubject, submitQuiz, getStudentProgress } from '../api/client'
 import MaterialViewer from '../components/MaterialViewer'
+import TtsButton from '../components/TtsButton'
+import { useTTS } from '../hooks/useTTS'
 
 function fileExt(path) {
   return (path || '').split('.').pop().toLowerCase()
@@ -37,7 +39,7 @@ function TypeBadge({ path }) {
   )
 }
 
-export function QuizFlow({ quiz, studentId, onDone }) {
+export function QuizFlow({ quiz, studentId, onDone, language = 'en' }) {
   const [idx, setIdx] = useState(0)
   const [sel, setSel] = useState(null)
   const [confirmed, setConfirmed] = useState(false)
@@ -104,8 +106,9 @@ export function QuizFlow({ quiz, studentId, onDone }) {
         </div>
       </div>
 
-      <div style={{ background: 'var(--surface-card)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-frame)', padding: 'var(--space-4)', marginBottom: 14, fontWeight: 500, lineHeight: 1.5 }}>
-        {question.question}
+      <div style={{ background: 'var(--surface-card)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-frame)', padding: 'var(--space-4)', marginBottom: 14, display: 'flex', alignItems: 'flex-start', gap: 'var(--space-2)' }}>
+        <div style={{ fontWeight: 500, lineHeight: 1.5, flex: 1 }}>{question.question}</div>
+        <TtsButton text={question.question} language={language} panelId={`course-quiz-q-${idx}`} small />
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginBottom: 16 }}>
@@ -176,11 +179,13 @@ export function QuizFlow({ quiz, studentId, onDone }) {
 
 export default function CoursePage() {
   const { subject } = useParams()
-  const { studentId } = useOutletContext()
+  const { studentId, student } = useOutletContext()
   const decoded = decodeURIComponent(subject)
   const [tab, setTab] = useState('materials')
   const [viewing, setViewing] = useState(null)
   const [takingQuiz, setTakingQuiz] = useState(null)
+  const courseTts = useTTS()
+  const courseLanguage = student?.language || 'en'
 
   const { data: materials = [], isLoading: matLoad } = useQuery({ queryKey: ['materials', decoded], queryFn: () => getMaterialsBySubject(decoded) })
   const { data: quizzes = [], isLoading: quizLoad } = useQuery({ queryKey: ['subject-quizzes', decoded, studentId], queryFn: () => getQuizzesBySubject(decoded, studentId) })
@@ -200,12 +205,15 @@ export default function CoursePage() {
 
   return (
     <div style={{ padding: 'var(--space-6) var(--space-5)', maxWidth: 900, margin: '0 auto' }}>
-      {viewing && <MaterialViewer material={viewing} onClose={() => setViewing(null)} />}
+      {viewing && <MaterialViewer material={viewing} onClose={() => setViewing(null)} language={courseLanguage} />}
 
       <div className="surface-card" style={{ padding: 20, marginBottom: 20 }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 6 }}>
-          <BookOpenText size={22} weight="duotone" />
-          <h1 style={{ fontSize: 20, lineHeight: 1.2, fontWeight: 500, margin: 0 }}>{decoded}</h1>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-2)', marginBottom: 6 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', flex: 1 }}>
+            <BookOpenText size={22} weight="duotone" />
+            <h1 style={{ fontSize: 20, lineHeight: 24, fontWeight: 500, margin: 0 }}>{decoded}</h1>
+          </div>
+          <TtsButton text={decoded} language={courseLanguage} panelId="course-title" small />
         </div>
         <p style={{ color: 'var(--text-2)', fontSize: '0.88rem', margin: '0 0 var(--space-3)' }}>
           {materials.length} reading{materials.length !== 1 ? 's' : ''} and {quizzes.length} practice quiz{quizzes.length !== 1 ? 'zes' : ''} waiting for you
@@ -259,6 +267,7 @@ export default function CoursePage() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-2)' }}>
                   <span style={{ fontWeight: 500, fontSize: '0.92rem', flex: 1, lineHeight: 1.4 }}>{m.title}</span>
                   <TypeBadge path={m.file_path} />
+                  <TtsButton text={m.title} language={courseLanguage} panelId={`course-material-${m.id}`} small />
                 </div>
                 {m.faiss_indexed ? <span style={{ fontSize: '0.72rem', color: 'var(--color-success)', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}><CheckCircle size={13} />Ready to explore with help</span> : null}
                 <span style={{ fontSize: '0.74rem', color: 'var(--text-3)' }}>{relTime(m.created_at)}</span>
@@ -280,9 +289,10 @@ export default function CoursePage() {
                 <X size={14} />
                 <span>Back</span>
               </button>
-              <span style={{ fontWeight: 500 }}>{takingQuiz.title}</span>
+              <span style={{ fontWeight: 500, flex: 1 }}>{takingQuiz.title}</span>
+              <TtsButton text={takingQuiz.title} language={courseLanguage} panelId={`course-quiz-title-${takingQuiz.id}`} small />
             </div>
-            <QuizFlow quiz={takingQuiz} studentId={studentId} onDone={() => setTakingQuiz(null)} />
+            <QuizFlow quiz={takingQuiz} studentId={studentId} onDone={() => setTakingQuiz(null)} language={courseLanguage} />
           </div>
         ) : quizLoad ? (
           <p style={{ color: 'var(--text-2)' }}>Getting things ready...</p>
@@ -302,6 +312,7 @@ export default function CoursePage() {
                     {q.question_count} question{q.question_count !== 1 ? 's' : ''} · {q.assigned_to === 'all' ? 'For everyone' : 'Just for you'}
                   </div>
                 </div>
+                <TtsButton text={q.title} language={courseLanguage} panelId={`course-quiz-list-${q.id}`} small />
                 <button onClick={() => setTakingQuiz(q)} style={{ padding: 'var(--space-2) var(--space-4)', background: 'var(--button-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)', fontWeight: 500, cursor: 'pointer', fontSize: '0.88rem', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                   <Play size={14} />
                   <span>Start Practice</span>

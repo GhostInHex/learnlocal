@@ -15,12 +15,8 @@ import {
   submitFluencyCheck,
 } from '../api/client'
 import { enqueueOfflineEvent, getOfflineBundle, saveOfflineBundle } from '../lib/offlineStore'
-
-const FLUENCY_PASSAGES = [
-  'The sun rises in the east and warms the fields. Farmers water the crops so every plant grows strong and green.',
-  'Fractions show equal parts of a whole. When we share one mango equally among four friends, each friend gets one fourth.',
-  'Water moves in a cycle from rivers to clouds and back as rain. Clean water keeps our village healthy.',
-]
+import TtsButton from '../components/TtsButton'
+import { FLUENCY_LANGUAGES, fluencyPassages } from '../data/fluencyPassages'
 
 export default function DailyPracticePage() {
   const { student, studentId } = useOutletContext()
@@ -34,6 +30,9 @@ export default function DailyPracticePage() {
   const [submitting, setSubmitting] = useState(false)
 
   // Fluency state
+  const [fluencyLang, setFluencyLang] = useState(
+    () => (FLUENCY_LANGUAGES.some((l) => l.code === student?.language) ? student.language : 'en'),
+  )
   const [passageIdx, setPassageIdx] = useState(0)
   const [spokenText, setSpokenText] = useState('')
   const [recording, setRecording] = useState(false)
@@ -155,6 +154,9 @@ export default function DailyPracticePage() {
     }
   }
 
+  const passages = fluencyPassages[fluencyLang] || fluencyPassages.en
+  const currentPassage = passages[Math.min(passageIdx, passages.length - 1)]
+
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
@@ -167,9 +169,9 @@ export default function DailyPracticePage() {
         const blob = new Blob(chunksRef.current, { type: 'audio/webm' })
         const fd = new FormData()
         fd.append('student_id', studentId)
-        fd.append('passage', FLUENCY_PASSAGES[passageIdx])
+        fd.append('passage', currentPassage.text)
         fd.append('duration_seconds', String(elapsed))
-        fd.append('language', student?.language || 'en')
+        fd.append('language', fluencyLang)
         fd.append('transcript', spokenText)
         fd.append('audio', blob, 'reading.webm')
         setFluencyLoading(true)
@@ -201,9 +203,9 @@ export default function DailyPracticePage() {
     try {
       const fd = new FormData()
       fd.append('student_id', studentId)
-      fd.append('passage', FLUENCY_PASSAGES[passageIdx])
+      fd.append('passage', currentPassage.text)
       fd.append('duration_seconds', '15')
-      fd.append('language', student?.language || 'en')
+      fd.append('language', fluencyLang)
       fd.append('transcript', spokenText)
       const res = await submitFluencyCheck(fd)
       setFluencyResult(res)
@@ -354,16 +356,36 @@ export default function DailyPracticePage() {
         <div className="surface-card" style={{ padding: 20, display: 'grid', gap: 'var(--space-4)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
             <strong>Read this passage aloud:</strong>
-            <button
-              type="button"
-              className="pill-button"
-              onClick={() => { setPassageIdx((p) => (p + 1) % FLUENCY_PASSAGES.length); setFluencyResult(null) }}
-            >
-              Switch Passage
-            </button>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+              <label style={{ fontSize: '0.82rem', color: 'var(--text-2)' }}>
+                Language{' '}
+                <select
+                  value={fluencyLang}
+                  onChange={(e) => { setFluencyLang(e.target.value); setPassageIdx(0); setFluencyResult(null) }}
+                  style={{ padding: '6px 10px', borderRadius: 'var(--radius-frame)', border: '1px solid var(--border)' }}
+                >
+                  {FLUENCY_LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>{l.label}</option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="pill-button"
+                onClick={() => { setPassageIdx((p) => (p + 1) % passages.length); setFluencyResult(null) }}
+              >
+                Switch Passage
+              </button>
+            </div>
+          </div>
+          <div style={{ fontSize: '0.85rem', color: 'var(--text-2)' }}>
+            {currentPassage.title} · about {currentPassage.targetLength} words
           </div>
           <div style={{ padding: 16, borderRadius: 'var(--radius-frame)', background: 'var(--bg)', fontSize: '1.1rem', lineHeight: 1.65 }}>
-            {FLUENCY_PASSAGES[passageIdx]}
+            {currentPassage.text}
+          </div>
+          <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+            <TtsButton text={currentPassage.text} language={fluencyLang} panelId="daily-practice-fluency" />
           </div>
 
           <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>

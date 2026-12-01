@@ -20,7 +20,9 @@ import {
   getHealth,
   getSessionMessages,
   getStudent,
+  getPersonaVoiceMode,
   startPersonaCall,
+  startPersonaSession,
   startSession,
   submitQuiz,
   uploadImage,
@@ -32,6 +34,7 @@ import ChatMessage from '../components/ChatMessage'
 import MasteryBadge from '../components/MasteryBadge'
 import QuizCard from '../components/QuizCard'
 import Spinner from '../components/Spinner'
+import TtsButton from '../components/TtsButton'
 import { useSSE } from '../hooks/useSSE'
 
 const TOOL_LABELS = {
@@ -519,12 +522,39 @@ export default function StudentSession() {
     setPendingAnswer(null)
   }
 
-  async function handlePersonaSelect(persona) {
+  async function handlePersonaSelect(persona, chosenMode) {
     setShowPersonaPicker(false)
     setPersonaLoading(true)
     try {
-      const data = await startPersonaCall(persona.id, student?.name || 'Student')
-      setPersonaCallData({ ...data, persona })
+      let mode = 'bey'
+      if (chosenMode) {
+        mode = chosenMode
+      } else {
+        try {
+          const saved = await getPersonaVoiceMode()
+          if (saved?.mode) mode = saved.mode
+        } catch (_) {}
+      }
+      const session = await startPersonaSession(persona.id, mode, conversationLanguage || 'en')
+      let callUrl = ''
+      if (session.mode === 'bey' || session.mode === 'both') {
+        try {
+          const data = await startPersonaCall(persona.id, student?.name || 'Student')
+          callUrl = data.call_url || ''
+        } catch (err) {
+          if (session.mode === 'bey') throw err
+        }
+      }
+      const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant' && !m.isStreaming && m.content?.trim())?.content || ''
+      setPersonaCallData({
+        call_url: callUrl,
+        persona,
+        mode: session.mode,
+        greeting: session.greeting || '',
+        elevenlabs_voice_id: session.elevenlabs_voice_id || null,
+        lastAssistantMessage: lastAssistant,
+        language: conversationLanguage || 'en',
+      })
     } catch (err) {
       setUiMessage(err.message || 'Your companion is not reachable just now - please try again in a moment.')
     } finally {
@@ -642,7 +672,14 @@ export default function StudentSession() {
             </div>
           )}
           {messages.map((msg, i) => (
-            <ChatMessage key={i} role={msg.role} content={msg.content} attachment={msg.attachment} isStreaming={msg.isStreaming} />
+            <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: msg.role === 'user' ? 'flex-end' : 'flex-start', gap: 4 }}>
+              <ChatMessage role={msg.role} content={msg.content} attachment={msg.attachment} isStreaming={msg.isStreaming} />
+              {msg.role === 'assistant' && !msg.isStreaming && msg.content?.trim() && (
+                <div style={{ paddingLeft: 6, marginTop: -8, marginBottom: 8 }}>
+                  <TtsButton text={msg.content} language={conversationLanguage} panelId={`tutor-msg-${i}`} small />
+                </div>
+              )}
+            </div>
           ))}
           <div ref={messagesEndRef} />
         </div>
@@ -799,6 +836,7 @@ export default function StudentSession() {
             answered={pendingAnswer !== null}
             selectedAnswer={pendingAnswer?.answer}
             correctAnswer={pendingAnswer?.correctAnswer}
+            language={conversationLanguage}
           />
         </section>
         {renderSavedChats()}
