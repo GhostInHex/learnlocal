@@ -1,0 +1,76 @@
+name: Deploy Cloudflare Pages
+
+# Auto-deploy frontend to Cloudflare Pages on every push to main.
+# Backend stays on Render (render.yaml → auto-deploy on same push).
+# One commit → both keep running.
+#
+# Setup (one-time):
+#   1. Create Pages project in Cloudflare dashboard, or run:
+#      npx wrangler pages project create learnlocal --production-branch=main
+#      (first deploy via this workflow creates it if you pass --project-name)
+#   2. Repo Settings → Secrets and variables → Actions → add:
+#        CLOUDFLARE_API_TOKEN  (Start from scratch → Account → Cloudflare Pages → Edit)
+#        CLOUDFLARE_ACCOUNT_ID (dashboard right sidebar, or `npx wrangler whoami`)
+#   3. Optional: set VITE_SPLIT_HOSTING=true as a repo variable if you want
+#      the split-hosting banner off (Frontend hosted separate from LAN server).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'learnlocal/frontend/**'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build & deploy Pages
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: learnlocal/frontend
+    env:
+      VITE_SPLIT_HOSTING: "true"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: learnlocal/frontend/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: >
+          pnpm dlx wrangler@latest pages deploy dist
+          --project-name=learnlocal
+          --branch=main
+          --commit-dirty=true
+        # First run: creates project if missing. Subsequent runs deploy.
+
+      - name: Summary
+        run: |
+          echo "✅ Pages deployed: https://learnlocal.pages.dev"
+          echo "Backend: https://learnlocal-api.onrender.com (Render auto-deploy)"

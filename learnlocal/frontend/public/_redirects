@@ -1,0 +1,4 @@
+# Cloudflare Pages — _worker.js handles /api/* proxy to Render.
+# Single-page-app fallback: everything that isn't a file serves index.html.
+# /api/* is excluded — _worker.js intercepts it before this runs.
+/*  /index.html  200
