@@ -10,7 +10,7 @@ import { ArrowLeft, GameController, HourglassHigh, RocketLaunch, WarningCircle }
 import { joinLiveGame } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 
-const COLORS = ['#b5542c', '#c08a1e', '#5d8148', '#a85b47']
+const COLORS = ['var(--hue-1-mark)', 'var(--hue-2-mark)', 'var(--hue-5-mark)', 'var(--fail-mark)']
 
 export default function LiveQuizJoin() {
   const { gameId } = useParams()
@@ -32,7 +32,7 @@ export default function LiveQuizJoin() {
         alignItems: 'center',
         justifyContent: 'center',
         padding: '24px',
-        fontFamily: "'Inter', 'Segoe UI', sans-serif",
+        fontFamily: 'var(--font-sans)',
       }}>
         <div style={{
           width: '100%',
@@ -52,7 +52,7 @@ export default function LiveQuizJoin() {
             style={{
               padding: '12px 24px',
               background: 'var(--color-primary)',
-              color: '#fff',
+              color: 'var(--text-inverse)',
               border: 'none',
               borderRadius: 12,
               fontWeight: 600,
@@ -94,7 +94,7 @@ export default function LiveQuizJoin() {
       alignItems: 'center',
       justifyContent: 'center',
       padding: '24px',
-      fontFamily: "'Inter', 'Segoe UI', sans-serif",
+      fontFamily: 'var(--font-sans)',
       position: 'relative',
     }}>
       {/* Back button */}
@@ -131,7 +131,7 @@ export default function LiveQuizJoin() {
             marginBottom: 18,
             boxShadow: 'var(--shadow)',
           }}>
-            <GameController size={36} weight="fill" color="#fff" />
+            <GameController size={36} weight="fill" color="var(--text-inverse)" />
           </div>
           <h1 style={{
             margin: '0 0 8px',
@@ -178,7 +178,7 @@ export default function LiveQuizJoin() {
                 style={{
                 height: 52,
                 borderRadius: 14,
-                border: error ? '2px solid var(--accent)' : '1px solid rgba(181,84,44,0.25)',
+                border: error ? '2px solid var(--accent)' : '1px solid color-mix(in srgb, var(--accent) 25%, transparent)',
                 background: 'var(--surface-soft)',
                 color: 'var(--text)',
                 fontSize: '1.1rem',
@@ -220,7 +220,7 @@ export default function LiveQuizJoin() {
               background: loading
                 ? 'var(--surface-soft)'
                 : 'var(--accent)',
-              color: loading ? 'var(--text-muted)' : '#fff',
+              color: loading ? 'var(--text-muted)' : 'var(--text-inverse)',
               fontWeight: 800,
               fontSize: '1.05rem',
               cursor: loading || !nickname.trim() ? 'default' : 'pointer',

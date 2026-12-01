@@ -1,7 +1,7 @@
 const LEVEL_STYLES = {
-  beginner: { background: '#1e3a5f', color: '#60a5fa' },
-  intermediate: { background: '#3b2e0a', color: '#fbbf24' },
-  advanced: { background: '#14532d', color: '#4ade80' },
+  beginner: { background: 'var(--hue-3-wash)', color: 'var(--hue-3-label)', border: '1px solid', borderColor: 'var(--hue-3-line)' },
+  intermediate: { background: 'var(--warn-wash)', color: 'var(--warn-text)', border: '1px solid', borderColor: 'var(--warn-line)' },
+  advanced: { background: 'var(--hue-5-wash)', color: 'var(--hue-5-label)', border: '1px solid', borderColor: 'var(--hue-5-line)' },
 }
 
 export default function MasteryBadge({ level }) {

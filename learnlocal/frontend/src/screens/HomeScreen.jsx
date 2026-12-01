@@ -259,7 +259,7 @@ export default function HomeScreen() {
                 setTab('signin')
               }}
               type="button"
-              style={{ minHeight: 48, border: 'none', borderRadius: 12, background: 'var(--accent)', color: '#fff', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 8, fontSize: '1rem' }}
+              style={{ minHeight: 48, border: 'none', borderRadius: 12, background: 'var(--accent)', color: 'var(--text-inverse)', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 8, fontSize: '1rem' }}
             >
               <LockKey size={18} weight="duotone" />
               Continue to sign in
@@ -401,7 +401,7 @@ export default function HomeScreen() {
             <button
               type="submit"
               disabled={busy}
-              style={{ minHeight: 48, border: 'none', borderRadius: 12, background: 'var(--accent)', color: '#fff', fontWeight: 800, cursor: busy ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
+              style={{ minHeight: 48, border: 'none', borderRadius: 12, background: 'var(--accent)', color: 'var(--text-inverse)', fontWeight: 800, cursor: busy ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
             >
               {tab === 'signin' ? <LockKey size={18} weight="duotone" /> : <UserPlus size={18} weight="duotone" />}
               {busy ? 'Just a moment...' : tab === 'signin' ? 'Sign In' : 'Create my account'}
@@ -451,7 +451,7 @@ export default function HomeScreen() {
                 type="button"
                 onClick={exploreAsTeacher}
                 disabled={busy}
-                style={{ minHeight: 46, border: 'none', borderRadius: 12, background: 'var(--accent)', color: '#fff', fontWeight: 700, cursor: busy ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
+                style={{ minHeight: 46, border: 'none', borderRadius: 12, background: 'var(--accent)', color: 'var(--text-inverse)', fontWeight: 700, cursor: busy ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
               >
                 <UserCircle size={17} weight="duotone" />
                 Explore as Teacher
@@ -475,16 +475,16 @@ export default function HomeScreen() {
         {importModal && (
           <div style={{
             position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-            background: 'rgba(0,0,0,0.5)', display: 'grid', placeItems: 'center', zIndex: 9999,
+            background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 9999,
             padding: 16,
           }}>
             <div style={{
               background: 'var(--surface)', padding: 24, borderRadius: 16,
               maxWidth: 420, width: '100%', display: 'grid', gap: 16,
-              boxShadow: '0 10px 40px rgba(0,0,0,0.2)',
+              boxShadow: 'var(--elev-overlay)',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ background: 'rgba(181,84,44,0.1)', color: 'var(--accent)', padding: 8, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ background: 'var(--accent-wash)', color: 'var(--accent)', padding: 8, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <FileZip size={20} weight="duotone" />
                 </div>
                 <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Enter your student PIN</h3>
@@ -526,7 +526,7 @@ export default function HomeScreen() {
                   disabled={busy || !importPin}
                   style={{
                     minHeight: 42, border: 'none', borderRadius: 12, background: 'var(--accent)',
-                    color: '#fff', flex: 1, fontWeight: 600, cursor: (busy || !importPin) ? 'default' : 'pointer',
+                    color: 'var(--text-inverse)', flex: 1, fontWeight: 600, cursor: (busy || !importPin) ? 'default' : 'pointer',
                     opacity: (busy || !importPin) ? 0.6 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
                   }}
                 >

@@ -304,7 +304,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
     return (
       <div style={{ maxWidth: 520, margin: '0 auto', padding: '24px 16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24 }}>
-          <span style={{ background: 'rgba(181,84,44,0.12)', color: 'var(--color-primary)', borderRadius: 10, padding: 10, display: 'flex' }}>
+          <span style={{ background: 'var(--accent-wash)', color: 'var(--color-primary)', borderRadius: 10, padding: 10, display: 'flex' }}>
             <Radio size={22} weight="duotone" />
           </span>
           <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Set Up a Live Lesson</h2>
@@ -330,13 +330,13 @@ export default function LiveClassTeacherPanel({ onEnd }) {
               {LANGUAGES.map(l => <option key={l.code} value={l.code}>{l.name}</option>)}
             </select>
           </label>
-          {formError && <div style={{ color: 'var(--color-danger, #dc2626)', fontSize: '0.88rem' }}>{formError}</div>}
+          {formError && <div style={{ color: 'var(--color-danger)', fontSize: '0.88rem' }}>{formError}</div>}
           <div style={{ display: 'flex', gap: 10 }}>
             <button type="button" onClick={onEnd} style={{ flex: 1, minHeight: 44, border: '1px solid var(--color-border)', borderRadius: 10, background: 'transparent', color: 'var(--color-text)', fontWeight: 600, cursor: 'pointer', fontSize: '0.95rem' }}>
               Cancel
             </button>
-            <button type="submit" disabled={starting} style={{ flex: 2, minHeight: 44, border: 'none', borderRadius: 10, background: 'var(--color-primary)', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: '0.95rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: starting ? 0.7 : 1 }}>
-              {starting ? <><Spinner size={16} color="#fff" /> Starting…</> : <><Radio size={16} weight="bold" /> Go Live</>}
+            <button type="submit" disabled={starting} style={{ flex: 2, minHeight: 44, border: 'none', borderRadius: 10, background: 'var(--color-primary)', color: 'var(--text-inverse)', fontWeight: 700, cursor: 'pointer', fontSize: '0.95rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: starting ? 0.7 : 1 }}>
+              {starting ? <><Spinner size={16} color="var(--text-inverse)" /> Starting…</> : <><Radio size={16} weight="bold" /> Go Live</>}
             </button>
           </div>
         </form>
@@ -354,7 +354,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
       <div style={{ maxWidth: 900, margin: '0 auto', padding: '16px' }}>
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
-          <CheckCircle size={22} color="var(--color-success, #16a34a)" weight="duotone" />
+          <CheckCircle size={22} color="var(--color-success)" weight="duotone" />
           <span style={{ fontWeight: 700, fontSize: '1rem' }}>Lesson Finished: {form.title}</span>
           <div style={{ flex: 1 }} />
           <button
@@ -367,8 +367,8 @@ export default function LiveClassTeacherPanel({ onEnd }) {
 
         {/* Completion banner */}
         {allComplete ? (
-          <div style={{ background: '#f0fdf4', border: '1px solid #16a34a', borderRadius: 10, padding: '10px 16px', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8, color: '#15803d', fontWeight: 600, fontSize: '0.9rem' }}>
-            <CheckCircle size={18} color="#16a34a" weight="bold" />
+          <div style={{ background: 'var(--hue-5-wash)', border: '1px solid var(--hue-5-line)', borderRadius: 10, padding: '10px 16px', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--hue-5-label)', fontWeight: 600, fontSize: '0.9rem' }}>
+            <CheckCircle size={18} color="var(--hue-5-mark)" weight="bold" />
             Every student now has a translated transcript
           </div>
         ) : (
@@ -426,7 +426,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
                 {Object.entries(langs).map(([lang, info]) => {
                   const pct = info.total_chunks > 0 ? Math.round((info.ready_chunks / info.total_chunks) * 100) : 0
                   return (
-                    <div key={lang} style={{ background: 'var(--color-surface-2, rgba(181,84,44,0.06))', borderRadius: 8, padding: '8px 12px' }}>
+                    <div key={lang} style={{ background: 'var(--color-surface-2)', borderRadius: 8, padding: '8px 12px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                         <span style={{ fontSize: '0.88rem', fontWeight: 600 }}>
                           {LANGUAGES.find(l => l.code === lang)?.name || lang}
@@ -437,12 +437,12 @@ export default function LiveClassTeacherPanel({ onEnd }) {
                           )}
                         </span>
                         {info.complete
-                          ? <CheckCircle size={16} color="#16a34a" weight="bold" />
+                          ? <CheckCircle size={16} color="var(--hue-5-mark)" weight="bold" />
                           : <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>{info.ready_chunks}/{info.total_chunks}</span>
                         }
                       </div>
                       <div style={{ height: 6, borderRadius: 999, background: 'var(--color-border)', overflow: 'hidden' }}>
-                        <div style={{ height: '100%', width: `${pct}%`, background: info.complete ? '#16a34a' : 'var(--color-primary)', transition: 'width .4s ease' }} />
+                        <div style={{ height: '100%', width: `${pct}%`, background: info.complete ? 'var(--hue-5-mark)' : 'var(--color-primary)', transition: 'width .4s ease' }} />
                       </div>
                     </div>
                   )
@@ -458,7 +458,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
         </div>
 
         {transcriptToast && (
-          <div style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', background: transcriptToast.ok ? '#1e7e34' : '#c62828', color: '#fff', borderRadius: 10, padding: '12px 24px', fontSize: 14, fontWeight: 600, zIndex: 9999, boxShadow: '0 4px 20px rgba(0,0,0,0.25)' }}>
+          <div style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', background: transcriptToast.ok ? 'var(--hue-5-mark)' : 'var(--fail-mark)', color: 'var(--text-inverse)', borderRadius: 10, padding: '12px 24px', fontSize: 14, fontWeight: 600, zIndex: 9999, boxShadow: '0 4px 20px var(--elev-overlay)' }}>
             {transcriptToast.msg}
           </div>
         )}
@@ -472,7 +472,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
       {/* Header strip */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
-          <span style={{ width: 10, height: 10, borderRadius: '50%', background: sessionStatus === 'active' ? '#16a34a' : '#f59e0b', flexShrink: 0 }} />
+          <span style={{ width: 10, height: 10, borderRadius: '50%', background: sessionStatus === 'active' ? 'var(--hue-5-mark)' : 'var(--warn-mark)', flexShrink: 0 }} />
           <span style={{ fontWeight: 700, fontSize: '1rem' }}>{form.title}</span>
           <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 6, padding: '2px 8px' }}>
             {sessionStatus === 'active' ? 'Live' : 'Paused'}
@@ -490,14 +490,14 @@ export default function LiveClassTeacherPanel({ onEnd }) {
         <div style={{ display: 'flex', gap: 8 }}>
           {sessionStatus === 'active'
             ? <button onClick={handlePause} style={{ minHeight: 36, padding: '6px 14px', border: '1px solid var(--color-border)', borderRadius: 8, background: 'transparent', color: 'var(--color-text)', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.88rem' }}><Pause size={14} /> Pause</button>
-            : <button onClick={handleResume} style={{ minHeight: 36, padding: '6px 14px', border: 'none', borderRadius: 8, background: 'var(--color-primary)', color: '#fff', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.88rem' }}><Play size={14} /> Resume</button>
+            : <button onClick={handleResume} style={{ minHeight: 36, padding: '6px 14px', border: 'none', borderRadius: 8, background: 'var(--color-primary)', color: 'var(--text-inverse)', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.88rem' }}><Play size={14} /> Resume</button>
           }
-          <button onClick={handleEnd} style={{ minHeight: 36, padding: '6px 14px', border: 'none', borderRadius: 8, background: 'var(--color-danger, #dc2626)', color: '#fff', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.88rem' }}><StopCircle size={14} /> Finish Lesson</button>
+          <button onClick={handleEnd} style={{ minHeight: 36, padding: '6px 14px', border: 'none', borderRadius: 8, background: 'var(--color-danger)', color: 'var(--text-inverse)', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.88rem' }}><StopCircle size={14} /> Finish Lesson</button>
         </div>
       </div>
 
       {micError && (
-        <div style={{ background: '#fef2f2', color: '#dc2626', borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: '0.88rem', lineHeight: 1.5 }}>{micError}</div>
+        <div style={{ background: 'var(--fail-wash)', color: 'var(--fail-text)', borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: '0.88rem', lineHeight: 1.5 }}>{micError}</div>
       )}
 
       {/* Live Confusion Meter (W3) */}
@@ -510,7 +510,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
           type="button"
           disabled={reExplaining}
           onClick={handleReExplain}
-          style={{ minHeight: 34, padding: '6px 12px', border: 'none', borderRadius: 8, background: 'var(--color-primary)', color: '#fff', fontWeight: 600, cursor: 'pointer', fontSize: '0.84rem' }}
+          style={{ minHeight: 34, padding: '6px 12px', border: 'none', borderRadius: 8, background: 'var(--color-primary)', color: 'var(--text-inverse)', fontWeight: 600, cursor: 'pointer', fontSize: '0.84rem' }}
         >
           {reExplaining ? 'Simplifying...' : 'Re-explain Simply'}
         </button>
@@ -548,7 +548,7 @@ export default function LiveClassTeacherPanel({ onEnd }) {
             : (
               <div style={{ display: 'grid', gap: 6 }}>
                 {Object.entries(stats.languages).map(([lang, count]) => (
-                  <div key={lang} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--color-surface-2, rgba(181,84,44,0.06))', borderRadius: 8, padding: '6px 12px' }}>
+                  <div key={lang} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--color-surface-2)', borderRadius: 8, padding: '6px 12px' }}>
                     <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>{LANGUAGES.find(l => l.code === lang)?.name || lang}</span>
                     <span style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>{count} student{count !== 1 ? 's' : ''}</span>
                   </div>

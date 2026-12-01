@@ -280,7 +280,7 @@ export default function TranslateLearn() {
     const area = gridAreaFor(panel)
     const base = { borderRadius: 12, overflow: 'hidden', position: 'relative', transition: 'all 0.4s cubic-bezier(0.4,0,0.2,1)', gridArea: area, minHeight: 0, minWidth: 0 }
     return area === 'main'
-      ? { ...base, background: C.surface, boxShadow: '0 1px 3px rgba(0,0,0,0.12)', display: 'flex', flexDirection: 'column' }
+      ? { ...base, background: C.surface, boxShadow: '0 1px 3px var(--elev-overlay)', display: 'flex', flexDirection: 'column' }
       : { ...base, background: C.surfaceAlt, border: `1px solid ${C.border}`, cursor: 'pointer' }
   }
 // -- Section --
@@ -742,7 +742,7 @@ export default function TranslateLearn() {
             <div style={{ display: 'flex', background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 20, padding: 3, gap: 2 }}>
               {[{ key: 'fast', label: 'Quick', icon: <Zap size={12} /> }, { key: 'deep', label: 'Thoughtful', icon: <Sparkles size={12} /> }].map(({ key, label, icon }) => (
                 <button key={key} onClick={() => setModelPreference(key)}
-                  style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 12px', borderRadius: 16, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, background: modelPreference === key ? C.primary : 'transparent', color: modelPreference === key ? '#fff' : C.textSecondary, transition: 'all 0.15s' }}>
+                  style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 12px', borderRadius: 16, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, background: modelPreference === key ? C.primary : 'transparent', color: modelPreference === key ? 'var(--text-inverse)' : C.textSecondary, transition: 'all 0.15s' }}>
                   {icon}{label}
                 </button>
               ))}
@@ -817,7 +817,7 @@ export default function TranslateLearn() {
               style={{ flex: 1, resize: 'none', border: `1px solid ${C.border}`, borderRadius: 12, padding: 14, fontSize: 14, color: C.textPrimary, background: C.surfaceAlt, lineHeight: 1.6, minHeight: 120, boxSizing: 'border-box' }} />
             <div style={{ textAlign: 'right', fontSize: 11, color: C.textSecondary, marginTop: 4 }}>{pasteText.length} characters</div>
             {pasteText.trim().length > 0 && (
-              <button onClick={() => { setFileType('text'); handleUpload(null) }} style={{ width: '100%', height: 44, borderRadius: 8, background: C.primary, color: '#fff', border: 'none', fontWeight: 600, fontSize: 15, cursor: 'pointer', marginTop: 8 }}>Translate for Me</button>
+              <button onClick={() => { setFileType('text'); handleUpload(null) }} style={{ width: '100%', height: 44, borderRadius: 8, background: C.primary, color: 'var(--text-inverse)', border: 'none', fontWeight: 600, fontSize: 15, cursor: 'pointer', marginTop: 8 }}>Translate for Me</button>
             )}
           </div>
         )}
@@ -951,7 +951,7 @@ export default function TranslateLearn() {
 
         {tooltipPos && highlightedText && (
           <div onClick={() => { setTooltipPos(null); handleAsk(`Explain: "${highlightedText}"`, highlightedText) }}
-            style={{ position: 'fixed', top: tooltipPos.top, left: tooltipPos.left, background: C.primary, color: '#fff', padding: '6px 12px', borderRadius: 8, fontSize: 13, cursor: 'pointer', zIndex: 9999, display: 'flex', alignItems: 'center', gap: 6, boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }}>
+            style={{ position: 'fixed', top: tooltipPos.top, left: tooltipPos.left, background: C.primary, color: 'var(--text-inverse)', padding: '6px 12px', borderRadius: 8, fontSize: 13, cursor: 'pointer', zIndex: 9999, display: 'flex', alignItems: 'center', gap: 6, boxShadow: '0 2px 8px var(--elev-overlay)' }}>
             <Zap size={13} /> Explain This to Me
           </div>
         )}
@@ -1080,7 +1080,7 @@ export default function TranslateLearn() {
           </div>
         )}
 
-        <div style={{ height: 52, borderRadius: 26, border: `1px solid ${C.border}`, background: C.surface, boxShadow: '0 1px 3px rgba(0,0,0,0.1)', display: 'flex', alignItems: 'center', padding: '0 16px', gap: 10, flexShrink: 0 }}>
+        <div style={{ height: 52, borderRadius: 26, border: `1px solid ${C.border}`, background: C.surface, boxShadow: '0 1px 3px var(--elev-overlay)', display: 'flex', alignItems: 'center', padding: '0 16px', gap: 10, flexShrink: 0 }}>
           <Search size={16} color={C.textSecondary} />
           <input ref={searchInputRef} value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') handleAsk(searchQuery, null) }}
@@ -1103,10 +1103,10 @@ export default function TranslateLearn() {
   const toast = pdfToast && (
     <div style={{
       position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
-      background: pdfToast.ok ? '#1e7e34' : '#c62828',
-      color: '#fff', borderRadius: 10, padding: '12px 20px',
+      background: pdfToast.ok ? 'var(--hue-5-mark)' : 'var(--fail-mark)',
+      color: 'var(--text-inverse)', borderRadius: 10, padding: '12px 20px',
       fontSize: 14, fontWeight: 600, zIndex: 9999,
-      boxShadow: '0 4px 20px rgba(0,0,0,0.25)',
+      boxShadow: '0 4px 20px var(--elev-overlay)',
       maxWidth: 'calc(100vw - 32px)', textAlign: 'center',
     }}>
       {pdfToast.msg}

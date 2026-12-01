@@ -9,7 +9,7 @@ function readDisplay(status) {
   if (network.use_26b) {
     return {
       label: 'Connected',
-      dot: '#2e7d32',
+      dot: 'var(--hue-5-mark)',
       pulse: true,
     }
   }
@@ -22,7 +22,7 @@ function readDisplay(status) {
   }
   return {
     label: 'Offline for now',
-    dot: 'rgba(255,255,255,0.72)',
+    dot: 'color-mix(in srgb, var(--text-inverse) 72%, transparent)',
     pulse: false,
   }
 }
@@ -111,9 +111,9 @@ export default function NetworkStatusPill({
     >
       <style>{`
         @keyframes learnlocal-network-pulse {
-          0% { box-shadow: 0 0 0 0 rgba(46, 125, 50, 0.35); }
-          70% { box-shadow: 0 0 0 7px rgba(46, 125, 50, 0); }
-          100% { box-shadow: 0 0 0 0 rgba(46, 125, 50, 0); }
+          0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--hue-5-mark) 35%, transparent); }
+          70% { box-shadow: 0 0 0 7px transparent; }
+          100% { box-shadow: 0 0 0 0 transparent; }
         }
       `}</style>
       <button
@@ -123,9 +123,9 @@ export default function NetworkStatusPill({
           height: fullWidth ? 46 : 28,
           borderRadius: 14,
           padding: fullWidth ? '9px 14px' : '4px 12px',
-          border: fullWidth ? '1px solid var(--color-border)' : '1px solid rgba(255,255,255,0.22)',
+          border: fullWidth ? '1px solid var(--color-border)' : '1px solid color-mix(in srgb, var(--text-inverse) 22%, transparent)',
           background: fullWidth ? 'var(--color-surface-2)' : 'var(--color-primary)',
-          color: fullWidth ? 'var(--text)' : 'white',
+          color: fullWidth ? 'var(--text)' : 'var(--text-inverse)',
           fontSize: fullWidth ? '0.92rem' : 12,
           fontWeight: 700,
           display: 'inline-flex',
@@ -133,7 +133,7 @@ export default function NetworkStatusPill({
           justifyContent: 'center',
           gap: 8,
           cursor: 'pointer',
-          boxShadow: fullWidth ? 'none' : '0 6px 18px rgba(15, 39, 48, 0.08)',
+          boxShadow: fullWidth ? 'none' : '0 6px 18px var(--elev-overlay)',
           width: fullWidth ? '100%' : 'auto',
         }}
         aria-haspopup="menu"
@@ -146,7 +146,7 @@ export default function NetworkStatusPill({
             height: 8,
             borderRadius: 999,
             background: display.dot,
-            border: '1px solid rgba(255,255,255,0.55)',
+            border: '1px solid color-mix(in srgb, var(--text-inverse) 55%, transparent)',
             animation: display.pulse ? 'learnlocal-network-pulse 1.6s infinite' : 'none',
           }}
         />
@@ -164,7 +164,7 @@ export default function NetworkStatusPill({
             borderRadius: fullWidth ? 14 : 8,
             background: 'var(--color-surface)',
             border: '1px solid var(--color-border)',
-            boxShadow: '0 14px 30px rgba(13, 52, 70, 0.16)',
+            boxShadow: '0 14px 30px var(--elev-overlay)',
             color: 'var(--color-text)',
             ...dropdownPosition,
           }}
@@ -198,7 +198,7 @@ export default function NetworkStatusPill({
               borderRadius: 8,
               padding: '8px 10px',
               background: 'var(--color-primary)',
-              color: 'white',
+              color: 'var(--text-inverse)',
               fontWeight: 700,
               cursor: 'pointer',
             }}
@@ -225,7 +225,7 @@ export default function NetworkStatusPill({
             background: 'var(--color-surface)',
             color: 'var(--color-primary)',
             border: '1px solid var(--color-border)',
-            boxShadow: '0 14px 30px rgba(13, 52, 70, 0.14)',
+            boxShadow: '0 14px 30px var(--elev-overlay)',
             fontSize: 12,
             fontWeight: 600,
           }}

@@ -128,7 +128,7 @@ const css = `
   border: none;
   border-radius: 14px;
   background: var(--accent);
-  color: #fff;
+  color: var(--text-inverse);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -721,7 +721,7 @@ export default function StudentSession() {
             className="tutor-input"
           />
           <button type="button" onClick={handleSend} disabled={!tutorCanSend || isThinking || isUploadingImage || (!inputText.trim() && !imageB64)} className="tutor-send" aria-label="Send message">
-            {isThinking ? <Spinner size={22} color="#fff" /> : <PaperPlaneTilt size={22} weight="bold" />}
+            {isThinking ? <Spinner size={22} color="var(--text-inverse)" /> : <PaperPlaneTilt size={22} weight="bold" />}
           </button>
         </div>
       </section>

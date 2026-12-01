@@ -106,8 +106,8 @@ function QuizPreview({ title, subject, questions }) {
             {q.options.filter(o => o).map((opt, oi) => (
               <div key={oi} style={{
                 padding: '6px 12px', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem',
-                background: opt === q.correct_answer ? '#14532d' : 'var(--color-surface)',
-                color: opt === q.correct_answer ? '#4ade80' : 'var(--color-text)',
+                background: opt === q.correct_answer ? 'var(--hue-5-wash)' : 'var(--color-surface)',
+                color: opt === q.correct_answer ? 'var(--hue-5-label)' : 'var(--color-text)',
                 border: '1px solid var(--color-border)',
                 display: 'flex',
                 alignItems: 'center',
@@ -305,7 +305,7 @@ export default function TeacherQuizBuilder({ embedded = false }) {
               </div>
 
               {error && <p style={{ color: 'var(--color-danger)', margin: 0, fontSize: '0.9rem' }}>{error}</p>}
-              {mutation.isSuccess && <p style={{ color: '#4ade80', margin: 0, fontSize: '0.9rem' }}>Saved. Your students can take this quiz now.</p>}
+              {mutation.isSuccess && <p style={{ color: 'var(--hue-5-label)', margin: 0, fontSize: '0.9rem' }}>Saved. Your students can take this quiz now.</p>}
 
               <button
                 type="submit"
@@ -313,7 +313,7 @@ export default function TeacherQuizBuilder({ embedded = false }) {
                 style={{
                   padding: '12px', minHeight: 44,
                   background: mutation.isPending ? 'var(--color-primary-dim)' : 'var(--color-primary)',
-                  color: '#fff', border: 'none', borderRadius: 'var(--radius-md)',
+                  color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)',
                   fontSize: '1rem', fontWeight: 600, cursor: mutation.isPending ? 'default' : 'pointer',
                 }}
               >
@@ -368,13 +368,13 @@ export default function TeacherQuizBuilder({ embedded = false }) {
                     background: launchingId === q.id
                       ? 'var(--color-surface-2)'
                       : 'var(--accent)',
-                    color: '#fff',
+                    color: 'var(--text-inverse)',
                     fontWeight: 700,
                     fontSize: '0.82rem',
                     cursor: launchingId === q.id ? 'default' : 'pointer',
                     minHeight: 36,
                     whiteSpace: 'nowrap',
-                    boxShadow: launchingId === q.id ? 'none' : '0 2px 12px rgba(181,84,44,0.28)',
+                    boxShadow: launchingId === q.id ? 'none' : 'var(--elev-overlay)',
                     transition: 'all 0.2s',
                     display: 'inline-flex',
                     alignItems: 'center',

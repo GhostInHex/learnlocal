@@ -194,7 +194,7 @@ export default function MaterialUpload({ embedded = false }) {
               style={{
                 padding: '12px', minHeight: 44,
                 background: mutation.isPending ? 'var(--color-primary-dim)' : 'var(--color-primary)',
-                color: '#fff', border: 'none', borderRadius: 'var(--radius-md)',
+                color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)',
                 fontSize: '1rem', fontWeight: 600, cursor: mutation.isPending ? 'default' : 'pointer',
                 alignSelf: 'flex-start',
               }}
@@ -240,8 +240,8 @@ export default function MaterialUpload({ embedded = false }) {
                       <td style={{ padding: '10px 12px' }}>
                         <span style={{
                           padding: '2px 8px', borderRadius: 'var(--radius-sm)', fontSize: '0.78rem', fontWeight: 600,
-                          background: m.faiss_indexed ? '#14532d' : 'var(--color-surface-2)',
-                          color: m.faiss_indexed ? '#4ade80' : 'var(--color-text-muted)',
+                          background: m.faiss_indexed ? 'var(--hue-5-wash)' : 'var(--color-surface-2)',
+                          color: m.faiss_indexed ? 'var(--hue-5-label)' : 'var(--color-text-muted)',
                         }}>
                           {m.faiss_indexed ? 'Ready' : 'Pending'}
                         </span>

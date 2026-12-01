@@ -38,12 +38,12 @@ function fmtTime(iso) {
 function EventDetailModal({ event, onClose }) {
   if (!event) return null
   return (
-    <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', zIndex:200, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}
+    <div style={{ position:'fixed', inset:0, background:'var(--surface-overlay)', zIndex:200, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}
       onMouseDown={e => e.target === e.currentTarget && onClose()}>
-      <div style={{ background:'var(--bg)', borderRadius:16, padding:28, maxWidth:420, width:'100%', boxShadow:'0 8px 32px rgba(0,0,0,0.2)', border:'1px solid var(--border)' }}>
+      <div style={{ background:'var(--bg)', borderRadius:16, padding:28, maxWidth:420, width:'100%', boxShadow:'0 8px 32px var(--elev-overlay)', border:'1px solid var(--border)' }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:16 }}>
           <div style={{ display:'inline-flex', alignItems:'center', gap:10 }}>
-            <span className="icon-only" style={{ width:40, height:40, background:'rgba(181,84,44,0.12)', color:'var(--accent)' }}>
+            <span className="icon-only" style={{ width:40, height:40, background:'var(--accent-wash)', color:'var(--accent)' }}>
               <CalendarDots size={20} weight="duotone" />
             </span>
             <span style={{ fontWeight:800, fontSize:'1.1rem' }}>{event.title}</span>
@@ -54,7 +54,7 @@ function EventDetailModal({ event, onClose }) {
         </div>
 
         {event.subject && (
-          <div style={{ display:'inline-block', background:'rgba(181,84,44,0.1)', color:'var(--accent)', fontWeight:700, fontSize:'0.82rem', padding:'3px 10px', borderRadius:99, marginBottom:14 }}>
+          <div style={{ display:'inline-block', background:'var(--accent-wash)', color:'var(--accent)', fontWeight:700, fontSize:'0.82rem', padding:'3px 10px', borderRadius:99, marginBottom:14 }}>
             {event.subject}
           </div>
         )}
@@ -75,7 +75,7 @@ function EventDetailModal({ event, onClose }) {
           )}
         </div>
 
-        <button onClick={onClose} style={{ marginTop:20, width:'100%', padding:'11px', background:'var(--accent)', color:'#fff', border:'none', borderRadius:10, fontWeight:700, cursor:'pointer', fontSize:'0.95rem' }}>
+        <button onClick={onClose} style={{ marginTop:20, width:'100%', padding:'11px', background:'var(--accent)', color:'var(--text-inverse)', border:'none', borderRadius:10, fontWeight:700, cursor:'pointer', fontSize:'0.95rem' }}>
           Sounds Good
         </button>
       </div>
@@ -195,13 +195,13 @@ export default function CalendarPage() {
                 <div key={i} style={{
                   minHeight:54, padding:'4px 4px 2px',
                   borderRadius:6,
-                  background: isToday ? 'rgba(181,84,44,0.06)' : 'transparent',
+                  background: isToday ? 'var(--accent-wash)' : 'transparent',
                   border: `1px solid ${isToday ? 'var(--accent)' : 'var(--border)'}`,
                 }}>
                   <div style={{ fontSize:'0.75rem', fontWeight:isToday?700:400, color:isToday?'var(--accent)':'var(--text-muted)', marginBottom:2 }}>{day.getDate()}</div>
                   {dayEvs.slice(0,2).map((ev,ei) => (
                     <button key={ei} onClick={() => setSelected(ev)} title={ev.title} style={{
-                      width:'100%', background:'var(--accent)', color:'#fff', fontSize:'0.62rem', fontWeight:600,
+                      width:'100%', background:'var(--accent)', color:'var(--text-inverse)', fontSize:'0.62rem', fontWeight:600,
                       borderRadius:3, padding:'2px 4px', marginBottom:1, border:'none', cursor:'pointer',
                       overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', textAlign:'left',
                       display:'block',
@@ -238,7 +238,7 @@ export default function CalendarPage() {
           onMouseEnter={e => e.currentTarget.style.background='var(--surface)'}
           onMouseLeave={e => e.currentTarget.style.background='none'}
           >
-            <span className="icon-only" style={{ width:34, height:34, flexShrink:0, color:'var(--accent)', background:'rgba(181,84,44,0.1)' }}>
+            <span className="icon-only" style={{ width:34, height:34, flexShrink:0, color:'var(--accent)', background:'var(--accent-wash)' }}>
               <CalendarDots size={18} weight="duotone" />
             </span>
             <div style={{ flex:1, minWidth:0 }}>

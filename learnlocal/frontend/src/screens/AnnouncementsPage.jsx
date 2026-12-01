@@ -83,7 +83,7 @@ export default function AnnouncementsPage() {
                       <span style={{ fontWeight: 700 }}>{note.title}</span>
                       <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>{note.kind}</span>
                       {isNew(note.timestamp) && (
-                        <span style={{ background: 'rgba(79, 188, 153, 0.16)', color: 'var(--success)', fontSize: '0.72rem', padding: '2px 8px', borderRadius: 999 }}>
+                        <span style={{ background: 'var(--hue-5-wash)', color: 'var(--success)', fontSize: '0.72rem', padding: '2px 8px', borderRadius: 999 }}>
                           New
                         </span>
                       )}

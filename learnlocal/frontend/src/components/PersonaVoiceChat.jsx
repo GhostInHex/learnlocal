@@ -23,7 +23,7 @@ export default function PersonaVoiceChat({ callData, onClose }) {
       background: 'var(--surface)',
       border: '1px solid var(--border)',
       borderRadius: 20,
-      boxShadow: '0 16px 48px rgba(0,0,0,0.4)',
+      boxShadow: '0 16px 48px var(--elev-overlay)',
       overflow: 'hidden',
       display: 'flex', flexDirection: 'column',
     }}>
@@ -41,7 +41,7 @@ export default function PersonaVoiceChat({ callData, onClose }) {
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           flexShrink: 0,
         }}>
-          <PersonaAvatarIcon iconKey={persona.icon} size={18} color="#fff" />
+          <PersonaAvatarIcon iconKey={persona.icon} size={18} color="var(--text-inverse)" />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{persona.name}</div>
@@ -66,14 +66,14 @@ export default function PersonaVoiceChat({ callData, onClose }) {
         alignItems: 'center', justifyContent: 'center',
         padding: '28px 20px',
         gap: 14,
-        background: `${persona.color || '#b5542c'}1f`,
+        background: `color-mix(in srgb, ${persona.color || 'var(--button-primary)'} 12%, transparent)`,
       }}>
         <div style={{
           width: 64, height: 64, borderRadius: '50%',
           background: persona.color || 'var(--accent)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
-          <PersonaAvatarIcon iconKey={persona.icon} size={30} color="#fff" />
+          <PersonaAvatarIcon iconKey={persona.icon} size={30} color="var(--text-inverse)" />
         </div>
         <div style={{ textAlign: 'center' }}>
           <div style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: 4 }}>
@@ -90,7 +90,7 @@ export default function PersonaVoiceChat({ callData, onClose }) {
           style={{
             display: 'flex', alignItems: 'center', gap: 6,
             padding: '8px 18px', borderRadius: 999,
-            background: 'var(--accent)', color: '#fff',
+            background: 'var(--accent)', color: 'var(--text-inverse)',
             fontWeight: 600, fontSize: '0.84rem',
             textDecoration: 'none',
           }}
@@ -114,7 +114,7 @@ export default function PersonaVoiceChat({ callData, onClose }) {
           style={{
             display: 'flex', alignItems: 'center', gap: 8,
             padding: '8px 20px', borderRadius: 999,
-            border: 'none', background: '#ef4444', color: '#fff',
+            border: 'none', background: 'var(--fail-mark)', color: 'var(--text-inverse)',
             fontWeight: 700, fontSize: '0.86rem', cursor: 'pointer',
           }}
         >

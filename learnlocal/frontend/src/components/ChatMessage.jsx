@@ -37,7 +37,7 @@ export default function ChatMessage({ role, content, isStreaming, attachment }) 
             ? 'var(--radius-md) var(--radius-md) var(--radius-sm) var(--radius-md)'
             : 'var(--radius-md) var(--radius-md) var(--radius-md) var(--radius-sm)',
           background: isUser ? 'var(--color-primary-dim)' : 'var(--color-surface-2)',
-          color: isUser ? '#ffffff' : 'var(--color-text)',
+          color: isUser ? 'var(--text-inverse)' : 'var(--color-text)',
           fontSize: '1rem',
           lineHeight: 1.6,
           wordBreak: 'break-word',
@@ -51,9 +51,9 @@ export default function ChatMessage({ role, content, isStreaming, attachment }) 
               padding: '6px 9px',
               marginBottom: content ? 8 : 0,
               borderRadius: 10,
-              border: isUser ? '1px solid rgba(255,255,255,0.34)' : '1px solid var(--border)',
-              background: isUser ? 'rgba(255,255,255,0.14)' : 'var(--surface)',
-              color: isUser ? '#fff' : 'var(--text-muted)',
+              border: isUser ? '1px solid color-mix(in srgb, var(--text-inverse) 34%, transparent)' : '1px solid var(--border)',
+              background: isUser ? 'color-mix(in srgb, var(--text-inverse) 14%, transparent)' : 'var(--surface)',
+              color: isUser ? 'var(--text-inverse)' : 'var(--text-muted)',
               fontSize: '0.82rem',
               fontWeight: 700,
             }}>

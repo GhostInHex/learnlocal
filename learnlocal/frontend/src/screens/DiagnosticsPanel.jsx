@@ -50,7 +50,7 @@ export default function DiagnosticsPanel() {
                 border: '1px solid var(--border)',
                 borderRadius: 8,
                 padding: isMobile ? '8px 10px' : '7px 10px',
-                background: ok ? 'rgba(45,160,110,0.12)' : 'rgba(239,159,39,0.14)',
+                background: ok ? 'var(--hue-5-wash)' : 'var(--warn-wash)',
                 color: 'var(--color-text)',
                 fontSize: '0.82rem',
                 fontWeight: 700,
