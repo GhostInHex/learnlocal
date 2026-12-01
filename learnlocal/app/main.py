@@ -301,7 +301,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             # First run: downloads ~10-40 MB per lang to ~/.paddleocr/ (needs internet once).
             # Subsequent starts: loads from cache, fully offline.
             await asyncio.wait_for(
-                asyncio.to_thread(ocr_client.warmup_models, ["en", "arabic"]),
+                asyncio.to_thread(ocr_client.warmup_models, ["en", "ka", "arabic"]),
                 timeout=180.0,
             )
         except asyncio.TimeoutError:

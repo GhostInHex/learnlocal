@@ -129,7 +129,7 @@ def split_sentences(text: str) -> list[str]:
 
 
 # MMS-TTS
-def _get_mms_model(model_id: str) -> tuple | None:
+def _get_mms_model(model_id: str, local_files_only: bool | None = None) -> tuple | None:
     if model_id in _mms_cache:
         return _mms_cache[model_id]
     if model_id in _mms_unavailable:
@@ -137,8 +137,9 @@ def _get_mms_model(model_id: str) -> tuple | None:
     try:
         logger.info("Loading MMS-TTS model {} (first use - may download ~80MB)", model_id)
         from transformers import VitsModel, VitsTokenizer
-        tokenizer = VitsTokenizer.from_pretrained(model_id)
-        model = VitsModel.from_pretrained(model_id)
+        offline = settings.HF_LOCAL_FILES_ONLY if local_files_only is None else local_files_only
+        tokenizer = VitsTokenizer.from_pretrained(model_id, local_files_only=offline)
+        model = VitsModel.from_pretrained(model_id, local_files_only=offline)
         model.eval()
         # Check if uroman romanisation is required
         if getattr(tokenizer, "is_uroman", False):
@@ -161,7 +162,7 @@ def _get_mms_model(model_id: str) -> tuple | None:
         return None
 
 
-def _mms_synthesise(text: str, model_id: str) -> bytes:
+def _mms_synthesise(text: str, model_id: str, local_files_only: bool | None = None) -> bytes:
     import io
     import wave
 
@@ -171,7 +172,7 @@ def _mms_synthesise(text: str, model_id: str) -> bytes:
     if model_id in _mms_unavailable:
         return b""
 
-    result = _get_mms_model(model_id)
+    result = _get_mms_model(model_id, local_files_only=local_files_only)
     if result is None:
         return b""
 
@@ -194,9 +195,9 @@ def _mms_synthesise(text: str, model_id: str) -> bytes:
         return b""
 
 
-async def _mms_speak(text: str, model_id: str) -> bytes:
+async def _mms_speak(text: str, model_id: str, local_files_only: bool | None = None) -> bytes:
     loop = asyncio.get_event_loop()
-    result = await loop.run_in_executor(_executor, _mms_synthesise, text, model_id)
+    result = await loop.run_in_executor(_executor, _mms_synthesise, text, model_id, local_files_only)
     if not result:
         # Model unavailable or synthesis failed - use English piper as fallback.
         logger.info("MMS unavailable for {} - using English piper fallback", model_id)
@@ -332,7 +333,7 @@ async def speak(text: str, language: str) -> bytes:
         return b""
 
 
-async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, None]:
+async def speak_sentences(text: str, language: str, offline_only: bool = False) -> AsyncGenerator[bytes, None]:
     """Async generator: yields one WAV per sentence for streaming playback.
 
     Synthesis is sequential (one piper invocation per sentence in order).
@@ -358,10 +359,11 @@ async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, Non
             return
         voice_path_str = str(voice_path)
         for sentence in sentences:
-            cached = await _elevenlabs_speak_or_cache(sentence, language)
-            if cached:
-                yield cached
-                continue
+            if not offline_only:
+                cached = await _elevenlabs_speak_or_cache(sentence, language)
+                if cached:
+                    yield cached
+                    continue
             try:
                 wav = await loop.run_in_executor(_executor, _piper_speak_sync, voice_path_str, sentence)
                 if wav:
@@ -371,7 +373,10 @@ async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, Non
     else:
         for sentence in sentences:
             try:
-                wav = await _elevenlabs_speak_or_cache(sentence, language) or await _mms_speak(sentence, voice_or_model)
+                if offline_only:
+                    wav = await _mms_speak(sentence, voice_or_model, local_files_only=True)
+                else:
+                    wav = await _elevenlabs_speak_or_cache(sentence, language) or await _mms_speak(sentence, voice_or_model)
                 if wav:
                     yield wav
             except Exception as e:

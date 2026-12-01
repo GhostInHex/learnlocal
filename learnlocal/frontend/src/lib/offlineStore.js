@@ -67,8 +67,37 @@ export async function getOfflineBundle(studentId) {
   }
 }
 
-export async function enqueueOfflineEvent(studentId, type, payload) {
-  const id = `${type}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+// Download the server's compact study pack into IndexedDB for offline use.
+export async function downloadStudentBundle(studentId) {
+  if (!studentId) throw new Error('Choose a learner before downloading study materials.')
+  const res = await fetch(`/api/sync/student/${encodeURIComponent(studentId)}/bundle`)
+  if (!res.ok) throw new Error(`Study pack download failed (${res.status}).`)
+  const bundle = await res.json()
+  await saveOfflineBundle(studentId, bundle)
+  const saved = await getOfflineBundle(studentId)
+  if (!saved) throw new Error('This device could not save the study pack.')
+  return saved
+}
+
+export async function saveScannedPageOffline(studentId, page) {
+  if (!studentId || !page?.page_id) throw new Error('The scanned page is missing its learner or page id.')
+  const existing = await getOfflineBundle(studentId)
+  const pages = Array.isArray(existing?.scanned_pages) ? existing.scanned_pages : []
+  const nextPages = [page, ...pages.filter((item) => item.page_id !== page.page_id)].slice(0, 30)
+  const oldCards = Array.isArray(existing?.flashcards) ? existing.flashcards : []
+  const newCards = Array.isArray(page.flashcards) ? page.flashcards : []
+  const cardIds = new Set(newCards.map((card) => card.id))
+  const flashcards = [...newCards, ...oldCards.filter((card) => !cardIds.has(card.id))]
+  await saveOfflineBundle(studentId, { scanned_pages: nextPages, flashcards })
+  const saved = await getOfflineBundle(studentId)
+  if (!saved?.scanned_pages?.some((item) => item.page_id === page.page_id)) {
+    throw new Error('This device could not save the scanned page.')
+  }
+  return saved
+}
+
+export async function enqueueOfflineEvent(studentId, type, payload, eventId = null) {
+  const id = eventId || `${type}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
   const event = {
     id,
     student_id: studentId,

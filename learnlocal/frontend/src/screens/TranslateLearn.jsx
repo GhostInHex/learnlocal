@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ArrowsOutSimple as Maximize2,
   BookOpen,
+  Camera,
   CaretLeft as ChevronLeft,
   CaretRight as ChevronRight,
   CheckCircle as CheckCircle2,
@@ -14,14 +15,18 @@ import {
   Globe,
   Lightning as Zap,
   MagnifyingGlass as Search,
+  Microphone,
   SpeakerHigh as Volume2,
   Sparkle as Sparkles,
   StopCircle,
   Translate as Languages,
   UploadSimple as Upload,
   WarningCircle as AlertCircle,
+  X,
 } from '@phosphor-icons/react'
 import { feature1, saveBlobAsPdf } from '../api/client'
+import { enqueueOfflineEvent, saveScannedPageOffline } from '../lib/offlineStore'
+import { recordQuestPractice } from '../components/VillageLearningQuest'
 import LanguageSelect from '../components/LanguageSelect'
 import FormattedText, { normalizeOutputText } from '../components/FormattedText'
 import Spinner from '../components/Spinner'
@@ -111,6 +116,30 @@ export default function TranslateLearn() {
   const [pastSessions, setPastSessions]               = useState([])
   const [sessionsLoading, setSessionsLoading]         = useState(false)
   const [openingSession, setOpeningSession]           = useState(null)
+  const [scannerOpen, setScannerOpen] = useState(false)
+  const [scannerStage, setScannerStage] = useState('camera')
+  const [scanLanguage, setScanLanguage] = useState(() => ['en', 'kn'].includes(student?.language) ? student.language : 'en')
+  const [cameraError, setCameraError] = useState('')
+  const [cameraReady, setCameraReady] = useState(false)
+  const [scanError, setScanError] = useState('')
+  const [scanBusy, setScanBusy] = useState(false)
+  const [scanCompressionBadge, setScanCompressionBadge] = useState('')
+  const [scanResult, setScanResult] = useState(null)
+  const [scanAnswers, setScanAnswers] = useState({})
+  const [scanPracticeResult, setScanPracticeResult] = useState(null)
+  const [scanSaving, setScanSaving] = useState(false)
+  const [scanDoubt, setScanDoubt] = useState('')
+  const [scanDoubtAnswer, setScanDoubtAnswer] = useState('')
+  const [scanAskBusy, setScanAskBusy] = useState(false)
+  const [scanRecording, setScanRecording] = useState(false)
+  const [scanSavedLocally, setScanSavedLocally] = useState(false)
+  const videoRef = useRef(null)
+  const cameraStreamRef = useRef(null)
+  const scanFileRef = useRef(null)
+  const scanRecorderRef = useRef(null)
+  const scanMicStreamRef = useRef(null)
+  const scanMicChunksRef = useRef([])
+  const scanMicCancelledRef = useRef(false)
   const audioCtxRef                                   = useRef(null)
   const playingPanelRef                               = useRef(null)
 
@@ -133,6 +162,9 @@ export default function TranslateLearn() {
   }, [])
   useEffect(() => { if (student?.language) setTargetLanguage(student.language) }, [student])
   useEffect(() => {
+    setScanLanguage(['en', 'kn'].includes(student?.language) ? student.language : 'en')
+  }, [student?.language])
+  useEffect(() => {
     fetch('/api/health').then(r => r.json()).then(d => setE4bAvailable(!!d.e4b_available)).catch(() => {})
   }, [])
   useEffect(() => {
@@ -154,6 +186,41 @@ export default function TranslateLearn() {
       if (audioCtxRef.current) { try { audioCtxRef.current.close() } catch (_) {} }
     }
   }, [fileObjectURL])
+  useEffect(() => {
+    if (!scannerOpen || scannerStage !== 'camera') return undefined
+    let cancelled = false
+    setCameraError('')
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError('Camera access is unavailable in this browser or local address. Use the page-photo upload below.')
+      return undefined
+    }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      .then((stream) => {
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop())
+          return
+        }
+        cameraStreamRef.current = stream
+        setCameraReady(true)
+        if (videoRef.current) videoRef.current.srcObject = stream
+      })
+      .catch(() => {
+        setCameraError('Camera access is blocked here. Choose a photo of the page instead.')
+      })
+    return () => {
+      cancelled = true
+      stopScannerCamera()
+    }
+  }, [scannerOpen, scannerStage])
+  useEffect(() => () => {
+    scanMicCancelledRef.current = true
+    if (scanRecorderRef.current && scanRecorderRef.current.state !== 'inactive') scanRecorderRef.current.stop()
+    if (scanMicStreamRef.current) scanMicStreamRef.current.getTracks().forEach((track) => track.stop())
+    scanMicStreamRef.current = null
+    if (audioCtxRef.current) { try { audioCtxRef.current.close() } catch (_) {} }
+    audioCtxRef.current = null
+    window.speechSynthesis?.cancel()
+  }, [])
 // -- Section --
   async function loadPastSessions() {
     if (!studentId) return
@@ -517,11 +584,320 @@ export default function TranslateLearn() {
       .replace(/\s+/g, ' ')
       .trim()
   }
+
+  function stopScannerCamera() {
+    const stream = cameraStreamRef.current
+    if (stream) stream.getTracks().forEach((track) => track.stop())
+    cameraStreamRef.current = null
+    if (videoRef.current) videoRef.current.srcObject = null
+    setCameraReady(false)
+  }
+
+  function stopScannerMic(cancel = true) {
+    const recorder = scanRecorderRef.current
+    if (cancel) scanMicCancelledRef.current = true
+    if (recorder && recorder.state !== 'inactive') recorder.stop()
+    scanRecorderRef.current = null
+    const stream = scanMicStreamRef.current
+    if (stream) stream.getTracks().forEach((track) => track.stop())
+    scanMicStreamRef.current = null
+    setScanRecording(false)
+  }
+
+  function closeScanner() {
+    stopScannerCamera()
+    stopScannerMic()
+    if (playingPanelRef.current === 'scan-explanation') {
+      stopAudio()
+      setPlayingPanel(null)
+    }
+    window.speechSynthesis?.cancel()
+    setScannerOpen(false)
+  }
+
+  function openScanner() {
+    setScanResult(null)
+    setScanPracticeResult(null)
+    setScanAnswers({})
+    setScanDoubt('')
+    setScanDoubtAnswer('')
+    setScanError('')
+    setScanCompressionBadge('')
+    setScanSavedLocally(false)
+    setScannerStage('camera')
+    setScannerOpen(true)
+  }
+
+  function formatBytes(bytes) {
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  }
+
+  function canvasToJpeg(canvas, quality) {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Could not compress this page photo.')), 'image/jpeg', quality)
+    })
+  }
+
+  async function loadImageSource(file) {
+    if (window.createImageBitmap) return window.createImageBitmap(file)
+    const objectUrl = URL.createObjectURL(file)
+    try {
+      const image = new Image()
+      image.src = objectUrl
+      await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject })
+      return image
+    } finally {
+      URL.revokeObjectURL(objectUrl)
+    }
+  }
+
+  async function compressPageSource(source, width, height, originalBytes) {
+    const maxSideOptions = [1024, 900, 800, 700, 600]
+    const qualityOptions = [0.72, 0.64, 0.56, 0.48]
+    for (const maxSide of maxSideOptions) {
+      const ratio = Math.min(1, maxSide / Math.max(width, height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(width * ratio))
+      canvas.height = Math.max(1, Math.round(height * ratio))
+      const context = canvas.getContext('2d', { alpha: false })
+      if (!context) throw new Error('Image compression is unavailable in this browser.')
+      context.fillStyle = '#fff'
+      context.fillRect(0, 0, canvas.width, canvas.height)
+      if ('filter' in context) {
+        context.filter = 'grayscale(1) contrast(1.28)'
+        context.drawImage(source, 0, 0, canvas.width, canvas.height)
+        context.filter = 'none'
+      } else {
+        context.drawImage(source, 0, 0, canvas.width, canvas.height)
+        const image = context.getImageData(0, 0, canvas.width, canvas.height)
+        for (let i = 0; i < image.data.length; i += 4) {
+          const gray = (image.data[i] * 0.299 + image.data[i + 1] * 0.587 + image.data[i + 2] * 0.114 - 128) * 1.28 + 128
+          const value = Math.max(0, Math.min(255, gray))
+          image.data[i] = value
+          image.data[i + 1] = value
+          image.data[i + 2] = value
+        }
+        context.putImageData(image, 0, 0)
+      }
+      for (const quality of qualityOptions) {
+        const blob = await canvasToJpeg(canvas, quality)
+        if (blob.size <= 120 * 1024) {
+          return { blob, originalBytes, width: canvas.width, height: canvas.height }
+        }
+      }
+    }
+    throw new Error('This page photo is still too large to send efficiently. Move closer to one paragraph and try again.')
+  }
+
+  async function compressPageFile(file) {
+    const source = await loadImageSource(file)
+    try {
+      return await compressPageSource(source, source.width, source.height, file.size || source.width * source.height * 4)
+    } finally {
+      source.close?.()
+    }
+  }
+
+  async function compressCameraFrame() {
+    const video = videoRef.current
+    if (!video?.videoWidth || !video?.videoHeight) throw new Error('Wait until the camera preview is clear, then capture again.')
+    // Estimate the uncompressed RGBA frame size for the before/after badge.
+    return compressPageSource(video, video.videoWidth, video.videoHeight, video.videoWidth * video.videoHeight * 4)
+  }
+
+  async function sendCompressedScan(compressed) {
+    setScanError('')
+    setScanSaving(true)
+    setScanCompressionBadge(`Compressed ${formatBytes(compressed.originalBytes)} → ${formatBytes(compressed.blob.size)} • Offline LAN`)
+    setScannerStage('processing')
+    stopScannerCamera()
+    try {
+      const form = new FormData()
+      form.append('student_id', studentId)
+      form.append('target_language', scanLanguage)
+      form.append('source_language_hint', 'auto')
+      form.append('file', compressed.blob, 'textbook-page.jpg')
+      const page = await feature1.scanBookPage(form)
+      setScanResult(page)
+      setScanAnswers({})
+      setScanPracticeResult(null)
+      setScanDoubtAnswer('')
+      setScannerStage('result')
+      try {
+        await saveScannedPageOffline(studentId, page)
+        setScanSavedLocally(true)
+      } catch (localError) {
+        setScanError(localError.message || 'This device could not cache the scan.')
+      }
+      try {
+        await feature1.saveScannedPage(studentId, page)
+      } catch (_) {
+        await enqueueOfflineEvent(studentId, 'scanned_page_save', { page }, `scan-save-${page.page_id}`)
+        setScanError('Saved on this device. It will sync to the classroom database when connection returns.')
+      }
+    } catch (err) {
+      setScannerStage('camera')
+      setScanError(err.message || 'Could not explain this page. Check the local classroom connection and try again.')
+    } finally {
+      setScanSaving(false)
+    }
+  }
+
+  async function captureBookPage() {
+    setScanError('')
+    setScanSaving(true)
+    try {
+      const compressed = await compressCameraFrame()
+      await sendCompressedScan(compressed)
+    } catch (err) {
+      setScanError(err.message || 'Could not capture the page.')
+      setScanSaving(false)
+    }
+  }
+
+  async function handleScanFile(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setScanSaving(true)
+    setScanError('')
+    try {
+      const compressed = await compressPageFile(file)
+      await sendCompressedScan(compressed)
+    } catch (err) {
+      setScanError(err.message || 'Could not read that page image.')
+      setScanSaving(false)
+    }
+  }
+
+  async function submitScanPractice() {
+    if (!scanResult || scanSaving || scanPracticeResult) return
+    setScanSaving(true)
+    setScanError('')
+    const submissionId = globalThis.crypto?.randomUUID?.() || `scan-practice-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    const answers = (scanResult.micro_practice || []).map((question) => ({
+      question_id: question.id,
+      answer: scanAnswers[question.id] || '',
+    }))
+    const localCorrect = answers.reduce((count, answer) => {
+      const question = scanResult.micro_practice.find((item) => item.id === answer.question_id)
+      return count + (String(answer.answer).trim().toLocaleLowerCase() === String(question?.correct_answer || '').trim().toLocaleLowerCase() ? 1 : 0)
+    }, 0)
+    const payload = {
+      student_id: studentId,
+      page_id: scanResult.page_id,
+      submission_id: submissionId,
+      answers,
+      page: scanResult,
+    }
+    let pendingSync = false
+    try {
+      const result = await feature1.submitScannedPagePractice(payload)
+      setScanPracticeResult(result)
+    } catch (err) {
+      if (err.status && err.status < 500) {
+        setScanError(err.message || 'Could not save these practice answers.')
+        setScanSaving(false)
+        return
+      }
+      try {
+        await enqueueOfflineEvent(studentId, 'scanned_page_practice', payload, submissionId)
+        pendingSync = true
+        setScanPracticeResult({ correct_count: localCorrect, total: answers.length, pending_sync: true })
+      } catch (_) {
+        setScanError('Could not save the answers on this device. Please keep the page open and try again.')
+      }
+    } finally {
+      setScanSaving(false)
+    }
+    recordQuestPractice(studentId, {
+      activity_id: submissionId,
+      type: 'scan_practice',
+      date: new Date().toISOString().slice(0, 10),
+      correct_count: localCorrect,
+      total: answers.length,
+      topics: [scanResult.topic, ...(scanResult.micro_practice || []).map((question) => question.topic)],
+      pending_sync: pendingSync,
+    })
+  }
+
+  async function askScanDoubt() {
+    if (!scanResult || !scanDoubt.trim() || scanAskBusy) return
+    setScanAskBusy(true)
+    setScanDoubtAnswer('')
+    setScanError('')
+    try {
+      const result = await feature1.askScannedPageDoubt({
+        student_id: studentId,
+        page_id: scanResult.page_id,
+        target_language: scanLanguage,
+        topic: scanResult.topic,
+        extracted_text: scanResult.extracted_text,
+        simple_explanation: scanResult.simple_explanation,
+        question: scanDoubt.trim(),
+      })
+      setScanDoubtAnswer(result.answer || '')
+    } catch (err) {
+      setScanError(err.message || 'The local tutor could not answer that doubt right now.')
+    } finally {
+      setScanAskBusy(false)
+    }
+  }
+
+  async function toggleScanVoiceInput() {
+    if (scanRecording) {
+      scanMicCancelledRef.current = false
+      scanRecorderRef.current?.stop()
+      return
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setScanError('Voice input is not available here. Type your doubt instead.')
+      return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      scanMicStreamRef.current = stream
+      scanMicChunksRef.current = []
+      scanMicCancelledRef.current = false
+      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((type) => MediaRecorder.isTypeSupported?.(type))
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream)
+      scanRecorderRef.current = recorder
+      recorder.ondataavailable = (event) => { if (event.data?.size) scanMicChunksRef.current.push(event.data) }
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop())
+        scanMicStreamRef.current = null
+        scanRecorderRef.current = null
+        setScanRecording(false)
+        if (scanMicCancelledRef.current) return
+        const audio = new Blob(scanMicChunksRef.current, { type: recorder.mimeType || 'audio/webm' })
+        if (!audio.size) return
+        setScanAskBusy(true)
+        try {
+          const form = new FormData()
+          form.append('student_id', studentId)
+          form.append('language', scanLanguage)
+          form.append('audio', audio, 'page-doubt.webm')
+          const result = await feature1.transcribeScannedPageDoubt(form)
+          setScanDoubt(result.transcript || '')
+        } catch (err) {
+          setScanError(err.message || 'Voice transcription failed. You can type your doubt instead.')
+        } finally {
+          setScanAskBusy(false)
+        }
+      }
+      recorder.start()
+      setScanRecording(true)
+      setScanError('')
+    } catch (_) {
+      setScanError('Microphone access is unavailable. You can type your doubt instead.')
+    }
+  }
 // -- Section --
   function speakWebSpeech(text, language, onEnd) {
     if (!window.speechSynthesis) { onEnd(); return }
     window.speechSynthesis.cancel()
-    const BCP47 = { ar: 'ar', de: 'de-DE', en: 'en-US', es: 'es-ES', fr: 'fr-FR', hi: 'hi-IN', pt: 'pt-BR', ru: 'ru-RU', sw: 'sw', tr: 'tr-TR', zh: 'zh-CN', 'zh-TW': 'zh-TW', ta: 'ta-IN', so: 'so', bn: 'bn-BD', am: 'am', si: 'si-LK', ti: 'ti', ur: 'ur' }
+    const BCP47 = { ar: 'ar', de: 'de-DE', en: 'en-US', es: 'es-ES', fr: 'fr-FR', hi: 'hi-IN', kn: 'kn-IN', pt: 'pt-BR', ru: 'ru-RU', sw: 'sw', tr: 'tr-TR', zh: 'zh-CN', 'zh-TW': 'zh-TW', ta: 'ta-IN', so: 'so', bn: 'bn-BD', am: 'am', si: 'si-LK', ti: 'ti', ur: 'ur' }
     const utt = new SpeechSynthesisUtterance(text.slice(0, 3000))
     utt.lang = BCP47[language] || language
     utt.onend = onEnd
@@ -529,7 +905,7 @@ export default function TranslateLearn() {
     window.speechSynthesis.speak(utt)
   }
 
-  async function speakText(text, language, panelName) {
+  async function speakText(text, language, panelName, offlineOnly = false) {
     if (playingPanelRef.current === panelName) {
       stopAudio()
       window.speechSynthesis?.cancel()
@@ -551,7 +927,7 @@ export default function TranslateLearn() {
       const response = await fetch('/api/tts/speak-stream', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: normalizeOutputText(text).slice(0, 3000), language }),
+        body: JSON.stringify({ text: normalizeOutputText(text).slice(0, 3000), language, offline_only: offlineOnly }),
       })
       if (!response.ok) {
         if (playingPanelRef.current === panelName) {
@@ -861,6 +1237,13 @@ export default function TranslateLearn() {
         )}
 
         {!pasteMode ? (
+          <button type="button" onClick={openScanner} disabled={appState === 'uploading' || appState === 'translating'}
+            style={{ width: '100%', minHeight: 44, borderRadius: 9, border: 'none', background: C.primary, color: '#fff', fontWeight: 700, fontSize: 14, cursor: 'pointer', marginBottom: 10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Camera size={18} /> Scan Book Page with Camera
+          </button>
+        ) : null}
+
+        {!pasteMode ? (
           <div style={{ display: 'flex', gap: 10 }}>
             <button onClick={() => fileInputRef.current?.click()} disabled={appState === 'uploading' || appState === 'translating'}
               style={{ flex: 1, padding: '10px 0', borderRadius: 8, border: `1px solid ${C.border}`, background: C.surface, color: C.textPrimary, fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>
@@ -872,7 +1255,7 @@ export default function TranslateLearn() {
             </button>
           </div>
         ) : null}
-        <input ref={fileInputRef} type="file" accept="image/*,application/pdf" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) { createBlobURLForFile(f); handleUpload(f) } }} />
+        <input ref={fileInputRef} type="file" accept="image/*,application/pdf" capture="environment" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) { createBlobURLForFile(f); handleUpload(f) } }} />
       </div>
     )
   }
@@ -1113,6 +1496,144 @@ export default function TranslateLearn() {
     </div>
   )
 
+  function renderScannerModal() {
+    if (!scannerOpen) return null
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="scan-book-title"
+        onClick={(event) => { if (event.target === event.currentTarget) closeScanner() }}
+        style={{ position: 'fixed', inset: 0, zIndex: 2500, background: 'rgba(20, 18, 16, .68)', display: 'grid', placeItems: 'center', padding: 12 }}
+      >
+        <div style={{ width: 'min(100%, 760px)', maxHeight: '96dvh', overflowY: 'auto', background: C.surface, color: C.textPrimary, border: `1px solid ${C.border}`, borderRadius: 18, boxShadow: '0 18px 60px rgba(0,0,0,.3)', padding: isCompact ? 14 : 20, display: 'grid', gap: 14 }}>
+          <header style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Camera size={22} color={C.primary} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <h2 id="scan-book-title" style={{ fontSize: 18, margin: 0 }}>Scan Book Page</h2>
+              <div style={{ fontSize: 12, color: C.textSecondary }}>A small grayscale image goes to the local classroom server.</div>
+            </div>
+            <button type="button" aria-label="Close scanner" onClick={closeScanner} style={{ border: 'none', background: 'transparent', color: C.textSecondary, padding: 6, cursor: 'pointer' }}><X size={20} /></button>
+          </header>
+
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={{ color: C.textSecondary, fontSize: 13 }}>Explain in:</span>
+            {[['en', 'English'], ['kn', 'ಕನ್ನಡ']].map(([code, label]) => (
+              <button key={code} type="button" onClick={() => setScanLanguage(code)} aria-pressed={scanLanguage === code}
+                style={{ minHeight: 36, borderRadius: 18, border: `1px solid ${scanLanguage === code ? C.primary : C.border}`, background: scanLanguage === code ? C.primaryLight : C.surface, color: scanLanguage === code ? C.primary : C.textPrimary, padding: '0 14px', fontWeight: 700, cursor: 'pointer' }}>
+                {label}
+              </button>
+            ))}
+            <span style={{ marginLeft: 'auto', fontSize: 12, color: C.accentGreen, fontWeight: 700 }}>Offline LAN · local OCR + Gemma</span>
+          </div>
+
+          {!scanResult ? (
+            <>
+              {scannerStage === 'camera' ? (
+                <>
+                  <div style={{ position: 'relative', minHeight: 220, maxHeight: '48dvh', aspectRatio: '4/3', overflow: 'hidden', borderRadius: 12, background: '#161616', display: 'grid', placeItems: 'center' }}>
+                    <video ref={videoRef} autoPlay playsInline muted aria-label="Live textbook page camera preview" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                    <div aria-hidden="true" style={{ pointerEvents: 'none', position: 'absolute', left: '8%', right: '8%', top: '12%', bottom: '12%', border: '2px dashed rgba(255,255,255,.95)', borderRadius: 12, boxShadow: '0 0 0 999px rgba(0,0,0,.18)' }} />
+                    <div style={{ position: 'absolute', left: 8, right: 8, bottom: 8, color: '#fff', textAlign: 'center', fontSize: 12, textShadow: '0 1px 3px #000' }}>Fit one paragraph or diagram inside the guide. Keep the page flat and steady.</div>
+                    {cameraError && <div role="status" style={{ position: 'absolute', top: 10, left: 10, right: 10, padding: 10, borderRadius: 8, background: 'rgba(0,0,0,.72)', color: '#fff', fontSize: 13 }}>{cameraError}</div>}
+                  </div>
+                  <input ref={scanFileRef} type="file" accept="image/*" capture="environment" onChange={handleScanFile} style={{ display: 'none' }} />
+                  {scanCompressionBadge && <div role="status" style={{ color: C.accentGreen, fontSize: 12, fontWeight: 700 }}>{scanCompressionBadge}</div>}
+                  {scanError && <div role="alert" style={{ padding: 10, borderRadius: 8, background: C.warningSurface, color: C.textPrimary, fontSize: 13 }}>{scanError}</div>}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 8 }}>
+                    <button type="button" onClick={captureBookPage} disabled={!cameraReady || scanSaving} style={{ minHeight: 46, border: 'none', borderRadius: 10, background: C.primary, color: '#fff', fontWeight: 800, cursor: cameraReady && !scanSaving ? 'pointer' : 'default', opacity: cameraReady && !scanSaving ? 1 : .55 }}>
+                      {scanSaving ? 'Compressing & explaining…' : 'Capture & Explain'}
+                    </button>
+                    <button type="button" onClick={() => scanFileRef.current?.click()} disabled={scanSaving} style={{ minHeight: 46, border: `1px solid ${C.border}`, borderRadius: 10, background: C.surfaceAlt, color: C.textPrimary, fontWeight: 700, cursor: 'pointer' }}>
+                      Choose / take a page photo
+                    </button>
+                  </div>
+                  {scanSaving && <div style={{ display: 'flex', gap: 8, justifyContent: 'center', alignItems: 'center', color: C.textSecondary, fontSize: 13 }}><Spinner size={16} color={C.primary} />Reading the page locally. No internet needed.</div>}
+                </>
+              ) : (
+                <div role="status" style={{ minHeight: 220, display: 'grid', placeItems: 'center', gap: 10, color: C.textSecondary }}>
+                  <Spinner size={32} color={C.primary} />
+                  <span>Reading the photo with PaddleOCR, then asking local Gemma…</span>
+                  {scanCompressionBadge && <span style={{ color: C.accentGreen, fontSize: 12, fontWeight: 700 }}>{scanCompressionBadge}</span>}
+                </div>
+              )}
+            </>
+          ) : (
+            <div style={{ display: 'grid', gap: 14 }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 12, color: C.textSecondary }}>Topic: <strong style={{ color: C.textPrimary }}>{scanResult.topic}</strong> · Grade {scanResult.grade_level}</span>
+                {scanSavedLocally && <span style={{ marginLeft: 'auto', fontSize: 11, color: C.accentGreen, fontWeight: 700 }}>Saved to this device</span>}
+              </div>
+              {scanCompressionBadge && <div style={{ fontSize: 12, color: C.accentGreen, fontWeight: 700 }}>{scanCompressionBadge}</div>}
+              {scanError && <div role="status" style={{ padding: 9, borderRadius: 8, background: C.primaryLight, color: C.textPrimary, fontSize: 12 }}>{scanError}</div>}
+
+              <section style={{ border: `1px solid ${C.border}`, background: C.surfaceAlt, borderRadius: 12, padding: 14, display: 'grid', gap: 9 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+                  <h3 style={{ margin: 0, fontSize: 16 }}>Simple explanation</h3>
+                  <button type="button" className="pill-button" onClick={() => speakText(scanResult.simple_explanation, scanLanguage, 'scan-explanation', true)} style={{ minHeight: 36, padding: '5px 10px' }}><Volume2 size={16} /> Listen to Explanation</button>
+                </div>
+                <FormattedText text={scanResult.simple_explanation} color={C.textPrimary} />
+              </section>
+
+              <section style={{ display: 'grid', gap: 8 }}>
+                <h3 style={{ margin: 0, fontSize: 15 }}>Key words</h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 8 }}>
+                  {(scanResult.key_terms || []).map((term, index) => (
+                    <div key={`${term.term}-${index}`} style={{ border: `1px solid ${C.border}`, borderRadius: 10, padding: 11, background: C.surface }}>
+                      <strong>{term.term}</strong>{term.translation && <div style={{ color: C.primary, fontWeight: 700, marginTop: 3 }}>{term.translation}</div>}
+                      <div style={{ color: C.textSecondary, fontSize: 13, marginTop: 4 }}>{term.definition}</div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section style={{ display: 'grid', gap: 9 }}>
+                <h3 style={{ margin: 0, fontSize: 15 }}>Practice what you learned</h3>
+                {(scanResult.micro_practice || []).map((question, index) => (
+                  <div key={question.id} style={{ border: `1px solid ${C.border}`, borderRadius: 10, padding: 12, display: 'grid', gap: 8 }}>
+                    <strong style={{ fontSize: 14 }}>{index + 1}. {question.question}</strong>
+                    <div style={{ display: 'grid', gap: 6 }}>
+                      {(question.options || []).length ? (question.options || []).map((option) => {
+                        const selected = scanAnswers[question.id] === option
+                        const reviewed = scanPracticeResult && !scanPracticeResult.pending_sync
+                        const correct = String(option).trim().toLowerCase() === String(question.correct_answer).trim().toLowerCase()
+                        return <button key={option} type="button" disabled={!!scanPracticeResult} onClick={() => setScanAnswers((prev) => ({ ...prev, [question.id]: option }))}
+                          style={{ textAlign: 'left', padding: '9px 11px', borderRadius: 8, border: `1px solid ${selected ? C.primary : C.border}`, background: selected ? C.primaryLight : (reviewed && correct ? 'rgba(50,150,80,.12)' : C.surface), color: C.textPrimary, cursor: scanPracticeResult ? 'default' : 'pointer' }}>{option}</button>
+                      }) : <input value={scanAnswers[question.id] || ''} disabled={!!scanPracticeResult} onChange={(event) => setScanAnswers((prev) => ({ ...prev, [question.id]: event.target.value }))} placeholder="Write your answer" style={{ minHeight: 40, border: `1px solid ${C.border}`, borderRadius: 8, padding: '8px 10px', background: C.surface, color: C.textPrimary }} />}
+                    </div>
+                    {scanPracticeResult && question.explanation && <div style={{ color: C.textSecondary, fontSize: 12 }}>{question.explanation}</div>}
+                  </div>
+                ))}
+                {scanPracticeResult ? (
+                  <div role="status" style={{ padding: 10, background: C.primaryLight, borderRadius: 9, color: C.textPrimary, fontWeight: 700 }}>
+                    {scanPracticeResult.pending_sync
+                      ? `${scanPracticeResult.correct_count} / ${scanPracticeResult.total} correct. Saved on this device; mastery will sync when reconnected.`
+                      : `${scanPracticeResult.correct_count} / ${scanPracticeResult.total} correct. Topic mastery updated.`}
+                  </div>
+                ) : <button type="button" onClick={submitScanPractice} disabled={scanSaving} style={{ minHeight: 44, border: 'none', borderRadius: 9, background: C.primary, color: '#fff', fontWeight: 800, cursor: 'pointer' }}>{scanSaving ? 'Saving practice…' : 'Submit Practice'}</button>}
+              </section>
+
+              <section style={{ borderTop: `1px solid ${C.border}`, paddingTop: 12, display: 'grid', gap: 8 }}>
+                <h3 style={{ margin: 0, fontSize: 15 }}>Ask a Doubt About This Page</h3>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input value={scanDoubt} onChange={(event) => setScanDoubt(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') askScanDoubt() }} maxLength={1000} placeholder="Ask about a word, sentence, or diagram…" style={{ flex: 1, minWidth: 0, minHeight: 42, border: `1px solid ${C.border}`, borderRadius: 9, padding: '8px 10px', background: C.surface, color: C.textPrimary }} />
+                  <button type="button" aria-label={scanRecording ? 'Stop voice recording' : 'Speak a doubt'} onClick={toggleScanVoiceInput} className="pill-button" style={{ minHeight: 42, padding: '5px 10px' }}>
+                    {scanRecording ? <StopCircle size={18} /> : <Microphone size={18} />}
+                  </button>
+                  <button type="button" onClick={askScanDoubt} disabled={!scanDoubt.trim() || scanAskBusy} className="pill-button primary" style={{ minHeight: 42, padding: '5px 13px' }}>{scanAskBusy ? '…' : 'Ask'}</button>
+                </div>
+                {scanDoubtAnswer && <div style={{ background: C.surfaceAlt, borderRadius: 9, padding: 11, fontSize: 14 }}><FormattedText text={scanDoubtAnswer} color={C.textPrimary} /></div>}
+                {scanRecording && <span role="status" style={{ color: C.primary, fontSize: 12 }}>Listening… tap the microphone again when you finish.</span>}
+              </section>
+              <button type="button" className="pill-button" onClick={openScanner} style={{ width: 'fit-content' }}><Camera size={16} /> Scan another page</button>
+            </div>
+          )}
+          <input ref={scanFileRef} type="file" accept="image/*" capture="environment" onChange={handleScanFile} style={{ display: 'none' }} />
+        </div>
+      </div>
+    )
+  }
+
   if (isCompact) {
     return (
       <div style={{ position: 'relative', display: 'grid', gap: 10, minHeight: 'calc(100dvh - 116px)', background: C.surfaceAlt, borderRadius: 12, padding: 10, boxSizing: 'border-box' }}>
@@ -1148,6 +1669,7 @@ export default function TranslateLearn() {
           {mainPanel === 'translate' && renderTranslatePanel()}
           {mainPanel === 'explain' && renderExplainPanel()}
         </div>
+        {renderScannerModal()}
         {toast}
       </div>
     )
@@ -1170,6 +1692,7 @@ export default function TranslateLearn() {
         {renderExplainPanel()}
       </div>
 
+      {renderScannerModal()}
       {toast}
     </div>
   )

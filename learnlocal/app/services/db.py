@@ -306,6 +306,17 @@ CREATE TABLE IF NOT EXISTS offline_sync_events (
     synced_at   TEXT DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS scanned_study_pages (
+    id          TEXT PRIMARY KEY,
+    student_id  TEXT NOT NULL REFERENCES students(id),
+    topic       TEXT NOT NULL DEFAULT 'General',
+    language    TEXT NOT NULL DEFAULT 'en',
+    payload_json TEXT NOT NULL,
+    created_at  TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_scanned_pages_student_created
+    ON scanned_study_pages(student_id, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS confusion_pulses (
     id          TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(8)))),
     session_id  TEXT NOT NULL,
@@ -2157,6 +2168,67 @@ async def record_offline_sync_event(event_id: str, student_id: str, event_type: 
         )
         await db.commit()
         return cur.rowcount > 0
+
+
+def _scanned_page_from_row(row: aiosqlite.Row) -> dict[str, Any]:
+    page = json.loads(row["payload_json"])
+    page.setdefault("page_id", row["id"])
+    page.setdefault("topic", row["topic"])
+    page.setdefault("target_language", row["language"])
+    page.setdefault("created_at", row["created_at"])
+    return page
+
+
+async def save_scanned_page(student_id: str, page: dict[str, Any]) -> dict[str, Any]:
+    """Persist a scan explanation and its terms/practice in the local WAL database."""
+    page_id = str(page.get("page_id") or "").strip()
+    if not page_id:
+        raise ValueError("A scanned page id is required")
+    topic = str(page.get("topic") or "General")[:120]
+    language = str(page.get("target_language") or "en")[:16]
+    payload = {**page, "page_id": page_id, "topic": topic, "target_language": language}
+    async with _get_db() as db:
+        await db.execute(
+            """
+            INSERT INTO scanned_study_pages (id, student_id, topic, language, payload_json)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                topic = excluded.topic,
+                language = excluded.language,
+                payload_json = excluded.payload_json
+            WHERE scanned_study_pages.student_id = excluded.student_id
+            """,
+            (page_id, student_id, topic, language, json.dumps(payload, ensure_ascii=False)),
+        )
+        await db.commit()
+        cursor = await db.execute(
+            "SELECT * FROM scanned_study_pages WHERE id = ? AND student_id = ?",
+            (page_id, student_id),
+        )
+        row = await cursor.fetchone()
+    if row is None:
+        raise ValueError("Scanned page could not be saved for this student")
+    return _scanned_page_from_row(row)
+
+
+async def get_scanned_page(student_id: str, page_id: str) -> dict[str, Any] | None:
+    async with _get_db() as db:
+        cursor = await db.execute(
+            "SELECT * FROM scanned_study_pages WHERE id = ? AND student_id = ?",
+            (page_id, student_id),
+        )
+        row = await cursor.fetchone()
+    return _scanned_page_from_row(row) if row else None
+
+
+async def get_student_scanned_pages(student_id: str, limit: int = 20) -> list[dict[str, Any]]:
+    async with _get_db() as db:
+        cursor = await db.execute(
+            "SELECT * FROM scanned_study_pages WHERE student_id = ? ORDER BY created_at DESC LIMIT ?",
+            (student_id, max(1, min(int(limit), 100))),
+        )
+        rows = await cursor.fetchall()
+    return [_scanned_page_from_row(row) for row in rows]
 
 
 async def get_all_mastery_by_student() -> dict[str, list[dict[str, Any]]]:
