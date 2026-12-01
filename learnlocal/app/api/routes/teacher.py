@@ -23,10 +23,11 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import Response, StreamingResponse
 from loguru import logger
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.core.languages import language_prompt_label
 from app.core.prompts import LEARNLOCAL_26B_SYSTEM_PROMPT
+from app.core.reteach import build_reteach_plan
 from app.core.text_formatting import normalize_ai_output, sanitize_display_name
 from app.api.routes.auth import get_current_admin, get_current_teacher
 from app.api.sse import sse as _sse
@@ -903,6 +904,42 @@ async def download_multigrade_plan_pdf(
     except Exception as exc:
         logger.error("multigrade-plan PDF build error: {}", exc)
         raise HTTPException(status_code=500, detail=f"PDF could not be created: {exc}")
+
+
+# Reteach-plan builders live in app.core.reteach (pure, unit-tested).
+
+
+@router.get("/reteach-plan")
+async def get_reteach_plan(
+    _: dict = Depends(get_current_teacher),
+) -> dict:
+    """Monday-morning co-pilot: which topics to reteach, to whom, and how.
+
+    Deterministic (no model call): topics with class-average mastery below
+    40% and at least 3 quiz attempts, worst first.
+    """
+    candidates = await db.get_reteach_candidates()
+    students = await db.get_teacher_students()
+    return build_reteach_plan(candidates, len(students))
+
+
+class PracticeFocusRequest(BaseModel):
+    topic: str = Field(default="", max_length=120)
+
+
+@router.post("/practice-focus")
+async def set_practice_focus(
+    body: PracticeFocusRequest,
+    _: dict = Depends(get_current_teacher),
+) -> dict:
+    """Pin a topic to the front of every student's Daily Practice.
+
+    Empty topic clears the focus. Takes effect for practice bundles built
+    after this call (the daily cache key includes the focus topic).
+    """
+    focus = (body.topic or "").strip()
+    await db.update_teacher_setting("practice_focus_topic", focus)
+    return {"practice_focus_topic": focus or None}
 
 
 # ── Photo Grading of Handwritten Worksheets (W1) ───────────────
