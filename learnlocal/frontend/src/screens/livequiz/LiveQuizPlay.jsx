@@ -12,6 +12,7 @@ import { ArrowLeft, CheckCircle, GameController, HourglassHigh, Medal, PencilSim
 import { submitLiveAnswer, getLiveGameResults, getLiveGameState } from '../../api/client'
 import { useLiveQuizSocket } from '../../hooks/useLiveQuizSocket'
 import { useAuth } from '../../context/AuthContext'
+import TtsButton from '../../components/TtsButton'
 import { completeLiveParticipantGame, linkLiveParticipantStudent } from '../../api/client'
 
 const CHOICE_STYLES = [
@@ -510,6 +511,11 @@ export default function LiveQuizPlay() {
               }}>
                 {currentQ?.body || 'Getting your question…'}
               </h2>
+              {currentQ?.body && (
+                <div style={{ marginTop: 12 }}>
+                  <TtsButton text={currentQ.body} language="en" panelId={`live-quiz-play-q-${gameInfo?.current_question_index ?? 0}`} />
+                </div>
+              )}
             </div>
           </div>
 

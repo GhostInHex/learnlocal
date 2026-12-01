@@ -14,17 +14,16 @@ import {
   Globe,
   Lightning as Zap,
   MagnifyingGlass as Search,
-  SpeakerHigh as Volume2,
   Sparkle as Sparkles,
-  StopCircle,
   Translate as Languages,
   UploadSimple as Upload,
   WarningCircle as AlertCircle,
 } from '@phosphor-icons/react'
 import { feature1, saveBlobAsPdf } from '../api/client'
 import LanguageSelect from '../components/LanguageSelect'
-import FormattedText, { normalizeOutputText } from '../components/FormattedText'
+import FormattedText from '../components/FormattedText'
 import Spinner from '../components/Spinner'
+import TtsButton from '../components/TtsButton'
 // -- Section --
 const C = {
   primary: 'var(--accent)',
@@ -105,14 +104,11 @@ export default function TranslateLearn() {
   const [e4bAvailable, setE4bAvailable]               = useState(false)
   const [fileObjectURL, setFileObjectURL]             = useState(null)
   const [fileType, setFileType]                       = useState(null) // "pdf" | "image" | "text"
-  const [playingPanel, setPlayingPanel]               = useState(null) // "upload"|"translate"|"explain"|null
   const [isDownloadingPdf, setIsDownloadingPdf]       = useState(false)
   const [pdfToast, setPdfToast]                       = useState(null)
   const [pastSessions, setPastSessions]               = useState([])
   const [sessionsLoading, setSessionsLoading]         = useState(false)
   const [openingSession, setOpeningSession]           = useState(null)
-  const audioCtxRef                                   = useRef(null)
-  const playingPanelRef                               = useRef(null)
 
   const fileInputRef     = useRef(null)
   const searchInputRef   = useRef(null)
@@ -151,7 +147,6 @@ export default function TranslateLearn() {
   useEffect(() => {
     return () => {
       if (fileObjectURL) URL.revokeObjectURL(fileObjectURL)
-      if (audioCtxRef.current) { try { audioCtxRef.current.close() } catch (_) {} }
     }
   }, [fileObjectURL])
 // -- Section --
@@ -177,8 +172,6 @@ export default function TranslateLearn() {
     activeTranslationRef.current = null
     activeExplanationRef.current = null
     uploadInFlightRef.current = false
-    stopAudio()
-    setPlayingPanel(null)
     setIsStreaming(false)
 
     try {
@@ -228,22 +221,12 @@ export default function TranslateLearn() {
     }
   }
 
-  function stopAudio() {
-    if (audioCtxRef.current) {
-      try { audioCtxRef.current.close() } catch (_) {}
-      audioCtxRef.current = null
-    }
-    playingPanelRef.current = null
-  }
-
   function handleReset() {
     isCancelledRef.current = true
     activeTranslationRef.current = null
     activeExplanationRef.current = null
     uploadInFlightRef.current = false
     pdfDownloadRef.current = false
-    stopAudio()
-    setPlayingPanel(null)
     setIsDownloadingPdf(false)
     if (fileObjectURL) { URL.revokeObjectURL(fileObjectURL); setFileObjectURL(null) }
     setFileType(null)
@@ -518,128 +501,6 @@ export default function TranslateLearn() {
       .trim()
   }
 // -- Section --
-  function speakWebSpeech(text, language, onEnd) {
-    if (!window.speechSynthesis) { onEnd(); return }
-    window.speechSynthesis.cancel()
-    const BCP47 = { ar: 'ar', de: 'de-DE', en: 'en-US', es: 'es-ES', fr: 'fr-FR', hi: 'hi-IN', pt: 'pt-BR', ru: 'ru-RU', sw: 'sw', tr: 'tr-TR', zh: 'zh-CN', 'zh-TW': 'zh-TW', ta: 'ta-IN', so: 'so', bn: 'bn-BD', am: 'am', si: 'si-LK', ti: 'ti', ur: 'ur' }
-    const utt = new SpeechSynthesisUtterance(text.slice(0, 3000))
-    utt.lang = BCP47[language] || language
-    utt.onend = onEnd
-    utt.onerror = onEnd
-    window.speechSynthesis.speak(utt)
-  }
-
-  async function speakText(text, language, panelName) {
-    if (playingPanelRef.current === panelName) {
-      stopAudio()
-      window.speechSynthesis?.cancel()
-      setPlayingPanel(null)
-      return
-    }
-    if (!text || text.trim().length === 0) return
-
-    stopAudio()
-    window.speechSynthesis?.cancel()
-    playingPanelRef.current = panelName
-    setPlayingPanel(panelName)
-
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)()
-      audioCtxRef.current = ctx
-      if (ctx.state === 'suspended') await ctx.resume()
-
-      const response = await fetch('/api/tts/speak-stream', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: normalizeOutputText(text).slice(0, 3000), language }),
-      })
-      if (!response.ok) {
-        if (playingPanelRef.current === panelName) {
-          playingPanelRef.current = null
-          setPlayingPanel(null)
-        }
-        return
-      }
-
-      const reader = response.body.getReader()
-      let buf = new Uint8Array(0)
-      let scheduledUntil = ctx.currentTime
-      let lastSource = null
-      let gotAudio = false
-
-      const flush = async () => {
-        while (buf.length >= 4) {
-          const chunkLen = new DataView(buf.buffer, 0, 4).getUint32(0, true)
-          if (buf.length < 4 + chunkLen) break
-          const wav = buf.slice(4, 4 + chunkLen)
-          buf = buf.slice(4 + chunkLen)
-          try {
-            const decoded = await ctx.decodeAudioData(wav.buffer)
-            if (audioCtxRef.current !== ctx) return
-            const src = ctx.createBufferSource()
-            src.buffer = decoded
-            src.connect(ctx.destination)
-            const startAt = Math.max(scheduledUntil, ctx.currentTime + 0.05)
-            src.start(startAt)
-            scheduledUntil = startAt + decoded.duration
-            lastSource = src
-            gotAudio = true
-          } catch (e) {
-            console.error('TTS decode error:', e)
-          }
-        }
-      }
-
-      while (true) {
-        const { done, value } = await reader.read()
-        if (value) {
-          const merged = new Uint8Array(buf.length + value.length)
-          merged.set(buf)
-          merged.set(value, buf.length)
-          buf = merged
-          await flush()
-        }
-        if (done) break
-      }
-
-      if (lastSource) {
-        lastSource.onended = () => {
-          if (audioCtxRef.current === ctx) {
-            playingPanelRef.current = null
-            setPlayingPanel(null)
-          }
-        }
-      } else if (gotAudio) {
-        playingPanelRef.current = null
-        setPlayingPanel(null)
-      } else {
-        // Server returned silence — fall back to browser Web Speech API
-        speakWebSpeech(normalizeOutputText(text), language, () => {
-          if (playingPanelRef.current === panelName) {
-            playingPanelRef.current = null
-            setPlayingPanel(null)
-          }
-        })
-      }
-    } catch (e) {
-      console.error('TTS error:', e)
-      if (playingPanelRef.current === panelName) playingPanelRef.current = null
-      setPlayingPanel(null)
-    }
-  }
-  function TTSButton({ panelName, text, language, small }) {
-    const isPlaying = playingPanel === panelName
-    const size = small ? 14 : 18
-    return (
-      <button
-        onClick={e => { e.stopPropagation(); speakText(text, language, panelName) }}
-        disabled={!text || text.trim().length === 0}
-        title={isPlaying ? 'Stop reading' : 'Listen to this'}
-        style={{ background: 'transparent', border: 'none', cursor: text ? 'pointer' : 'default', color: isPlaying ? C.primary : C.textSecondary, padding: 4, borderRadius: 'var(--radius-soft)', display: 'flex', alignItems: 'center', opacity: text ? 1 : 0.4, flexShrink: 0 }}>
-        {isPlaying ? <StopCircle size={size} /> : <Volume2 size={size} />}
-      </button>
-    )
-  }
 // -- Section --
   function filenameFromDisposition(disposition) {
     if (!disposition) return 'learnlocal-translation.pdf'
@@ -695,7 +556,7 @@ export default function TranslateLearn() {
             {material ? (material.type === 'text' ? 'Typed text' : 'Your file') : 'Nothing added yet'}
           </span>
           {(appState === 'uploading' || appState === 'translating') && <Spinner size={12} color={C.primary} />}
-          <TTSButton panelName="upload" text={pasteText || material?.preview || ''} language={sourceReadLanguage} small />
+          <TTSButton panelId="upload" text={pasteText || material?.preview || ''} language={sourceReadLanguage} small />
           <Maximize2 size={12} color={C.textSecondary} style={{ flexShrink: 0 }} />
         </div>
         {material ? (
@@ -724,7 +585,7 @@ export default function TranslateLearn() {
           <BookOpen size={22} color={C.primary} />
           <Globe size={18} color={C.primary} />
           <span style={{ fontSize: 17, fontWeight: 500, color: C.textPrimary }}>Read in Your Language</span>
-          {material && <TTSButton panelName="upload" text={pasteText || material?.preview || ''} language={sourceReadLanguage} />}
+          {material && <TTSButton panelId="upload" text={pasteText || material?.preview || ''} language={sourceReadLanguage} />}
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             {pasteMode && (
               <button onClick={() => setPasteMode(false)}
@@ -887,7 +748,7 @@ export default function TranslateLearn() {
           <span style={{ fontSize: 11, fontWeight: 500, color: C.textPrimary, flex: 1 }}>In Your Language</span>
           {pageCount > 1 && <span style={{ fontSize: 10, background: C.primaryLight, color: C.primary, borderRadius: 'var(--radius-frame)', padding: 'var(--space-1) var(--space-1)' }}>{currentPage}/{pageCount}</span>}
           {appState === 'translating' && <Spinner size={12} color={C.primary} />}
-          <TTSButton panelName="translate" text={translatedText} language={targetLanguage} small />
+          <TTSButton panelId="translate" text={translatedText} language={targetLanguage} small />
           {translatedText && <button onClick={e => { e.stopPropagation(); downloadTranslation() }} disabled={isDownloadingPdf} title={isDownloadingPdf ? 'Getting your PDF ready' : 'Save as PDF'} style={{ background: 'transparent', border: 'none', cursor: isDownloadingPdf ? 'default' : 'pointer', color: isDownloadingPdf ? C.primary : C.textSecondary, padding: 4, display: 'flex', alignItems: 'center', flexShrink: 0, opacity: isDownloadingPdf ? 0.8 : 1 }}>{isDownloadingPdf ? <Spinner size={14} color={C.primary} /> : <Download size={14} />}</button>}
           <Maximize2 size={12} color={C.textSecondary} style={{ flexShrink: 0 }} />
         </div>
@@ -913,7 +774,7 @@ export default function TranslateLearn() {
           <ArrowRight size={14} color={C.textSecondary} />
           <span style={{ fontSize: 14, fontWeight: 500, color: C.textPrimary }}>{langName(targetLanguage)}</span>
           {appState === 'translating' && <Spinner size={15} color={C.primary} />}
-          <TTSButton panelName="translate" text={translatedText} language={targetLanguage} />
+          <TTSButton panelId="translate" text={translatedText} language={targetLanguage} />
           {translatedText && (
             <button onClick={downloadTranslation} disabled={isDownloadingPdf} title={isDownloadingPdf ? 'Getting your PDF ready' : 'Save as PDF'}
               style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', background: 'transparent', border: `1px solid ${C.border}`, borderRadius: 'var(--radius-soft)', padding: 'var(--space-1) var(--space-2)', fontSize: 13, color: isDownloadingPdf ? C.primary : C.textSecondary, cursor: isDownloadingPdf ? 'default' : 'pointer', opacity: isDownloadingPdf ? 0.8 : 1 }}>
@@ -969,7 +830,7 @@ export default function TranslateLearn() {
           <Sparkles size={13} color={C.primary} />
           <span style={{ fontSize: 11, fontWeight: 500, color: C.textPrimary, flex: 1 }}>Your Tutor</span>
           {anyStreaming && <Spinner size={12} color={C.primary} />}
-          <TTSButton panelName="explain" text={[...tutorHistory].reverse().find(e => e.type === 'summary' || e.type === 'answer')?.content || ''} language={targetLanguage} small />
+          <TTSButton panelId="explain" text={[...tutorHistory].reverse().find(e => e.type === 'summary' || e.type === 'answer')?.content || ''} language={targetLanguage} small />
           <Maximize2 size={12} color={C.textSecondary} style={{ flexShrink: 0 }} />
         </div>
 
@@ -1023,7 +884,7 @@ export default function TranslateLearn() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 16, flexShrink: 0 }}>
           <Sparkles size={18} color={C.primary} />
           <span style={{ fontSize: 17, fontWeight: 500, color: C.textPrimary }}>Your Tutor</span>
-          <TTSButton panelName="explain" text={[...tutorHistory].reverse().find(e => e.type === 'summary' || e.type === 'answer')?.content || ''} language={targetLanguage} />
+          <TTSButton panelId="explain" text={[...tutorHistory].reverse().find(e => e.type === 'summary' || e.type === 'answer')?.content || ''} language={targetLanguage} />
           {hasQuestions && (
             <button onClick={() => {
               const summary = tutorHistory.find(e => e.type === 'summary')

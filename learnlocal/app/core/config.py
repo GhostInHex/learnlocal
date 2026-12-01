@@ -80,6 +80,7 @@ class Settings(BaseSettings):
     ELEVENLABS_VOICE_ID: str = "21m00Tcm4TlvDq8ikWAM"
     ELEVENLABS_MODEL_ID: str = "eleven_multilingual_v2"
     ELEVENLABS_CACHE_DIR: str = "./data/voices/elevenlabs_cache"
+    ELEVENLABS_SDK_ENABLED: bool = True
     ELEVENLABS_VOICES_BY_LANGUAGE: dict[str, str] = {
         "en": "21m00Tcm4TlvDq8ikWAM",
         "hi": "GvvDMEpFtKJF9BzmGlsY",

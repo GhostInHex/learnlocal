@@ -9,6 +9,7 @@ import {
   LIVE_AUDIO_SAMPLE_RATE, startAudioCapture, stopAudioCapture, drainPcmToWavBlob,
 } from '../utils/audioCapture'
 import Spinner from '../components/Spinner'
+import TtsButton from '../components/TtsButton'
 
 // Same order as app/core/languages.py: English, Indian languages,
 // then Arabic and famous languages, then the rest.
@@ -631,8 +632,9 @@ export default function LiveClassTeacherPanel({ onEnd }) {
               {sourceChunks.length === 0
                 ? <p style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem', margin: 0 }}>Nothing was transcribed for this lesson.</p>
                 : sourceChunks.map((c, i) => (
-                  <div key={i} style={{ fontSize: '0.88rem', lineHeight: 1.6, color: 'var(--color-text)', padding: '4px 0', borderBottom: i < sourceChunks.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
-                    {c.text}
+                  <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: '0.88rem', lineHeight: 1.6, color: 'var(--color-text)', padding: '4px 0', borderBottom: i < sourceChunks.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
+                    <span style={{ flex: 1 }}>{c.text}</span>
+                    <TtsButton text={c.text} language={form.source_language} panelId={`teacher-lesson-chunk-${i}`} small />
                   </div>
                 ))
               }
@@ -779,8 +781,9 @@ export default function LiveClassTeacherPanel({ onEnd }) {
             {sourceChunks.length === 0
               ? <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', margin: 0 }}>Listening - start speaking when you are ready…</p>
               : sourceChunks.map((c, i) => (
-                  <div key={i} style={{ fontSize: '0.9rem', lineHeight: 1.6, color: 'var(--color-text)', padding: '4px 0', borderBottom: i < sourceChunks.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
-                    {c.text}
+                  <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: '0.9rem', lineHeight: 1.6, color: 'var(--color-text)', padding: '4px 0', borderBottom: i < sourceChunks.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
+                    <span style={{ flex: 1 }}>{c.text}</span>
+                    <TtsButton text={c.text} language={form.source_language} panelId={`teacher-live-chunk-${i}`} small />
                   </div>
                 ))
             }
