@@ -1,0 +1,1578 @@
+{
+  "ollama_available": false,
+  "ollama_flag": "OLLAMA_CANNnot_RUN",
+  "sim_latency_ms_per_call": 120,
+  "tokens_per_call": [
+    "token1",
+    "token2"
+  ],
+  "chunk_chars": 181,
+  "chunk_text": "Today we will learn about fractions and how to add them together step by step with simple examples so everyone can follow along in the classroom during today's lesson session. Today",
+  "db_approach": "temp sqlite file via settings.DB_PATH override; real _get_session and real final UPDATE against seeded temp DB",
+  "repeats_per_side": 3,
+  "interleave": "A,B,C alternating within each repeat; caller runs before/after alternating across sides",
+  "after": {
+    "raw": {
+      "translate": {
+        "A": [
+          {
+            "model_calls": 1,
+            "prompt_chars_total": 1677,
+            "prompt_chars_per_call": [
+              1677
+            ],
+            "num_predict_seen": [
+              154
+            ],
+            "system_prompt_lens": [
+              722
+            ],
+            "wall_ms": 122.14,
+            "result_text_len": 36,
+            "switched": false
+          },
+          {
+            "model_calls": 1,
+            "prompt_chars_total": 1677,
+            "prompt_chars_per_call": [
+              1677
+            ],
+            "num_predict_seen": [
+              154
+            ],
+            "system_prompt_lens": [
+              722
+            ],
+            "wall_ms": 120.82,
+            "result_text_len": 36,
+            "switched": false
+          },
+          {
+            "model_calls": 1,
+            "prompt_chars_total": 1677,
+            "prompt_chars_per_call": [
+              1677
+            ],
+            "num_predict_seen": [
+              154
+            ],
+            "system_prompt_lens": [
+              722
+            ],
+            "wall_ms": 120.88,
+            "result_text_len": 36,
+            "switched": false
+          }
+        ],
+        "B": [
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 3665,
+            "prompt_chars_per_call": [
+              1677,
+              1988
+            ],
+            "num_predict_seen": [
+              154,
+              154
+            ],
+            "system_prompt_lens": [
+              722,
+              722
+            ],
+            "wall_ms": 241.68,
+            "result_text_len": 36,
+            "switched": false
+          },
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 3665,
+            "prompt_chars_per_call": [
+              1677,
+              1988
+            ],
+            "num_predict_seen": [
+              154,
+              154
+            ],
+            "system_prompt_lens": [
+              722,
+              722
+            ],
+            "wall_ms": 241.76,
+            "result_text_len": 36,
+            "switched": false
+          },
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 3665,
+            "prompt_chars_per_call": [
+              1677,
+              1988
+            ],
+            "num_predict_seen": [
+              154,
+              154
+            ],
+            "system_prompt_lens": [
+              722,
+              722
+            ],
+            "wall_ms": 241.65,
+            "result_text_len": 36,
+            "switched": false
+          }
+        ],
+        "C": [
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 3354,
+            "prompt_chars_per_call": [
+              1677,
+              1677
+            ],
+            "num_predict_seen": [
+              154,
+              154
+            ],
+            "system_prompt_lens": [
+              722,
+              722
+            ],
+            "wall_ms": 241.21,
+            "result_text_len": 0,
+            "switched": false
+          },
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 3354,
+            "prompt_chars_per_call": [
+              1677,
+              1677
+            ],
+            "num_predict_seen": [
+              154,
+              154
+            ],
+            "system_prompt_lens": [
+              722,
+              722
+            ],
+            "wall_ms": 241.33,
+            "result_text_len": 0,
+            "switched": false
+          },
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 3354,
+            "prompt_chars_per_call": [
+              1677,
+              1677
+            ],
+            "num_predict_seen": [
+              154,
+              154
+            ],
+            "system_prompt_lens": [
+              722,
+              722
+            ],
+            "wall_ms": 241.3,
+            "result_text_len": 0,
+            "switched": false
+          }
+        ]
+      },
+      "live": {
+        "A": [
+          {
+            "model_calls": 1,
+            "prompt_chars_total": 1102,
+            "prompt_chars_per_call": [
+              1102
+            ],
+            "num_predict_seen": [
+              154
+            ],
+            "system_prompt_lens": [
+              511
+            ],
+            "wall_ms": 125.69,
+            "stored_status": "ready",
+            "stored_text_len": 36,
+            "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+          },
+          {
+            "model_calls": 1,
+            "prompt_chars_total": 1102,
+            "prompt_chars_per_call": [
+              1102
+            ],
+            "num_predict_seen": [
+              154
+            ],
+            "system_prompt_lens": [
+              511
+            ],
+            "wall_ms": 123.03,
+            "stored_status": "ready",
+            "stored_text_len": 36,
+            "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+          },
+          {
+            "model_calls": 1,
+            "prompt_chars_total": 1102,
+            "prompt_chars_per_call": [
+              1102
+            ],
+            "num_predict_seen": [
+              154
+            ],
+            "system_prompt_lens": [
+              511
+            ],
+            "wall_ms": 124.52,
+            "stored_status": "ready",
+            "stored_text_len": 36,
+            "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+          }
+        ],
+        "B": [
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 2499,
+            "prompt_chars_per_call": [
+              1102,
+              1397
+            ],
+            "num_predict_seen": [
+              154,
+              154
+            ],
+            "system_prompt_lens": [
+              511,
+              511
+            ],
+            "wall_ms": 243.86,
+            "stored_status": "ready",
+            "stored_text_len": 36,
+            "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+          },
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 2499,
+            "prompt_chars_per_call": [
+              1102,
+              1397
+            ],
+            "num_predict_seen": [
+              154,
+              154
+            ],
+            "system_prompt_lens": [
+              511,
+              511
+            ],
+            "wall_ms": 244.6,
+            "stored_status": "ready",
+            "stored_text_len": 36,
+            "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+          },
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 2499,
+            "prompt_chars_per_call": [
+              1102,
+              1397
+            ],
+            "num_predict_seen": [
+              154,
+              154
+            ],
+            "system_prompt_lens": [
+              511,
+              511
+            ],
+            "wall_ms": 244.41,
+            "stored_status": "ready",
+            "stored_text_len": 36,
+            "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+          }
+        ],
+        "C": [
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 2460,
+            "prompt_chars_per_call": [
+              1102,
+              1358
+            ],
+            "num_predict_seen": [
+              154,
+              154
+            ],
+            "system_prompt_lens": [
+              511,
+              511
+            ],
+            "wall_ms": 244.38,
+            "stored_status": "ready",
+            "stored_text_len": 181,
+            "stored_text": "Today we will learn about fractions and how to add them together step by step with simple examples so everyone can follow along in the classroom during today's lesson session. Today"
+          },
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 2460,
+            "prompt_chars_per_call": [
+              1102,
+              1358
+            ],
+            "num_predict_seen": [
+              154,
+              154
+            ],
+            "system_prompt_lens": [
+              511,
+              511
+            ],
+            "wall_ms": 246.63,
+            "stored_status": "ready",
+            "stored_text_len": 181,
+            "stored_text": "Today we will learn about fractions and how to add them together step by step with simple examples so everyone can follow along in the classroom during today's lesson session. Today"
+          },
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 2460,
+            "prompt_chars_per_call": [
+              1102,
+              1358
+            ],
+            "num_predict_seen": [
+              154,
+              154
+            ],
+            "system_prompt_lens": [
+              511,
+              511
+            ],
+            "wall_ms": 244.58,
+            "stored_status": "ready",
+            "stored_text_len": 181,
+            "stored_text": "Today we will learn about fractions and how to add them together step by step with simple examples so everyone can follow along in the classroom during today's lesson session. Today"
+          }
+        ]
+      }
+    },
+    "summary": {
+      "translate": {
+        "A": {
+          "runs": 3,
+          "wall_ms_median": 120.88,
+          "wall_ms_range": [
+            120.82,
+            122.14
+          ],
+          "model_calls_median": 1,
+          "prompt_chars_median": 1677,
+          "details": [
+            {
+              "model_calls": 1,
+              "prompt_chars_total": 1677,
+              "prompt_chars_per_call": [
+                1677
+              ],
+              "num_predict_seen": [
+                154
+              ],
+              "system_prompt_lens": [
+                722
+              ],
+              "wall_ms": 122.14,
+              "result_text_len": 36,
+              "switched": false
+            },
+            {
+              "model_calls": 1,
+              "prompt_chars_total": 1677,
+              "prompt_chars_per_call": [
+                1677
+              ],
+              "num_predict_seen": [
+                154
+              ],
+              "system_prompt_lens": [
+                722
+              ],
+              "wall_ms": 120.82,
+              "result_text_len": 36,
+              "switched": false
+            },
+            {
+              "model_calls": 1,
+              "prompt_chars_total": 1677,
+              "prompt_chars_per_call": [
+                1677
+              ],
+              "num_predict_seen": [
+                154
+              ],
+              "system_prompt_lens": [
+                722
+              ],
+              "wall_ms": 120.88,
+              "result_text_len": 36,
+              "switched": false
+            }
+          ]
+        },
+        "B": {
+          "runs": 3,
+          "wall_ms_median": 241.68,
+          "wall_ms_range": [
+            241.65,
+            241.76
+          ],
+          "model_calls_median": 2,
+          "prompt_chars_median": 3665,
+          "details": [
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 3665,
+              "prompt_chars_per_call": [
+                1677,
+                1988
+              ],
+              "num_predict_seen": [
+                154,
+                154
+              ],
+              "system_prompt_lens": [
+                722,
+                722
+              ],
+              "wall_ms": 241.68,
+              "result_text_len": 36,
+              "switched": false
+            },
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 3665,
+              "prompt_chars_per_call": [
+                1677,
+                1988
+              ],
+              "num_predict_seen": [
+                154,
+                154
+              ],
+              "system_prompt_lens": [
+                722,
+                722
+              ],
+              "wall_ms": 241.76,
+              "result_text_len": 36,
+              "switched": false
+            },
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 3665,
+              "prompt_chars_per_call": [
+                1677,
+                1988
+              ],
+              "num_predict_seen": [
+                154,
+                154
+              ],
+              "system_prompt_lens": [
+                722,
+                722
+              ],
+              "wall_ms": 241.65,
+              "result_text_len": 36,
+              "switched": false
+            }
+          ]
+        },
+        "C": {
+          "runs": 3,
+          "wall_ms_median": 241.3,
+          "wall_ms_range": [
+            241.21,
+            241.33
+          ],
+          "model_calls_median": 2,
+          "prompt_chars_median": 3354,
+          "details": [
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 3354,
+              "prompt_chars_per_call": [
+                1677,
+                1677
+              ],
+              "num_predict_seen": [
+                154,
+                154
+              ],
+              "system_prompt_lens": [
+                722,
+                722
+              ],
+              "wall_ms": 241.21,
+              "result_text_len": 0,
+              "switched": false
+            },
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 3354,
+              "prompt_chars_per_call": [
+                1677,
+                1677
+              ],
+              "num_predict_seen": [
+                154,
+                154
+              ],
+              "system_prompt_lens": [
+                722,
+                722
+              ],
+              "wall_ms": 241.33,
+              "result_text_len": 0,
+              "switched": false
+            },
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 3354,
+              "prompt_chars_per_call": [
+                1677,
+                1677
+              ],
+              "num_predict_seen": [
+                154,
+                154
+              ],
+              "system_prompt_lens": [
+                722,
+                722
+              ],
+              "wall_ms": 241.3,
+              "result_text_len": 0,
+              "switched": false
+            }
+          ]
+        }
+      },
+      "live": {
+        "A": {
+          "runs": 3,
+          "wall_ms_median": 124.52,
+          "wall_ms_range": [
+            123.03,
+            125.69
+          ],
+          "model_calls_median": 1,
+          "prompt_chars_median": 1102,
+          "details": [
+            {
+              "model_calls": 1,
+              "prompt_chars_total": 1102,
+              "prompt_chars_per_call": [
+                1102
+              ],
+              "num_predict_seen": [
+                154
+              ],
+              "system_prompt_lens": [
+                511
+              ],
+              "wall_ms": 125.69,
+              "stored_status": "ready",
+              "stored_text_len": 36,
+              "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+            },
+            {
+              "model_calls": 1,
+              "prompt_chars_total": 1102,
+              "prompt_chars_per_call": [
+                1102
+              ],
+              "num_predict_seen": [
+                154
+              ],
+              "system_prompt_lens": [
+                511
+              ],
+              "wall_ms": 123.03,
+              "stored_status": "ready",
+              "stored_text_len": 36,
+              "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+            },
+            {
+              "model_calls": 1,
+              "prompt_chars_total": 1102,
+              "prompt_chars_per_call": [
+                1102
+              ],
+              "num_predict_seen": [
+                154
+              ],
+              "system_prompt_lens": [
+                511
+              ],
+              "wall_ms": 124.52,
+              "stored_status": "ready",
+              "stored_text_len": 36,
+              "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+            }
+          ]
+        },
+        "B": {
+          "runs": 3,
+          "wall_ms_median": 244.41,
+          "wall_ms_range": [
+            243.86,
+            244.6
+          ],
+          "model_calls_median": 2,
+          "prompt_chars_median": 2499,
+          "details": [
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 2499,
+              "prompt_chars_per_call": [
+                1102,
+                1397
+              ],
+              "num_predict_seen": [
+                154,
+                154
+              ],
+              "system_prompt_lens": [
+                511,
+                511
+              ],
+              "wall_ms": 243.86,
+              "stored_status": "ready",
+              "stored_text_len": 36,
+              "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+            },
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 2499,
+              "prompt_chars_per_call": [
+                1102,
+                1397
+              ],
+              "num_predict_seen": [
+                154,
+                154
+              ],
+              "system_prompt_lens": [
+                511,
+                511
+              ],
+              "wall_ms": 244.6,
+              "stored_status": "ready",
+              "stored_text_len": 36,
+              "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+            },
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 2499,
+              "prompt_chars_per_call": [
+                1102,
+                1397
+              ],
+              "num_predict_seen": [
+                154,
+                154
+              ],
+              "system_prompt_lens": [
+                511,
+                511
+              ],
+              "wall_ms": 244.41,
+              "stored_status": "ready",
+              "stored_text_len": 36,
+              "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+            }
+          ]
+        },
+        "C": {
+          "runs": 3,
+          "wall_ms_median": 244.58,
+          "wall_ms_range": [
+            244.38,
+            246.63
+          ],
+          "model_calls_median": 2,
+          "prompt_chars_median": 2460,
+          "details": [
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 2460,
+              "prompt_chars_per_call": [
+                1102,
+                1358
+              ],
+              "num_predict_seen": [
+                154,
+                154
+              ],
+              "system_prompt_lens": [
+                511,
+                511
+              ],
+              "wall_ms": 244.38,
+              "stored_status": "ready",
+              "stored_text_len": 181,
+              "stored_text": "Today we will learn about fractions and how to add them together step by step with simple examples so everyone can follow along in the classroom during today's lesson session. Today"
+            },
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 2460,
+              "prompt_chars_per_call": [
+                1102,
+                1358
+              ],
+              "num_predict_seen": [
+                154,
+                154
+              ],
+              "system_prompt_lens": [
+                511,
+                511
+              ],
+              "wall_ms": 246.63,
+              "stored_status": "ready",
+              "stored_text_len": 181,
+              "stored_text": "Today we will learn about fractions and how to add them together step by step with simple examples so everyone can follow along in the classroom during today's lesson session. Today"
+            },
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 2460,
+              "prompt_chars_per_call": [
+                1102,
+                1358
+              ],
+              "num_predict_seen": [
+                154,
+                154
+              ],
+              "system_prompt_lens": [
+                511,
+                511
+              ],
+              "wall_ms": 244.58,
+              "stored_status": "ready",
+              "stored_text_len": 181,
+              "stored_text": "Today we will learn about fractions and how to add them together step by step with simple examples so everyone can follow along in the classroom during today's lesson session. Today"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "before": {
+    "raw": {
+      "translate": {
+        "A": [
+          {
+            "model_calls": 1,
+            "prompt_chars_total": 3358,
+            "prompt_chars_per_call": [
+              3358
+            ],
+            "num_predict_seen": [
+              768
+            ],
+            "system_prompt_lens": [
+              2403
+            ],
+            "wall_ms": 122.23,
+            "result_text_len": 36,
+            "switched": false
+          },
+          {
+            "model_calls": 1,
+            "prompt_chars_total": 3358,
+            "prompt_chars_per_call": [
+              3358
+            ],
+            "num_predict_seen": [
+              768
+            ],
+            "system_prompt_lens": [
+              2403
+            ],
+            "wall_ms": 120.78,
+            "result_text_len": 36,
+            "switched": false
+          },
+          {
+            "model_calls": 1,
+            "prompt_chars_total": 3358,
+            "prompt_chars_per_call": [
+              3358
+            ],
+            "num_predict_seen": [
+              768
+            ],
+            "system_prompt_lens": [
+              2403
+            ],
+            "wall_ms": 120.86,
+            "result_text_len": 36,
+            "switched": false
+          }
+        ],
+        "B": [
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 7027,
+            "prompt_chars_per_call": [
+              3358,
+              3669
+            ],
+            "num_predict_seen": [
+              768,
+              1280
+            ],
+            "system_prompt_lens": [
+              2403,
+              2403
+            ],
+            "wall_ms": 241.77,
+            "result_text_len": 36,
+            "switched": false
+          },
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 7027,
+            "prompt_chars_per_call": [
+              3358,
+              3669
+            ],
+            "num_predict_seen": [
+              768,
+              1280
+            ],
+            "system_prompt_lens": [
+              2403,
+              2403
+            ],
+            "wall_ms": 241.75,
+            "result_text_len": 36,
+            "switched": false
+          },
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 7027,
+            "prompt_chars_per_call": [
+              3358,
+              3669
+            ],
+            "num_predict_seen": [
+              768,
+              1280
+            ],
+            "system_prompt_lens": [
+              2403,
+              2403
+            ],
+            "wall_ms": 241.59,
+            "result_text_len": 36,
+            "switched": false
+          }
+        ],
+        "C": [
+          {
+            "model_calls": 3,
+            "prompt_chars_total": 10074,
+            "prompt_chars_per_call": [
+              3358,
+              3358,
+              3358
+            ],
+            "num_predict_seen": [
+              768,
+              1280,
+              1280
+            ],
+            "system_prompt_lens": [
+              2403,
+              2403,
+              2403
+            ],
+            "wall_ms": 361.76,
+            "result_text_len": 0,
+            "switched": false
+          },
+          {
+            "model_calls": 3,
+            "prompt_chars_total": 10074,
+            "prompt_chars_per_call": [
+              3358,
+              3358,
+              3358
+            ],
+            "num_predict_seen": [
+              768,
+              1280,
+              1280
+            ],
+            "system_prompt_lens": [
+              2403,
+              2403,
+              2403
+            ],
+            "wall_ms": 362.06,
+            "result_text_len": 0,
+            "switched": false
+          },
+          {
+            "model_calls": 3,
+            "prompt_chars_total": 10074,
+            "prompt_chars_per_call": [
+              3358,
+              3358,
+              3358
+            ],
+            "num_predict_seen": [
+              768,
+              1280,
+              1280
+            ],
+            "system_prompt_lens": [
+              2403,
+              2403,
+              2403
+            ],
+            "wall_ms": 361.89,
+            "result_text_len": 0,
+            "switched": false
+          }
+        ]
+      },
+      "live": {
+        "A": [
+          {
+            "model_calls": 1,
+            "prompt_chars_total": 1102,
+            "prompt_chars_per_call": [
+              1102
+            ],
+            "num_predict_seen": [
+              512
+            ],
+            "system_prompt_lens": [
+              511
+            ],
+            "wall_ms": 124.04,
+            "stored_status": "ready",
+            "stored_text_len": 36,
+            "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+          },
+          {
+            "model_calls": 1,
+            "prompt_chars_total": 1102,
+            "prompt_chars_per_call": [
+              1102
+            ],
+            "num_predict_seen": [
+              512
+            ],
+            "system_prompt_lens": [
+              511
+            ],
+            "wall_ms": 123.08,
+            "stored_status": "ready",
+            "stored_text_len": 36,
+            "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+          },
+          {
+            "model_calls": 1,
+            "prompt_chars_total": 1102,
+            "prompt_chars_per_call": [
+              1102
+            ],
+            "num_predict_seen": [
+              512
+            ],
+            "system_prompt_lens": [
+              511
+            ],
+            "wall_ms": 124.03,
+            "stored_status": "ready",
+            "stored_text_len": 36,
+            "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+          }
+        ],
+        "B": [
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 2499,
+            "prompt_chars_per_call": [
+              1102,
+              1397
+            ],
+            "num_predict_seen": [
+              512,
+              512
+            ],
+            "system_prompt_lens": [
+              511,
+              511
+            ],
+            "wall_ms": 244.6,
+            "stored_status": "ready",
+            "stored_text_len": 36,
+            "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+          },
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 2499,
+            "prompt_chars_per_call": [
+              1102,
+              1397
+            ],
+            "num_predict_seen": [
+              512,
+              512
+            ],
+            "system_prompt_lens": [
+              511,
+              511
+            ],
+            "wall_ms": 244.91,
+            "stored_status": "ready",
+            "stored_text_len": 36,
+            "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+          },
+          {
+            "model_calls": 2,
+            "prompt_chars_total": 2499,
+            "prompt_chars_per_call": [
+              1102,
+              1397
+            ],
+            "num_predict_seen": [
+              512,
+              512
+            ],
+            "system_prompt_lens": [
+              511,
+              511
+            ],
+            "wall_ms": 244.58,
+            "stored_status": "ready",
+            "stored_text_len": 36,
+            "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+          }
+        ],
+        "C": [
+          {
+            "model_calls": 3,
+            "prompt_chars_total": 3818,
+            "prompt_chars_per_call": [
+              1102,
+              1358,
+              1358
+            ],
+            "num_predict_seen": [
+              512,
+              512,
+              512
+            ],
+            "system_prompt_lens": [
+              511,
+              511,
+              511
+            ],
+            "wall_ms": 364.79,
+            "stored_status": "ready",
+            "stored_text_len": 181,
+            "stored_text": "Today we will learn about fractions and how to add them together step by step with simple examples so everyone can follow along in the classroom during today's lesson session. Today"
+          },
+          {
+            "model_calls": 3,
+            "prompt_chars_total": 3818,
+            "prompt_chars_per_call": [
+              1102,
+              1358,
+              1358
+            ],
+            "num_predict_seen": [
+              512,
+              512,
+              512
+            ],
+            "system_prompt_lens": [
+              511,
+              511,
+              511
+            ],
+            "wall_ms": 365.55,
+            "stored_status": "ready",
+            "stored_text_len": 181,
+            "stored_text": "Today we will learn about fractions and how to add them together step by step with simple examples so everyone can follow along in the classroom during today's lesson session. Today"
+          },
+          {
+            "model_calls": 3,
+            "prompt_chars_total": 3818,
+            "prompt_chars_per_call": [
+              1102,
+              1358,
+              1358
+            ],
+            "num_predict_seen": [
+              512,
+              512,
+              512
+            ],
+            "system_prompt_lens": [
+              511,
+              511,
+              511
+            ],
+            "wall_ms": 365.74,
+            "stored_status": "ready",
+            "stored_text_len": 181,
+            "stored_text": "Today we will learn about fractions and how to add them together step by step with simple examples so everyone can follow along in the classroom during today's lesson session. Today"
+          }
+        ]
+      }
+    },
+    "summary": {
+      "translate": {
+        "A": {
+          "runs": 3,
+          "wall_ms_median": 120.86,
+          "wall_ms_range": [
+            120.78,
+            122.23
+          ],
+          "model_calls_median": 1,
+          "prompt_chars_median": 3358,
+          "details": [
+            {
+              "model_calls": 1,
+              "prompt_chars_total": 3358,
+              "prompt_chars_per_call": [
+                3358
+              ],
+              "num_predict_seen": [
+                768
+              ],
+              "system_prompt_lens": [
+                2403
+              ],
+              "wall_ms": 122.23,
+              "result_text_len": 36,
+              "switched": false
+            },
+            {
+              "model_calls": 1,
+              "prompt_chars_total": 3358,
+              "prompt_chars_per_call": [
+                3358
+              ],
+              "num_predict_seen": [
+                768
+              ],
+              "system_prompt_lens": [
+                2403
+              ],
+              "wall_ms": 120.78,
+              "result_text_len": 36,
+              "switched": false
+            },
+            {
+              "model_calls": 1,
+              "prompt_chars_total": 3358,
+              "prompt_chars_per_call": [
+                3358
+              ],
+              "num_predict_seen": [
+                768
+              ],
+              "system_prompt_lens": [
+                2403
+              ],
+              "wall_ms": 120.86,
+              "result_text_len": 36,
+              "switched": false
+            }
+          ]
+        },
+        "B": {
+          "runs": 3,
+          "wall_ms_median": 241.75,
+          "wall_ms_range": [
+            241.59,
+            241.77
+          ],
+          "model_calls_median": 2,
+          "prompt_chars_median": 7027,
+          "details": [
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 7027,
+              "prompt_chars_per_call": [
+                3358,
+                3669
+              ],
+              "num_predict_seen": [
+                768,
+                1280
+              ],
+              "system_prompt_lens": [
+                2403,
+                2403
+              ],
+              "wall_ms": 241.77,
+              "result_text_len": 36,
+              "switched": false
+            },
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 7027,
+              "prompt_chars_per_call": [
+                3358,
+                3669
+              ],
+              "num_predict_seen": [
+                768,
+                1280
+              ],
+              "system_prompt_lens": [
+                2403,
+                2403
+              ],
+              "wall_ms": 241.75,
+              "result_text_len": 36,
+              "switched": false
+            },
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 7027,
+              "prompt_chars_per_call": [
+                3358,
+                3669
+              ],
+              "num_predict_seen": [
+                768,
+                1280
+              ],
+              "system_prompt_lens": [
+                2403,
+                2403
+              ],
+              "wall_ms": 241.59,
+              "result_text_len": 36,
+              "switched": false
+            }
+          ]
+        },
+        "C": {
+          "runs": 3,
+          "wall_ms_median": 361.89,
+          "wall_ms_range": [
+            361.76,
+            362.06
+          ],
+          "model_calls_median": 3,
+          "prompt_chars_median": 10074,
+          "details": [
+            {
+              "model_calls": 3,
+              "prompt_chars_total": 10074,
+              "prompt_chars_per_call": [
+                3358,
+                3358,
+                3358
+              ],
+              "num_predict_seen": [
+                768,
+                1280,
+                1280
+              ],
+              "system_prompt_lens": [
+                2403,
+                2403,
+                2403
+              ],
+              "wall_ms": 361.76,
+              "result_text_len": 0,
+              "switched": false
+            },
+            {
+              "model_calls": 3,
+              "prompt_chars_total": 10074,
+              "prompt_chars_per_call": [
+                3358,
+                3358,
+                3358
+              ],
+              "num_predict_seen": [
+                768,
+                1280,
+                1280
+              ],
+              "system_prompt_lens": [
+                2403,
+                2403,
+                2403
+              ],
+              "wall_ms": 362.06,
+              "result_text_len": 0,
+              "switched": false
+            },
+            {
+              "model_calls": 3,
+              "prompt_chars_total": 10074,
+              "prompt_chars_per_call": [
+                3358,
+                3358,
+                3358
+              ],
+              "num_predict_seen": [
+                768,
+                1280,
+                1280
+              ],
+              "system_prompt_lens": [
+                2403,
+                2403,
+                2403
+              ],
+              "wall_ms": 361.89,
+              "result_text_len": 0,
+              "switched": false
+            }
+          ]
+        }
+      },
+      "live": {
+        "A": {
+          "runs": 3,
+          "wall_ms_median": 124.03,
+          "wall_ms_range": [
+            123.08,
+            124.04
+          ],
+          "model_calls_median": 1,
+          "prompt_chars_median": 1102,
+          "details": [
+            {
+              "model_calls": 1,
+              "prompt_chars_total": 1102,
+              "prompt_chars_per_call": [
+                1102
+              ],
+              "num_predict_seen": [
+                512
+              ],
+              "system_prompt_lens": [
+                511
+              ],
+              "wall_ms": 124.04,
+              "stored_status": "ready",
+              "stored_text_len": 36,
+              "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+            },
+            {
+              "model_calls": 1,
+              "prompt_chars_total": 1102,
+              "prompt_chars_per_call": [
+                1102
+              ],
+              "num_predict_seen": [
+                512
+              ],
+              "system_prompt_lens": [
+                511
+              ],
+              "wall_ms": 123.08,
+              "stored_status": "ready",
+              "stored_text_len": 36,
+              "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+            },
+            {
+              "model_calls": 1,
+              "prompt_chars_total": 1102,
+              "prompt_chars_per_call": [
+                1102
+              ],
+              "num_predict_seen": [
+                512
+              ],
+              "system_prompt_lens": [
+                511
+              ],
+              "wall_ms": 124.03,
+              "stored_status": "ready",
+              "stored_text_len": 36,
+              "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+            }
+          ]
+        },
+        "B": {
+          "runs": 3,
+          "wall_ms_median": 244.6,
+          "wall_ms_range": [
+            244.58,
+            244.91
+          ],
+          "model_calls_median": 2,
+          "prompt_chars_median": 2499,
+          "details": [
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 2499,
+              "prompt_chars_per_call": [
+                1102,
+                1397
+              ],
+              "num_predict_seen": [
+                512,
+                512
+              ],
+              "system_prompt_lens": [
+                511,
+                511
+              ],
+              "wall_ms": 244.6,
+              "stored_status": "ready",
+              "stored_text_len": 36,
+              "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+            },
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 2499,
+              "prompt_chars_per_call": [
+                1102,
+                1397
+              ],
+              "num_predict_seen": [
+                512,
+                512
+              ],
+              "system_prompt_lens": [
+                511,
+                511
+              ],
+              "wall_ms": 244.91,
+              "stored_status": "ready",
+              "stored_text_len": 36,
+              "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+            },
+            {
+              "model_calls": 2,
+              "prompt_chars_total": 2499,
+              "prompt_chars_per_call": [
+                1102,
+                1397
+              ],
+              "num_predict_seen": [
+                512,
+                512
+              ],
+              "system_prompt_lens": [
+                511,
+                511
+              ],
+              "wall_ms": 244.58,
+              "stored_status": "ready",
+              "stored_text_len": 36,
+              "stored_text": "ආයුබෝවන්, අද අපි භාග ගැන ඉගෙන ගනිමු."
+            }
+          ]
+        },
+        "C": {
+          "runs": 3,
+          "wall_ms_median": 365.55,
+          "wall_ms_range": [
+            364.79,
+            365.74
+          ],
+          "model_calls_median": 3,
+          "prompt_chars_median": 3818,
+          "details": [
+            {
+              "model_calls": 3,
+              "prompt_chars_total": 3818,
+              "prompt_chars_per_call": [
+                1102,
+                1358,
+                1358
+              ],
+              "num_predict_seen": [
+                512,
+                512,
+                512
+              ],
+              "system_prompt_lens": [
+                511,
+                511,
+                511
+              ],
+              "wall_ms": 364.79,
+              "stored_status": "ready",
+              "stored_text_len": 181,
+              "stored_text": "Today we will learn about fractions and how to add them together step by step with simple examples so everyone can follow along in the classroom during today's lesson session. Today"
+            },
+            {
+              "model_calls": 3,
+              "prompt_chars_total": 3818,
+              "prompt_chars_per_call": [
+                1102,
+                1358,
+                1358
+              ],
+              "num_predict_seen": [
+                512,
+                512,
+                512
+              ],
+              "system_prompt_lens": [
+                511,
+                511,
+                511
+              ],
+              "wall_ms": 365.55,
+              "stored_status": "ready",
+              "stored_text_len": 181,
+              "stored_text": "Today we will learn about fractions and how to add them together step by step with simple examples so everyone can follow along in the classroom during today's lesson session. Today"
+            },
+            {
+              "model_calls": 3,
+              "prompt_chars_total": 3818,
+              "prompt_chars_per_call": [
+                1102,
+                1358,
+                1358
+              ],
+              "num_predict_seen": [
+                512,
+                512,
+                512
+              ],
+              "system_prompt_lens": [
+                511,
+                511,
+                511
+              ],
+              "wall_ms": 365.74,
+              "stored_status": "ready",
+              "stored_text_len": 181,
+              "stored_text": "Today we will learn about fractions and how to add them together step by step with simple examples so everyone can follow along in the classroom during today's lesson session. Today"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
