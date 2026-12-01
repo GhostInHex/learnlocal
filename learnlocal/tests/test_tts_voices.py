@@ -55,6 +55,19 @@ def test_registry_keeps_legacy_entries_for_other_languages():
     assert "zh-tw" in tts_client.VOICE_REGISTRY
 
 
+def test_default_voice_ids_are_distinct_per_language():
+    voice_ids = [settings.ELEVENLABS_VOICES_BY_LANGUAGE[code] for code in TWELVE]
+    assert len(set(voice_ids)) >= 9
+    assert (
+        settings.ELEVENLABS_VOICES_BY_LANGUAGE["en"]
+        != settings.ELEVENLABS_VOICES_BY_LANGUAGE["hi"]
+    )
+    assert (
+        settings.ELEVENLABS_VOICES_BY_LANGUAGE["en"]
+        != settings.ELEVENLABS_VOICES_BY_LANGUAGE["kn"]
+    )
+
+
 def test_registry_voice_ids_come_from_settings_with_default_fallback():
     for code in TWELVE:
         expected = settings.ELEVENLABS_VOICES_BY_LANGUAGE.get(
@@ -95,6 +108,19 @@ def test_normalize_language_code_has_no_settings_import():
 
     source = inspect.getsource(languages.normalize_language_code)
     assert "settings" not in source
+
+
+def test_normalize_bcp47_regional_codes_to_primary():
+    assert normalize_language_code("hi_IN") == "hi"
+    assert normalize_language_code("hi-IN") == "hi"
+    assert normalize_language_code("kn_IN") == "kn"
+    assert normalize_language_code("ml_IN") == "ml"
+    assert normalize_language_code("mr_IN") == "mr"
+    assert normalize_language_code("te_IN") == "te"
+    assert normalize_language_code("gu_IN") == "gu"
+    assert normalize_language_code("pa_IN") == "pa"
+    assert normalize_language_code("zh_TW") == "zh-tw"
+    assert normalize_language_code("zh_TW") == "zh-tw"
 
 
 def test_resolve_voice_normalizes_input():

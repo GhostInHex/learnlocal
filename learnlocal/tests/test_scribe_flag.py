@@ -60,6 +60,8 @@ def test_transcribe_chunk_skips_scribe_when_flag_false(monkeypatch):
 def test_transcribe_chunk_calls_scribe_when_flag_true(monkeypatch):
     original = settings.STT_USE_SCRIBE
     settings.STT_USE_SCRIBE = True
+    original_key = settings.ELEVENLABS_API_KEY
+    settings.ELEVENLABS_API_KEY = "test-key"
 
     calls: list = []
 
@@ -67,15 +69,50 @@ def test_transcribe_chunk_calls_scribe_when_flag_true(monkeypatch):
         calls.append((len(audio_bytes), language))
         return "scribe-text"
 
+    from app.services import model_client
+
     monkeypatch.setattr(scribe_client, "transcribe", fake_scribe)
+    monkeypatch.setattr(model_client, "_is_force_offline", lambda: False)
+
+    try:
+        result = asyncio.run(whisper_client.transcribe_chunk(b"fakewav", "hi"))
+    finally:
+        _restore_flag(original)
+        settings.ELEVENLABS_API_KEY = original_key
+
+    assert calls == [(7, "hi")]
+    assert result == "scribe-text"
+
+
+def test_transcribe_chunk_skips_scribe_when_force_offline(monkeypatch):
+    original = settings.STT_USE_SCRIBE
+    settings.STT_USE_SCRIBE = True
+
+    calls: list = []
+
+    async def fake_scribe(audio_bytes, language=None):
+        calls.append((len(audio_bytes), language))
+        return "scribe-text"
+
+    async def fake_transformers(audio_bytes, language=None):
+        return "transformers-text"
+
+    from app.services import model_client
+
+    monkeypatch.setattr(scribe_client, "transcribe", fake_scribe)
+    monkeypatch.setattr(
+        whisper_client, "_transcribe_with_transformers", fake_transformers
+    )
+    monkeypatch.setattr(Path, "exists", lambda self: False)
+    monkeypatch.setattr(model_client, "_is_force_offline", lambda: True)
 
     try:
         result = asyncio.run(whisper_client.transcribe_chunk(b"fakewav", "hi"))
     finally:
         _restore_flag(original)
 
-    assert calls == [(7, "hi")]
-    assert result == "scribe-text"
+    assert calls == []
+    assert result == "transformers-text"
 
 
 def test_transcribe_chunk_falls_back_when_scribe_empty(monkeypatch):

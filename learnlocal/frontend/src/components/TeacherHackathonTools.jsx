@@ -82,6 +82,14 @@ export default function TeacherHackathonTools({ students = [] }) {
     return () => { cancelled = true }
   }, [])
 
+  useEffect(() => {
+    let cancelled = false
+    getApiKeysStatus()
+      .then((d) => { if (!cancelled) setUseScribe(Boolean(d?.stt_use_scribe)) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+
   const formatSyncTime = (iso) => {
     if (!iso) return ''
     const d = new Date(iso)

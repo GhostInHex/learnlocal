@@ -385,7 +385,7 @@ export default function DailyPracticePage() {
             {currentPassage.text}
           </div>
           <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
-            <TtsButton text={currentPassage.text} language={fluencyLang} />
+            <TtsButton text={currentPassage.text} language={fluencyLang} panelId="daily-practice-fluency" />
           </div>
 
           <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>

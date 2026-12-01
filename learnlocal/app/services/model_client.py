@@ -430,10 +430,14 @@ def set_network_mode(mode: str) -> dict:
         raise ValueError("mode must be 'auto' or 'offline'")
     _runtime_network_mode = mode
     _USER_SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    _USER_SETTINGS_PATH.write_text(
-        json.dumps({"network_mode": mode}, indent=2),
-        encoding="utf-8",
-    )
+    data: dict[str, Any] = {}
+    try:
+        if _USER_SETTINGS_PATH.exists():
+            data = json.loads(_USER_SETTINGS_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        data = {}
+    data = {**data, "network_mode": mode}
+    _USER_SETTINGS_PATH.write_text(json.dumps(data, indent=2), encoding="utf-8")
     invalidate_network_cache()
     return {"mode": get_network_mode(), "use_local_ollama": _is_force_offline()}
 

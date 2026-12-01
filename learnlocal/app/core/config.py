@@ -82,17 +82,17 @@ class Settings(BaseSettings):
     ELEVENLABS_CACHE_DIR: str = "./data/voices/elevenlabs_cache"
     ELEVENLABS_VOICES_BY_LANGUAGE: dict[str, str] = {
         "en": "21m00Tcm4TlvDq8ikWAM",
-        "hi": "21m00Tcm4TlvDq8ikWAM",
-        "kn": "21m00Tcm4TlvDq8ikWAM",
-        "ta": "21m00Tcm4TlvDq8ikWAM",
-        "bn": "21m00Tcm4TlvDq8ikWAM",
-        "mr": "21m00Tcm4TlvDq8ikWAM",
-        "ml": "21m00Tcm4TlvDq8ikWAM",
-        "te": "21m00Tcm4TlvDq8ikWAM",
-        "gu": "21m00Tcm4TlvDq8ikWAM",
-        "pa": "21m00Tcm4TlvDq8ikWAM",
-        "ur": "21m00Tcm4TlvDq8ikWAM",
-        "ar": "21m00Tcm4TlvDq8ikWAM",
+        "hi": "GvvDMEpFtKJF9BzmGlsY",
+        "kn": "3k3x98IEKnGzcnFAUsKm",
+        "ta": "y8EKWyEONkvRXZb7bXlGN",
+        "bn": "3kfRnrArlHmmGuI1eRy0",
+        "mr": "x4i8JAC8Vt9nwBuvyDhX",
+        "ml": "0NrhFS2fJ5gPa0Iclso0",
+        "te": "6yK2lubzcER0B55WVj1xS",
+        "gu": "24eGlHRQI1p9MzjathuL",
+        "pa": "MRLncDPss3oKNcDKrNHq",
+        "ur": "t4iu327wZMdSWAuGICs6",
+        "ar": "qoN0kxzOBSLnxEoSautM",
     }
 
     # AWS S3 & Offline Sync Hub (optional cloud sync — falls back to local folder/USB hub)

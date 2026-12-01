@@ -91,6 +91,7 @@ async def get_api_keys_route(_teacher: dict = Depends(get_current_teacher)) -> d
         "aws_region": settings.AWS_REGION,
         "aws_s3_bucket": settings.AWS_S3_BUCKET,
         "use_local_ollama": settings.USE_LOCAL_OLLAMA,
+        "stt_use_scribe": settings.STT_USE_SCRIBE,
     }
 
 
@@ -202,4 +203,5 @@ async def set_api_keys_route(
         "aws_region": settings.AWS_REGION,
         "aws_s3_bucket": settings.AWS_S3_BUCKET,
         "use_local_ollama": settings.USE_LOCAL_OLLAMA,
+        "stt_use_scribe": settings.STT_USE_SCRIBE,
     }
