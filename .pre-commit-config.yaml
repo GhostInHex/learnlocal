@@ -43,9 +43,10 @@ repos:
       - id: ruff-format
         types: [python]
 
-  - repo: https://github.com/compilerla/conventional-pre-commit
-    rev: v3.4.0
+  - repo: local
     hooks:
-      - id: conventional-pre-commit
+      - id: whackiest-commit-msg
+        name: whackiest commit prefix
+        entry: python tools/whackiest/validate_commit_msg.py
+        language: system
         stages: [commit-msg]
-        args: []
