@@ -399,4 +399,4 @@ def test_resolve_voice_picks_up_live_voice_change():
     finally:
         settings.ELEVENLABS_VOICES_BY_LANGUAGE.clear()
         settings.ELEVENLABS_VOICES_BY_LANGUAGE.update(original)
-        tts_client.rebuild_voice_registry()
+        tts_client.build_voice_registry()

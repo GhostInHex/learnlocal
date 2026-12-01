@@ -152,48 +152,14 @@ TWELVE_LANGUAGES: tuple[str, ...] = (
     "ar",
 )
 
-# Immutable templates captured at import time. The live registry re-pins
-# elevenlabs_voice_id from current settings on every resolve so a voice
-# change via POST /api/settings/api-keys reaches synthesis without restart.
-# Freezing the templates (not the live registry) keeps the unknown-code
-# fallback pinned to the startup English voice instead of chasing live
-# defaults.
-_TEMPLATES: dict[str, VoiceRecord] = dict(VOICE_REGISTRY)
-
-
-def build_voice_registry() -> dict[str, VoiceRecord]:
-    """Return a fresh registry with voice ids re-pinned from live settings."""
-    registry: dict[str, VoiceRecord] = {}
-    for code, template in _TEMPLATES.items():
-        voice_id = settings.ELEVENLABS_VOICES_BY_LANGUAGE.get(
-            code, settings.ELEVENLABS_VOICE_ID
-        )
-        registry[code] = VoiceRecord(
-            elevenlabs_voice_id=voice_id,
-            piper_voice=template.piper_voice,
-            mms_model_id=template.mms_model_id,
-            engine_priority=template.engine_priority,
-        )
-    return registry
-
-
-def rebuild_voice_registry() -> dict[str, VoiceRecord]:
-    """Rebuild the live registry in place, re-pinning voice ids from settings."""
-    fresh = build_voice_registry()
-    VOICE_REGISTRY.clear()
-    VOICE_REGISTRY.update(fresh)
-    return VOICE_REGISTRY
-
-
 def resolve_voice(language: str) -> VoiceRecord:
     """Return the registry record for a language, falling back to English."""
-    rebuild_voice_registry()
     code = normalize_language_code(language)
     registry = _get_registry()
     record = registry.get(code)
     if record is not None:
         return record
-return _TEMPLATES["en"]
+    return registry["en"]
 
 
 _executor = concurrent.futures.ThreadPoolExecutor(
@@ -209,7 +175,6 @@ _mms_unavailable: set[str] = set()
 
 def get_tts_status() -> dict:
     """Return offline TTS asset readiness without loading synthesis models."""
-    rebuild_voice_registry()
     voices_dir = Path(settings.VOICES_DIR)
     piper_binary = Path(settings.PIPER_BINARY)
     voice_files = list(voices_dir.glob("*.onnx")) if voices_dir.exists() else []
