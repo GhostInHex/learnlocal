@@ -10,6 +10,8 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -144,13 +146,16 @@ def test_backend_user_strings_have_no_brand_leaks():
 
 
 # ── Route tests (need app venv) ───────────────────────────
+#
+# NOTE: heavy imports (app.main, app.core.config) are function-local on
+# purpose. test_groq_routing.py swaps sys.modules["app.core.config"] at
+# collection time and test_hackathon_features.py restores it; importing the
+# app at this module's top would bind a stale settings object and break
+# every DB-path override in the suite. Collection-time imports here must
+# stay limited to stdlib + app.core.* (which never touch app.core.config).
 
 try:
-    import pytest
-    from fastapi.testclient import TestClient
-
-    from app.core.config import settings
-    from app.main import app as _fastapi_app
+    from fastapi.testclient import TestClient  # noqa: F401
 
     _HAVE_APP = True
 except Exception:  # pragma: no cover - venv-only
@@ -178,7 +183,10 @@ def _teacher_and_students(tc, names=("Ravi", "Meera", "Asha")):
 
 @requires_app
 def test_report_card_pdf_and_sms(tmp_path, monkeypatch):
-    from app.services import db as _db
+    from fastapi.testclient import TestClient
+
+    from app.core.config import settings
+    from app.main import app as _fastapi_app
 
     monkeypatch.setattr(settings, "DB_PATH", str(tmp_path / "t.db"))
     with TestClient(_fastapi_app) as tc:
@@ -197,6 +205,11 @@ def test_report_card_pdf_and_sms(tmp_path, monkeypatch):
 
 @requires_app
 def test_reteach_plan_and_practice_focus(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.core.config import settings
+    from app.main import app as _fastapi_app
+
     monkeypatch.setattr(settings, "DB_PATH", str(tmp_path / "t.db"))
     with TestClient(_fastapi_app) as tc:
         headers, ids = _teacher_and_students(tc)
