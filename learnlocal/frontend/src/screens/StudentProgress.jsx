@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { getStudentProgress, exportStudentWithPin, deleteStudent } from '../api/client'
+import { getStudentProgress, exportStudentWithPin, deleteStudent, downloadReportCard, getReportCardSms } from '../api/client'
 import { FileZip, DownloadSimple, WarningCircle } from '@phosphor-icons/react'
 import MasteryBadge from '../components/MasteryBadge'
 import FormattedText from '../components/FormattedText'
@@ -106,6 +106,12 @@ export default function StudentProgress() {
     queryFn: () => getStudentProgress(studentId),
   })
 
+  // Report card (parent one-pager) states
+  const [cardBusy, setCardBusy] = useState(false)
+  const [cardError, setCardError] = useState('')
+  const [smsText, setSmsText] = useState('')
+  const [smsBusy, setSmsBusy] = useState(false)
+
   // Export handler
   async function submitExport() {
     if (!exportPin) return
@@ -139,8 +145,33 @@ export default function StudentProgress() {
     }
   }
 
-  async function handleGenerateReport() {
-    if (streaming) {
+  async function handleDownloadCard() {
+    setCardBusy(true)
+    setCardError('')
+    try {
+      await downloadReportCard(studentId, reportLang)
+    } catch (err) {
+      setCardError(err.message || 'The card did not download - please try again.')
+    } finally {
+      setCardBusy(false)
+    }
+  }
+
+  async function handleCopySms() {
+    setSmsBusy(true)
+    try {
+      const res = await getReportCardSms(studentId, reportLang)
+      const text = res.sms || ''
+      setSmsText(text)
+      if (navigator.clipboard) await navigator.clipboard.writeText(text)
+    } catch (_) {
+      setSmsText('')
+    } finally {
+      setSmsBusy(false)
+    }
+  }
+
+  async function handleGenerateReport() {    if (streaming) {
       abortRef.current?.abort()
       return
     }
@@ -311,6 +342,36 @@ export default function StudentProgress() {
               </div>
             )
           }
+        </section>
+
+        {/* Parent report card */}
+        <section style={card}>
+          <h2 style={sectionHead}>Report Card for Home</h2>
+          <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginTop: 0 }}>
+            A one-page summary to share with parents — works on paper, no internet needed.
+          </p>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={handleDownloadCard}
+              disabled={cardBusy}
+              style={{ padding: '8px 20px', minHeight: 40, background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer', opacity: cardBusy ? 0.7 : 1 }}
+            >
+              {cardBusy ? 'Preparing…' : 'Download Report Card (PDF)'}
+            </button>
+            <button
+              type="button"
+              onClick={handleCopySms}
+              disabled={smsBusy}
+              style={{ padding: '8px 20px', minHeight: 40, background: 'var(--color-surface-2)', color: 'var(--color-text)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer' }}
+            >
+              {smsBusy ? 'Copying…' : 'Copy SMS Summary'}
+            </button>
+          </div>
+          {cardError && <p style={{ color: 'var(--color-danger)', fontSize: '0.85rem' }}>{cardError}</p>}
+          {smsText && (
+            <pre style={{ background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: 12, fontSize: '0.85rem', whiteSpace: 'pre-wrap', marginTop: 12 }}>{smsText}</pre>
+          )}
         </section>
 
         {/* AI Report */}

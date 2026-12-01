@@ -22,6 +22,7 @@ from typing import Any
 from loguru import logger
 
 from app.core.config import settings
+from app.core.text_formatting import sanitize_display_name
 from app.services import db
 
 
@@ -309,6 +310,8 @@ async def import_roster_sync(payload: dict[str, Any]) -> dict[str, Any]:
         name = item.get("name")
         if not name:
             continue
+        # Roster data comes from another classroom: clean it like a signup.
+        name = sanitize_display_name(name)
         language = item.get("language") or "en"
         grade = normalize_grade_level(item.get("grade_level") or "7th")
         target = existing_by_id.get(sid) if sid else None

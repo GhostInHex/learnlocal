@@ -227,8 +227,31 @@ export function getTeacherAlerts() {
   return request('/api/teacher/alerts')
 }
 
+export function getReteachPlan() {
+  return request('/api/teacher/reteach-plan')
+}
+
+export function setPracticeFocus(topic) {
+  return request('/api/teacher/practice-focus', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ topic: topic || '' }),
+  })
+}
+
 export function getStudentProgress(studentId) {
   return request(`/api/students/${studentId}/progress`)
+}
+
+export async function downloadReportCard(studentId, language) {
+  const params = language ? `?language=${encodeURIComponent(language)}` : ''
+  const blob = await requestBlob(`/api/students/${studentId}/report-card${params}`)
+  await saveBlobAsPdf(blob, `LearnLocal_ReportCard_${studentId}.pdf`)
+}
+
+export function getReportCardSms(studentId, language) {
+  const params = language ? `?format=sms&language=${encodeURIComponent(language)}` : '?format=sms'
+  return request(`/api/students/${studentId}/report-card${params}`)
 }
 
 export function getHealth() {

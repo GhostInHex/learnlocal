@@ -554,7 +554,7 @@ export default function StudentSession() {
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontWeight: 800, fontSize: '1.08rem' }}>Your Tutor</div>
             <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
-              Gemma 4 E2B · {languageName}
+              LearnLocal Tutor · {languageName}
             </div>
           </div>
           {currentTopic && <MasteryBadge level={topMastery?.level} />}
