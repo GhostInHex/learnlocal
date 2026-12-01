@@ -111,8 +111,13 @@ learnlocal/app/
   services/          Business logic. Calls go routes → services → db,
                      never backwards (a service importing a route is a bug
                      that breaks startup with a circular import).
-    db.py              The ONLY file that touches SQLite. One place for
-                       the WAL pragma and foreign-key enforcement.
+    db.py              Schema bootstrap (_SCHEMA_SQL, init_db) + facade that
+                       re-exports every repository function. Routes keep
+                       using `from app.services import db` unchanged.
+    repositories/      One repository class per aggregate (students,
+                       teachers, sessions, quizzes, materials,
+                       scheduling, live, system) plus base.py with the
+                       shared connection helper. Same SQLite tables.
     model_client.py    Routing + network state + ModelClient facade. Provider
                        HTTP lives in services/providers/ (OllamaAdapter,
                        GeminiAdapter, GroqAdapter). See "Routing" below.
