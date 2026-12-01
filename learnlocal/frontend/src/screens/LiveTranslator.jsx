@@ -9,7 +9,8 @@ import ListenIdle from '../features/liveTranslator/ListenIdle'
 import ListenRecording from '../features/liveTranslator/ListenRecording'
 import ListenNotes from '../features/liveTranslator/ListenNotes'
 import LiveClassSession from '../features/liveTranslator/LiveClassSession'
-import { cleanChunkOutput, cleanOutput, useTTS } from '../features/liveTranslator/shared'
+import { cleanChunkOutput, cleanOutput } from '../features/liveTranslator/shared'
+import { useTTS } from '../hooks/useTTS'
 
 // ── Main component ──
 export default function LiveTranslator() {
@@ -46,6 +47,7 @@ export default function LiveTranslator() {
   const [recordingTab, setRecordingTab] = useState('translation')
   const [notesTab, setNotesTab] = useState('notes')
   const isCompact = viewportWidth < 860
+  const tts = useTTS()
 
   // ── Shared Live Class Together (teacher-led) join state ─────────────────
   const [activeSessions, setActiveSessions] = useState([])

@@ -5,7 +5,8 @@ import {
   ArrowsOutSimple as Maximize2,
 } from '@phosphor-icons/react'
 import Spinner from '../../components/Spinner'
-import { C, renderMarkdown, SkeletonLines, TTSButton } from './shared'
+import { C, renderMarkdown, SkeletonLines } from './shared'
+import TtsButton from '../../components/TtsButton'
 
 export default function ExplainPanel({
   mainPanel,
@@ -18,8 +19,6 @@ export default function ExplainPanel({
   hasQuestions,
   historyScrollRef,
   searchInputRef,
-  speak,
-  playingPanel,
   onSetSearchQuery,
   onSubmitSearch,
   onAsk,
@@ -35,7 +34,7 @@ export default function ExplainPanel({
         <Sparkles size={13} color={C.primary} />
         <span className="tl-mini-title">Your Tutor</span>
         {anyStreaming && <Spinner size={12} color={C.primary} />}
-        <TTSButton speak={speak} playingPanel={playingPanel} panelName="explain" text={latestSpoken} language={targetLanguage} small />
+        <TtsButton text={latestSpoken} language={targetLanguage} panelId="tl-explain-mini" small />
         <Maximize2 size={12} color={C.textSecondary} style={{ flexShrink: 0 }} />
       </div>
 
@@ -89,7 +88,7 @@ export default function ExplainPanel({
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 16, flexShrink: 0 }}>
         <Sparkles size={18} color={C.primary} />
         <span className="tl-title">Your Tutor</span>
-        <TTSButton speak={speak} playingPanel={playingPanel} panelName="explain" text={latestSpoken} language={targetLanguage} />
+        <TtsButton text={latestSpoken} language={targetLanguage} panelId="tl-explain" />
         {hasQuestions && (
           <button onClick={onBackToSummary} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: C.primary, cursor: 'pointer', fontSize: 13 }}>
             Back to the summary

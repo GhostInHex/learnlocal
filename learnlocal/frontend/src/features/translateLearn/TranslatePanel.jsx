@@ -9,7 +9,8 @@ import {
 } from '@phosphor-icons/react'
 import FormattedText from '../../components/FormattedText'
 import Spinner from '../../components/Spinner'
-import { C, langName, SkeletonLines, TTSButton } from './shared'
+import { C, langName, SkeletonLines } from './shared'
+import TtsButton from '../../components/TtsButton'
 
 export default function TranslatePanel({
   mainPanel,
@@ -23,8 +24,6 @@ export default function TranslatePanel({
   tooltipPos,
   highlightedText,
   isDownloadingPdf,
-  speak,
-  playingPanel,
   onSetCurrentPage,
   onTranslateMouseUp,
   onExplainHighlight,
@@ -39,7 +38,7 @@ export default function TranslatePanel({
         <span className="tl-mini-title">In Your Language</span>
         {pageCount > 1 && <span style={{ fontSize: 10, background: C.primaryLight, color: C.primary, borderRadius: 'var(--radius-frame)', padding: 'var(--space-1) var(--space-1)' }}>{currentPage}/{pageCount}</span>}
         {appState === 'translating' && <Spinner size={12} color={C.primary} />}
-        <TTSButton speak={speak} playingPanel={playingPanel} panelName="translate" text={translatedText} language={targetLanguage} small />
+        <TtsButton text={translatedText} language={targetLanguage} panelId="tl-translate-mini" small />
         {translatedText && <button onClick={e => { e.stopPropagation(); onDownload() }} disabled={isDownloadingPdf} title={isDownloadingPdf ? 'Getting your PDF ready' : 'Save as PDF'} style={{ background: 'transparent', border: 'none', cursor: isDownloadingPdf ? 'default' : 'pointer', color: isDownloadingPdf ? C.primary : C.textSecondary, padding: 4, display: 'flex', alignItems: 'center', flexShrink: 0, opacity: isDownloadingPdf ? 0.8 : 1 }}>{isDownloadingPdf ? <Spinner size={14} color={C.primary} /> : <Download size={14} />}</button>}
         <Maximize2 size={12} color={C.textSecondary} style={{ flexShrink: 0 }} />
       </div>
@@ -65,7 +64,7 @@ export default function TranslatePanel({
         <ArrowRight size={14} color={C.textSecondary} />
         <span style={{ fontSize: 14, fontWeight: 500, color: C.textPrimary }}>{langName(languages, targetLanguage)}</span>
         {appState === 'translating' && <Spinner size={15} color={C.primary} />}
-        <TTSButton speak={speak} playingPanel={playingPanel} panelName="translate" text={translatedText} language={targetLanguage} />
+        <TtsButton text={translatedText} language={targetLanguage} panelId="tl-translate" />
         {translatedText && (
           <button onClick={onDownload} disabled={isDownloadingPdf} title={isDownloadingPdf ? 'Getting your PDF ready' : 'Save as PDF'}
             style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', background: 'transparent', border: `1px solid ${C.border}`, borderRadius: 'var(--radius-soft)', padding: 'var(--space-1) var(--space-2)', fontSize: 13, color: isDownloadingPdf ? C.primary : C.textSecondary, cursor: isDownloadingPdf ? 'default' : 'pointer', opacity: isDownloadingPdf ? 0.8 : 1 }}>

@@ -15,7 +15,8 @@ import {
 } from '@phosphor-icons/react'
 import LanguageSelect from '../../components/LanguageSelect'
 import Spinner from '../../components/Spinner'
-import { C, langName, sessionDateLabel, sessionPreview, TTSButton } from './shared'
+import { C, langName, sessionDateLabel, sessionPreview } from './shared'
+import TtsButton from '../../components/TtsButton'
 
 export default function UploadPanel({
   mainPanel,
@@ -38,8 +39,6 @@ export default function UploadPanel({
   openingSession,
   detectedSourceLanguage,
   sourceReadLanguage,
-  speak,
-  playingPanel,
   onSetPasteText,
   onSetPasteMode,
   onReset,
@@ -64,7 +63,7 @@ export default function UploadPanel({
           {material ? (material.type === 'text' ? 'Typed text' : 'Your file') : 'Nothing added yet'}
         </span>
         {(appState === 'uploading' || appState === 'translating') && <Spinner size={12} color={C.primary} />}
-        <TTSButton speak={speak} playingPanel={playingPanel} panelName="upload" text={pasteText || material?.preview || ''} language={sourceReadLanguage} small />
+        <TtsButton text={pasteText || material?.preview || ''} language={sourceReadLanguage} panelId="tl-upload-mini" small />
         <Maximize2 size={12} color={C.textSecondary} style={{ flexShrink: 0 }} />
       </div>
       {material ? (
@@ -93,7 +92,7 @@ export default function UploadPanel({
         <BookOpen size={22} color={C.primary} />
         <Globe size={18} color={C.primary} />
         <span style={{ fontSize: 17, fontWeight: 500, color: C.textPrimary }}>Read in Your Language</span>
-        {material && <TTSButton speak={speak} playingPanel={playingPanel} panelName="upload" text={pasteText || material?.preview || ''} language={sourceReadLanguage} />}
+        {material && <TtsButton text={pasteText || material?.preview || ''} language={sourceReadLanguage} panelId="tl-upload" />}
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           {pasteMode && (
             <button onClick={() => onSetPasteMode(false)}

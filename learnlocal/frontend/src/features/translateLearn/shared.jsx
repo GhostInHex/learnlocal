@@ -1,4 +1,3 @@
-import { SpeakerHigh as Volume2, StopCircle } from '@phosphor-icons/react'
 import FormattedText from '../../components/FormattedText'
 import Spinner from '../../components/Spinner'
 
@@ -69,16 +68,3 @@ export function SkeletonLines() {
   )
 }
 
-export function TTSButton({ speak, playingPanel, panelName, text, language, small }) {
-  const isPlaying = playingPanel === panelName
-  const size = small ? 14 : 18
-  return (
-    <button
-      onClick={e => { e.stopPropagation(); speak(text, language, panelName) }}
-      disabled={!text || text.trim().length === 0}
-      title={isPlaying ? 'Stop reading' : 'Listen to this'}
-      style={{ background: 'transparent', border: 'none', cursor: text ? 'pointer' : 'default', color: isPlaying ? C.primary : C.textSecondary, padding: 4, borderRadius: 'var(--radius-soft)', display: 'flex', alignItems: 'center', opacity: text ? 1 : 0.4, flexShrink: 0 }}>
-      {isPlaying ? <StopCircle size={size} /> : <Volume2 size={size} />}
-    </button>
-  )
-}

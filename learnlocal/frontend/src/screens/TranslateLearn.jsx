@@ -521,8 +521,6 @@ export default function TranslateLearn() {
       openingSession={openingSession}
       detectedSourceLanguage={detectedSourceLanguage}
       sourceReadLanguage={sourceReadLanguage}
-      speak={speakText}
-      playingPanel={playingPanel}
       onSetPasteText={setPasteText}
       onSetPasteMode={setPasteMode}
       onReset={handleReset}
@@ -552,8 +550,6 @@ export default function TranslateLearn() {
       tooltipPos={tooltipPos}
       highlightedText={highlightedText}
       isDownloadingPdf={isDownloadingPdf}
-      speak={speakText}
-      playingPanel={playingPanel}
       onSetCurrentPage={setCurrentPage}
       onTranslateMouseUp={onTranslateMouseUp}
       onExplainHighlight={(text) => { setTooltipPos(null); handleAsk(`Explain: "${text}"`, text) }}
@@ -573,8 +569,6 @@ export default function TranslateLearn() {
       hasQuestions={hasQuestions}
       historyScrollRef={historyScrollRef}
       searchInputRef={searchInputRef}
-      speak={speakText}
-      playingPanel={playingPanel}
       onSetSearchQuery={setSearchQuery}
       onSubmitSearch={submitMiniSearch}
       onAsk={handleAsk}
