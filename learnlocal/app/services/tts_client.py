@@ -152,15 +152,48 @@ TWELVE_LANGUAGES: tuple[str, ...] = (
     "ar",
 )
 
+# Immutable templates captured at import time. The live registry re-pins
+# elevenlabs_voice_id from current settings on every resolve so a voice
+# change via POST /api/settings/api-keys reaches synthesis without restart.
+# Freezing the templates (not the live registry) keeps the unknown-code
+# fallback pinned to the startup English voice instead of chasing live
+# defaults.
+_TEMPLATES: dict[str, VoiceRecord] = dict(VOICE_REGISTRY)
+
+
+def build_voice_registry() -> dict[str, VoiceRecord]:
+    """Return a fresh registry with voice ids re-pinned from live settings."""
+    registry: dict[str, VoiceRecord] = {}
+    for code, template in _TEMPLATES.items():
+        voice_id = settings.ELEVENLABS_VOICES_BY_LANGUAGE.get(
+            code, settings.ELEVENLABS_VOICE_ID
+        )
+        registry[code] = VoiceRecord(
+            elevenlabs_voice_id=voice_id,
+            piper_voice=template.piper_voice,
+            mms_model_id=template.mms_model_id,
+            engine_priority=template.engine_priority,
+        )
+    return registry
+
+
+def rebuild_voice_registry() -> dict[str, VoiceRecord]:
+    """Rebuild the live registry in place, re-pinning voice ids from settings."""
+    fresh = build_voice_registry()
+    VOICE_REGISTRY.clear()
+    VOICE_REGISTRY.update(fresh)
+    return VOICE_REGISTRY
+
 
 def resolve_voice(language: str) -> VoiceRecord:
     """Return the registry record for a language, falling back to English."""
+    rebuild_voice_registry()
     code = normalize_language_code(language)
     registry = _get_registry()
     record = registry.get(code)
     if record is not None:
         return record
-    return registry["en"]
+return _TEMPLATES["en"]
 
 
 _executor = concurrent.futures.ThreadPoolExecutor(
@@ -176,6 +209,7 @@ _mms_unavailable: set[str] = set()
 
 def get_tts_status() -> dict:
     """Return offline TTS asset readiness without loading synthesis models."""
+    rebuild_voice_registry()
     voices_dir = Path(settings.VOICES_DIR)
     piper_binary = Path(settings.PIPER_BINARY)
     voice_files = list(voices_dir.glob("*.onnx")) if voices_dir.exists() else []
@@ -544,11 +578,14 @@ async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, Non
 
     loop = asyncio.get_event_loop()
 
+    voice_path_str: str | None = None
     if record.piper_voice:
         voice_path = Path(settings.VOICES_DIR) / f"{record.piper_voice}.onnx"
         if not voice_path.exists():
             voice_path = Path(settings.VOICES_DIR) / "en_US-lessac-medium.onnx"
-        if not voice_path.exists():
+        if voice_path.exists():
+            voice_path_str = str(voice_path)
+        else:
             global _tts_no_voices_warned
             if not _tts_no_voices_warned:
                 logger.warning(
@@ -556,13 +593,13 @@ async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, Non
                     settings.VOICES_DIR,
                 )
                 _tts_no_voices_warned = True
-            return
-        voice_path_str = str(voice_path)
-        for sentence in sentences:
-            cached = await _elevenlabs_speak_or_cache(sentence, code)
-            if cached:
-                yield cached
-                continue
+
+    for sentence in sentences:
+        cached = await _elevenlabs_speak_or_cache(sentence, code)
+        if cached:
+            yield cached
+            continue
+        if voice_path_str is not None:
             try:
                 wav = await loop.run_in_executor(
                     _executor, _piper_speak_sync, voice_path_str, sentence
@@ -571,12 +608,9 @@ async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, Non
                     yield wav
             except Exception as e:
                 logger.error("TTS piper error: {}", e)
-    else:
-        for sentence in sentences:
+        elif not record.piper_voice:
             try:
-                wav = await _elevenlabs_speak_or_cache(
-                    sentence, code
-                ) or await _mms_speak(sentence, record.mms_model_id)
+                wav = await _mms_speak(sentence, record.mms_model_id)
                 if wav:
                     yield wav
             except Exception as e:
