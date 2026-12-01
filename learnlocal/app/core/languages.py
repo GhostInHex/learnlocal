@@ -108,6 +108,16 @@ _ORDERED_LANGUAGE_ENTRIES: tuple[tuple[str, str], ...] = (
     ("my", "MM"),
 )
 
+# Canonical public code per normalized code. Only "zh-tw" needs it:
+# the dropdown used to serve "zh-TW" and clients stored that form.
+_CANONICAL_DISPLAY_CODE: dict[str, str] = {"zh-tw": "zh-TW"}
+
+
+def display_code(code: str) -> str:
+    """Return the public dropdown code for a normalized code."""
+    return _CANONICAL_DISPLAY_CODE.get(code, code)
+
+
 # Flags for every remaining supported language, carried over from the old
 # dropdown list so the A-to-Z tail keeps its flags. A blank means no flag.
 _REMAINING_FLAGS: dict[str, str] = {
@@ -200,18 +210,23 @@ def supported_languages() -> list[dict[str, str]]:
     for code, flag in _ORDERED_LANGUAGE_ENTRIES:
         name = LANGUAGE_NAMES.get(code, code.upper())
         ordered.append(
-            {"code": code, "name": name, "flag": flag, "group": _language_group(code)}
+            {
+                "code": display_code(code),
+                "name": name,
+                "flag": flag,
+                "group": _language_group(code),
+            }
         )
 
     known = {entry["code"] for entry in ordered}
     rest = sorted(
-        (code for code in LANGUAGE_NAMES if code not in known),
+        (code for code in LANGUAGE_NAMES if display_code(code) not in known),
         key=lambda code: LANGUAGE_NAMES[code],
     )
     for code in rest:
         ordered.append(
             {
-                "code": code,
+                "code": display_code(code),
                 "name": LANGUAGE_NAMES[code],
                 "flag": _REMAINING_FLAGS.get(code, ""),
                 "group": "other",
