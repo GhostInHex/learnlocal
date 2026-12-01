@@ -25,7 +25,7 @@ function QuizTile({ quiz, completed, score, onStart }) {
         <button
           onClick={onStart}
           style={{
-            padding: '9px 18px', background: 'var(--color-primary)', color: '#fff',
+            padding: '9px 18px', background: 'var(--color-primary)', color: 'var(--text-inverse)',
             border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 600,
             cursor: 'pointer', fontSize: '0.88rem',
             display: 'inline-flex', alignItems: 'center', gap: 8,

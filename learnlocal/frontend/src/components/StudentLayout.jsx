@@ -79,7 +79,7 @@ function ChangePinModal({ studentId, onClose }) {
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(0,0,0,0.5)', display: 'grid', placeItems: 'center', padding: 18 }}>
+    <div style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', padding: 18 }}>
       <form onSubmit={submit} style={{ width: '100%', maxWidth: 340, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 18, padding: 22, display: 'grid', gap: 14, boxShadow: 'var(--shadow)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ width: 38, height: 38, borderRadius: 10, background: 'var(--accent-soft)', display: 'grid', placeItems: 'center', color: 'var(--accent)' }}>
@@ -144,7 +144,7 @@ const EXTRA_ITEMS = [
 const LIVE_QUIZ_ITEM = { to: '/join', label: 'Play a Live Quiz', Icon: GameController }
 
 export function avatarColor(name) {
-  const palette = ['#b5542c', '#b07e2b', '#5d8148', '#a85b47', '#75813f', '#96503a']
+  const palette = ['var(--hue-1-mark)', 'var(--hue-2-mark)', 'var(--hue-5-mark)', 'var(--fail-mark)', 'var(--hue-3-mark)', 'var(--hue-4-mark)']
   let h = 0
   for (const c of name || '') h = c.charCodeAt(0) + ((h << 5) - h)
   return palette[Math.abs(h) % palette.length]
@@ -256,7 +256,7 @@ function Sidebar({ studentId, student, onNavigate }) {
             height: 44,
             borderRadius: '50%',
             background: avatarColor(student?.name || ''),
-            color: '#fff',
+            color: 'var(--text-inverse)',
             display: 'grid',
             placeItems: 'center',
             fontWeight: 800,
@@ -322,7 +322,7 @@ function Sidebar({ studentId, student, onNavigate }) {
 
       {fontModalOpen && (
         <div
-          style={{ position: 'fixed', inset: 0, zIndex: 2200, background: 'rgba(0,0,0,0.5)', display: 'grid', placeItems: 'center', padding: 18 }}
+          style={{ position: 'fixed', inset: 0, zIndex: 2200, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', padding: 18 }}
           onClick={() => setFontModalOpen(false)}
         >
           <div
@@ -630,7 +630,7 @@ export default function StudentLayout() {
 
           {menuOpen && (
             <div
-              style={{ position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.55)', zIndex: 30 }}
+              style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', zIndex: 30 }}
               onClick={() => setMenuOpen(false)}
               aria-hidden
             />
@@ -676,7 +676,7 @@ export default function StudentLayout() {
         <div style={{
           position: 'fixed',
           inset: 0,
-          background: 'rgba(0, 0, 0, 0.5)',
+          background: 'var(--surface-overlay)',
                     display: 'grid',
           placeItems: 'center',
           zIndex: 3000,
@@ -689,7 +689,7 @@ export default function StudentLayout() {
             padding: '28px',
             maxWidth: '400px',
             width: '100%',
-            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.2)',
+            boxShadow: 'var(--elev-overlay)',
             display: 'grid',
             gap: '20px',
           }}>
