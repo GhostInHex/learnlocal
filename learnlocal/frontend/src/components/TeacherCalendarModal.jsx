@@ -96,8 +96,8 @@ export default function TeacherCalendarModal({ onClose }) {
 
   const isPending = createMut.isPending || updateMut.isPending
 
-  const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }
-  const modalStyle = { background: 'var(--color-surface)', borderRadius: 16, width: '100%', maxWidth: 900, maxHeight: '90vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', border: '1px solid var(--color-border)', boxShadow: '0 16px 48px rgba(0,0,0,0.2)' }
+  const overlayStyle = { position: 'fixed', inset: 0, background: 'var(--surface-overlay)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }
+  const modalStyle = { background: 'var(--color-surface)', borderRadius: 16, width: '100%', maxWidth: 900, maxHeight: '90vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', border: '1px solid var(--color-border)', boxShadow: 'var(--elev-overlay)' }
 
   return (
     <div style={overlayStyle} onMouseDown={e => e.target === e.currentTarget && onClose()}>
@@ -111,12 +111,12 @@ export default function TeacherCalendarModal({ onClose }) {
             {/* Month/Week toggle */}
             <div style={{ display: 'flex', border: '1px solid var(--color-border)', borderRadius: 8, overflow: 'hidden' }}>
               {['month', 'week'].map(v => (
-                <button key={v} onClick={() => setView(v)} style={{ padding: '5px 12px', border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: '0.8rem', background: view === v ? 'var(--accent)' : 'transparent', color: view === v ? '#fff' : 'var(--color-text-muted)', textTransform: 'capitalize' }}>
+                <button key={v} onClick={() => setView(v)} style={{ padding: '5px 12px', border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: '0.8rem', background: view === v ? 'var(--accent)' : 'transparent', color: view === v ? 'var(--text-inverse)' : 'var(--color-text-muted)', textTransform: 'capitalize' }}>
                   {v}
                 </button>
               ))}
             </div>
-            <button onClick={() => openCreate(null)} style={{ padding: '6px 12px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <button onClick={() => openCreate(null)} style={{ padding: '6px 12px', background: 'var(--accent)', color: 'var(--text-inverse)', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <Plus size={14} /> Add class
             </button>
             <button onClick={onClose} style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', padding: 6 }}>
@@ -146,13 +146,13 @@ export default function TeacherCalendarModal({ onClose }) {
                     const isToday = day.toDateString() === today.toDateString()
                     const dayEvs = eventsForDay(events, day)
                     return (
-                      <div key={i} onClick={() => openCreate(day)} style={{ minHeight: 72, padding: '4px 4px 2px', borderRadius: 6, border: `1px solid ${isToday ? 'var(--accent)' : 'var(--color-border)'}`, background: isToday ? 'rgba(181,84,44,0.06)' : 'var(--color-surface)', cursor: 'pointer', transition: 'background 0.1s' }}
+                      <div key={i} onClick={() => openCreate(day)} style={{ minHeight: 72, padding: '4px 4px 2px', borderRadius: 6, border: `1px solid ${isToday ? 'var(--accent)' : 'var(--color-border)'}`, background: isToday ? 'var(--accent-wash)' : 'var(--color-surface)', cursor: 'pointer', transition: 'background 0.1s' }}
                         onMouseEnter={e => { if (!isToday) e.currentTarget.style.background = 'var(--color-surface-2)' }}
                         onMouseLeave={e => { if (!isToday) e.currentTarget.style.background = 'var(--color-surface)' }}
                       >
                         <div style={{ fontSize: '0.75rem', fontWeight: isToday ? 700 : 400, color: isToday ? 'var(--accent)' : 'var(--color-text-muted)', marginBottom: 2 }}>{day.getDate()}</div>
                         {dayEvs.slice(0, 2).map((ev, ei) => (
-                          <div key={ei} onClick={e => { e.stopPropagation(); setViewingEvent(ev) }} title={ev.title} style={{ background: 'var(--accent)', color: '#fff', fontSize: '0.65rem', fontWeight: 600, borderRadius: 3, padding: '1px 4px', marginBottom: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' }}>
+                          <div key={ei} onClick={e => { e.stopPropagation(); setViewingEvent(ev) }} title={ev.title} style={{ background: 'var(--accent)', color: 'var(--text-inverse)', fontSize: '0.65rem', fontWeight: 600, borderRadius: 3, padding: '1px 4px', marginBottom: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' }}>
                             {ev.title}
                           </div>
                         ))}
@@ -171,12 +171,12 @@ export default function TeacherCalendarModal({ onClose }) {
                   return (
                     <div key={i} style={{ border: `1px solid ${isToday ? 'var(--accent)' : 'var(--color-border)'}`, borderRadius: 8, overflow: 'hidden', minHeight: 160 }}>
                       <div onClick={() => openCreate(day)} style={{ padding: '6px 8px', background: isToday ? 'var(--accent)' : 'var(--color-surface-2)', cursor: 'pointer', textAlign: 'center' }}>
-                        <div style={{ fontSize: '0.7rem', color: isToday ? 'rgba(255,255,255,0.8)' : 'var(--color-text-muted)' }}>{DAY_NAMES[day.getDay()]}</div>
-                        <div style={{ fontSize: '1rem', fontWeight: 700, color: isToday ? '#fff' : 'var(--color-text)' }}>{day.getDate()}</div>
+                        <div style={{ fontSize: '0.7rem', color: isToday ? 'var(--text-inverse)' : 'var(--color-text-muted)' }}>{DAY_NAMES[day.getDay()]}</div>
+                        <div style={{ fontSize: '1rem', fontWeight: 700, color: isToday ? 'var(--text-inverse)' : 'var(--color-text)' }}>{day.getDate()}</div>
                       </div>
                       <div style={{ padding: 4 }}>
                         {dayEvs.map((ev, ei) => (
-                          <div key={ei} onClick={() => setViewingEvent(ev)} style={{ background: 'var(--accent)', color: '#fff', fontSize: '0.7rem', fontWeight: 600, borderRadius: 4, padding: '4px 6px', marginBottom: 3, cursor: 'pointer' }}>
+                          <div key={ei} onClick={() => setViewingEvent(ev)} style={{ background: 'var(--accent)', color: 'var(--text-inverse)', fontSize: '0.7rem', fontWeight: 600, borderRadius: 4, padding: '4px 6px', marginBottom: 3, cursor: 'pointer' }}>
                             <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ev.title}</div>
                             <div style={{ opacity: 0.8, fontSize: '0.62rem' }}>{ev.start_datetime?.slice(11, 16)}</div>
                           </div>
@@ -217,11 +217,11 @@ export default function TeacherCalendarModal({ onClose }) {
                   <label style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: 3, marginTop: 10 }}>Ends *</label>
                   <input type="datetime-local" value={form.end_datetime} onChange={e => setForm(f => ({ ...f, end_datetime: e.target.value }))} style={fieldStyle} required />
 
-                  {formError && <div style={{ color: '#FF9800', fontSize: '0.8rem', marginTop: 8 }}>{formError}</div>}
+                  {formError && <div style={{ color: 'var(--warn-mark)', fontSize: '0.8rem', marginTop: 8 }}>{formError}</div>}
 
                   <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-                    <button type="submit" disabled={isPending} style={{ flex: 1, padding: '9px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 600, cursor: isPending ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                      {isPending ? <Spinner size={16} color="#fff" /> : editingId ? 'Keep these changes' : 'Add to calendar'}
+                    <button type="submit" disabled={isPending} style={{ flex: 1, padding: '9px', background: 'var(--accent)', color: 'var(--text-inverse)', border: 'none', borderRadius: 8, fontWeight: 600, cursor: isPending ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                      {isPending ? <Spinner size={16} color="var(--text-inverse)" /> : editingId ? 'Keep these changes' : 'Add to calendar'}
                     </button>
                     <button type="button" onClick={resetForm} style={{ padding: '9px 14px', background: 'none', border: '1px solid var(--color-border)', borderRadius: 8, cursor: 'pointer', color: 'var(--color-text-muted)' }}>
                       <X size={14} />
@@ -245,7 +245,7 @@ export default function TeacherCalendarModal({ onClose }) {
                     <button onClick={() => openEdit(viewingEvent)} style={{ flex: 1, padding: '8px', background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, color: 'var(--color-text)' }}>
                       <Pencil size={14} /> Make changes
                     </button>
-                    <button onClick={() => { if (window.confirm('Remove this class from the calendar?')) deleteMut.mutate(viewingEvent.id) }} style={{ padding: '8px 12px', background: '#FFF3E0', border: '1px solid #FFB74D', borderRadius: 8, cursor: 'pointer', color: '#FF9800', display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.85rem', fontWeight: 600 }}>
+                    <button onClick={() => { if (window.confirm('Remove this class from the calendar?')) deleteMut.mutate(viewingEvent.id) }} style={{ padding: '8px 12px', background: 'var(--warn-wash)', border: '1px solid var(--warn-line)', borderRadius: 8, cursor: 'pointer', color: 'var(--warn-text)', display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.85rem', fontWeight: 600 }}>
                       <Trash size={14} /> Remove
                     </button>
                   </div>
