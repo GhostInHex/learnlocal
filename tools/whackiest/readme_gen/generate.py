@@ -29,8 +29,17 @@ TEMPLATES: dict[str, list[str]] = {
 CATEGORY_SIGNALS: list[tuple[str, str, float]] = [
     (r"(model|training|dataset|embedding|inference|pipeline|\.ipynb|requirements.*torch|transformers)", "ai-ml", 2.0),
     (r"(payment|ledger|stripe|upi|transaction|kyc|bank|fintech)", "fintech", 2.0),
-    (r"(package\.json|vite|next\.config|app/|routes/|pages/|components/)", "web-app", 1.5),
+    (r"(package\.json|vite|next\.config|app/|routes/|pages/|components/|electron|pwa|frontend)", "web-app", 1.5),
     (r"(cli\.py|bin/|commands|argparse|click|commander)", "dev-tool", 1.5),
+]
+
+# explicit track/problem declarations in the brief override tree heuristics
+BRIEF_CATEGORY_HINTS: list[tuple[str, str]] = [
+    (r"offline-first|adaptive learning|rural schools|low-bandwidth|classroom", "web-app"),
+    (r"micro-credential|skill verification|vocational", "web-app"),
+    (r"job matching|job board|informal.*workers", "web-app"),
+    (r"fintech|transaction|payment ledger", "fintech"),
+    (r"developer tool|cli|sdk|integration", "dev-tool"),
 ]
 
 
@@ -52,8 +61,12 @@ def repo_tree(root: Path, limit: int = 200) -> list[str]:
 
 
 def detect_category(tree: list[str], brief: str) -> str:
+    bl = brief.lower()
+    for pattern, cat in BRIEF_CATEGORY_HINTS:
+        if re.search(pattern, bl):
+            return cat  # explicit problem statement wins over tree guesses
     scores = {"ai-ml": 0.0, "fintech": 0.0, "web-app": 0.0, "dev-tool": 0.0}
-    blob = "\n".join(tree) + "\n" + brief.lower()
+    blob = "\n".join(tree) + "\n" + bl
     for pattern, cat, weight in CATEGORY_SIGNALS:
         if re.search(pattern, blob, re.IGNORECASE):
             scores[cat] += weight
@@ -97,7 +110,11 @@ def read_brief(root: Path) -> str:
 
 def build_offline_readme(title: str, category: str, tech: list[str], brief: str, tree: list[str]) -> str:
     sections = TEMPLATES[category]
-    lines = [f"# {title}", "", f"> {brief.strip().splitlines()[0][:160] if brief.strip() else 'Auto-generated project README.'}", ""]
+    title = (title or "project").strip().replace("_", " ").replace("-", " ").title() or "Project"
+    brief_lines = [l.strip("# ").strip() for l in brief.strip().splitlines() if l.strip()] if brief.strip() else []
+    # skip markdown headings, use first real sentence
+    quote = next((l for l in brief_lines if len(l) > 20), "Auto-generated project README.")[:160]
+    lines = [f"# {title}", "", f"> {quote}", ""]
     lines += [f"- **Category:** {category}", f"- **Tech:** {', '.join(tech)}", ""]
     interesting = [t for t in tree if not t.startswith(("package-lock", ".git"))][:25]
     for s in sections:
@@ -163,7 +180,7 @@ def merge_readme(existing: str, auto: str) -> str:
 
 def main() -> int:
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd()
-    title = os.environ.get("PROJECT_TITLE", root.name)
+    title = os.environ.get("PROJECT_TITLE", "") or root.name
     tree = repo_tree(root)
     brief = read_brief(root)
     category = detect_category(tree, brief)

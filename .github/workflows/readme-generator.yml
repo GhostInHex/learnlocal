@@ -29,6 +29,7 @@ jobs:
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           HACKATHON_BRIEF: ${{ vars.HACKATHON_BRIEF }}
+          PROJECT_TITLE: LearnLocal
         run: python tools/whackiest/readme_gen/generate.py .
       - uses: stefanzweifel/git-auto-commit-action@v5
         with:
