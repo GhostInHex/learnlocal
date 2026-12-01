@@ -1,0 +1,4 @@
+# Vendored third-party fonts — licensed works, not LearnLocal code.
+# Scanners should treat these as dependencies, not copied sources.
+learnlocal/data/fonts/** linguist-vendored
+learnlocal/frontend/public/fonts/** linguist-vendored
