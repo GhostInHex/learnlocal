@@ -1,4 +1,5 @@
 """Persistent cache helpers for generated educational artifacts."""
+
 from __future__ import annotations
 
 import hashlib
@@ -36,8 +37,12 @@ def hash_text(value: str) -> str:
     return hashlib.sha256((value or "").encode("utf-8")).hexdigest()
 
 
-def make_cache_key(feature: str, payload: dict[str, Any], prompt_version: str = "v1") -> str:
-    source = stable_json({"feature": feature, "prompt_version": prompt_version, **payload})
+def make_cache_key(
+    feature: str, payload: dict[str, Any], prompt_version: str = "v1"
+) -> str:
+    source = stable_json(
+        {"feature": feature, "prompt_version": prompt_version, **payload}
+    )
     digest = hash_text(source)
     return f"{feature}:{prompt_version}:{digest}"
 
@@ -53,7 +58,9 @@ async def get_text(cache_key: str, feature: str = "") -> str | None:
         return hit
     row = await db.get_generated_cache(cache_key)
     if not row:
-        telemetry.record_cache_event(feature=feature or "generated_cache", cache_status="miss")
+        telemetry.record_cache_event(
+            feature=feature or "generated_cache", cache_status="miss"
+        )
         return None
     value = row.get("payload") or ""
     _l1_set(cache_key, value)

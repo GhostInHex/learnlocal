@@ -56,7 +56,12 @@ def test_groq_key_marks_auto_mode_as_cloud(monkeypatch):
 
 def test_text_generation_uses_groq_when_it_is_the_cloud_provider(monkeypatch):
     async def cloud_status():
-        return {"connected": True, "latency_ms": 25, "use_26b": True, "cloud_provider": "groq"}
+        return {
+            "connected": True,
+            "latency_ms": 25,
+            "use_26b": True,
+            "cloud_provider": "groq",
+        }
 
     captured = {}
 
@@ -69,12 +74,15 @@ def test_text_generation_uses_groq_when_it_is_the_cloud_provider(monkeypatch):
     monkeypatch.setattr(module.model_client, "_groq_stream", groq_stream)
 
     async def collect_reply():
-        return [token async for token in module.route_generate(
-            "Explain fractions",
-            module.ROUTE_ADMIN,
-            system_prompt="Teach clearly.",
-            profile="admin_balanced",
-        )]
+        return [
+            token
+            async for token in module.route_generate(
+                "Explain fractions",
+                module.ROUTE_ADMIN,
+                system_prompt="Teach clearly.",
+                profile="admin_balanced",
+            )
+        ]
 
     reply = asyncio.run(collect_reply())
 

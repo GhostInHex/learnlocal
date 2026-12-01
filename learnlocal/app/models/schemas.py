@@ -1,6 +1,7 @@
 """
 app/models/schemas.py — Pydantic request/response schemas for all API endpoints.
 """
+
 from pydantic import BaseModel, Field
 
 

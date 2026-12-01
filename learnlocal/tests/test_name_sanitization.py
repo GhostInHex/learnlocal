@@ -4,6 +4,7 @@ A hostile display name must not be able to steer the tutor. Names are
 sanitized at write time and neutralized (quoted as data) where they are
 interpolated into AI prompts.
 """
+
 from app.core.prompts import build_system_prompt
 from app.core.text_formatting import sanitize_display_name
 
@@ -61,9 +62,7 @@ def test_system_prompt_quotes_name_as_data():
     # The cleaned name is still there, in quotes.
     assert f'"{clean}"' in prompt
     # No attacker-controlled newlines smuggled into the prompt via the name.
-    name_line = next(
-        line for line in prompt.splitlines() if "Preferred name" in line
-    )
+    name_line = next(line for line in prompt.splitlines() if "Preferred name" in line)
     assert "Ignore" in name_line  # same line: cannot break out
 
 

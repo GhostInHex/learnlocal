@@ -5,6 +5,7 @@ Kept free of heavy imports so unit tests can run without the app venv.
 The route in app/api/routes/teacher.py supplies candidates from
 db.get_reteach_candidates() and returns build_reteach_plan().
 """
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -12,16 +13,43 @@ from datetime import datetime
 # Keyword → concrete classroom activity. Topics are free-form teacher text,
 # so match loosely and fall back to a generic activity when nothing hits.
 RETEACH_ACTIVITIES: list[tuple[str, str]] = [
-    ("fraction", "Concrete manipulatives: paper folding and sharing snacks — show, don't tell, then pair practice."),
-    ("decimal", "Place-value chart race on the board, then partner worksheets with money examples."),
-    ("algebra", "Balance-scale demo with real objects, then solve two guided equations in pairs."),
-    ("geometry", "Draw-and-label relay: teams sketch shapes from word clues, then measure together."),
-    ("photosynthesis", "Draw-and-label relay of the leaf cycle, then act out sun–water–air roles."),
-    ("evaporation", "Bowl-of-water observation demo, then pairs sequence the water-cycle steps on cards."),
-    ("grammar", "Sentence-building cards: pairs assemble and fix one sentence at a time."),
+    (
+        "fraction",
+        "Concrete manipulatives: paper folding and sharing snacks — show, don't tell, then pair practice.",
+    ),
+    (
+        "decimal",
+        "Place-value chart race on the board, then partner worksheets with money examples.",
+    ),
+    (
+        "algebra",
+        "Balance-scale demo with real objects, then solve two guided equations in pairs.",
+    ),
+    (
+        "geometry",
+        "Draw-and-label relay: teams sketch shapes from word clues, then measure together.",
+    ),
+    (
+        "photosynthesis",
+        "Draw-and-label relay of the leaf cycle, then act out sun–water–air roles.",
+    ),
+    (
+        "evaporation",
+        "Bowl-of-water observation demo, then pairs sequence the water-cycle steps on cards.",
+    ),
+    (
+        "grammar",
+        "Sentence-building cards: pairs assemble and fix one sentence at a time.",
+    ),
     ("reading", "Echo reading in pairs, then one retell-back question per student."),
-    ("multiplication", "Array building with bottle caps, then chant-and-write fact pairs."),
-    ("division", "Share-out circles with counters, then two guided problems on slates."),
+    (
+        "multiplication",
+        "Array building with bottle caps, then chant-and-write fact pairs.",
+    ),
+    (
+        "division",
+        "Share-out circles with counters, then two guided problems on slates.",
+    ),
 ]
 
 
@@ -58,7 +86,9 @@ def build_reteach_plan(candidates: list[dict], total_students: int) -> dict:
                 "affected_count": len(affected),
                 "suggested_activity": reteach_activity(c.get("topic", "")),
                 "suggested_grouping": grouping,
-                "estimated_minutes": 30 if len(affected) > 8 else (20 if len(affected) > 3 else 15),
+                "estimated_minutes": 30
+                if len(affected) > 8
+                else (20 if len(affected) > 3 else 15),
             }
         )
     return {

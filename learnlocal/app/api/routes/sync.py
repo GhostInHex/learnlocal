@@ -2,6 +2,7 @@
 app/api/routes/sync.py — Content Packs (S3), AWS S3 / USB Hub Sync (S2),
 and Multi-Classroom Roster Sync endpoints.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -34,7 +35,9 @@ async def push_to_hub(
 
 
 @router.post("/pull")
-async def pull_from_hub(_teacher: dict = Depends(get_current_teacher)) -> dict[str, Any]:
+async def pull_from_hub(
+    _teacher: dict = Depends(get_current_teacher),
+) -> dict[str, Any]:
     return await sync_service.sync_pull_from_hub()
 
 
@@ -48,7 +51,9 @@ async def export_pack(
     return Response(
         content=pack_bytes,
         media_type="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="learnlocal_{slug}.learnpack.zip"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="learnlocal_{slug}.learnpack.zip"'
+        },
     )
 
 
@@ -59,15 +64,21 @@ async def import_pack(
 ) -> dict[str, Any]:
     raw = await file.read()
     if len(raw) > 20 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Content pack exceeds 20 MB upload limit.")
+        raise HTTPException(
+            status_code=400, detail="Content pack exceeds 20 MB upload limit."
+        )
     try:
-        return await sync_service.import_content_pack(raw, uploaded_by=teacher.get("username") or "teacher")
+        return await sync_service.import_content_pack(
+            raw, uploaded_by=teacher.get("username") or "teacher"
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/roster/export")
-async def export_roster(_teacher: dict = Depends(get_current_teacher)) -> dict[str, Any]:
+async def export_roster(
+    _teacher: dict = Depends(get_current_teacher),
+) -> dict[str, Any]:
     return await sync_service.export_roster_sync()
 
 

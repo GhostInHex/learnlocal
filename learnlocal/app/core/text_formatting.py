@@ -4,13 +4,20 @@ Output cleanup helpers for AI-generated educational text.
 These helpers are deliberately model-agnostic. They clean presentation syntax
 that small and large models may emit, without changing routing or model APIs.
 """
+
 from __future__ import annotations
 
 import re
 import unicodedata
 
-_SUBSCRIPT = str.maketrans("0123456789+-=()", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089\u208a\u208b\u208c\u208d\u208e")
-_SUPERSCRIPT = str.maketrans("0123456789+-=()", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207a\u207b\u207c\u207d\u207e")
+_SUBSCRIPT = str.maketrans(
+    "0123456789+-=()",
+    "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089\u208a\u208b\u208c\u208d\u208e",
+)
+_SUPERSCRIPT = str.maketrans(
+    "0123456789+-=()",
+    "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207a\u207b\u207c\u207d\u207e",
+)
 
 
 def _sub_digits(value: str) -> str:

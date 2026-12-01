@@ -3,6 +3,7 @@ app/core/config.py — centralised configuration via pydantic-settings BaseSetti
 
 All other files import `settings` from here. No file may read os.environ directly.
 """
+
 import os
 import sys
 

@@ -6,13 +6,14 @@ Designed for potato-mode hardware: uses existing teacher quizzes, materials,
 class notes, and generated_cache first so Daily Practice loads instantaneously
 without blocking the local LLM.
 """
+
 from __future__ import annotations
 
 import asyncio
-import json
-from datetime import datetime
 import difflib
+import json
 import re
+from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
@@ -61,88 +62,162 @@ def _fallback_practice_questions(
 ) -> list[dict[str, Any]]:
     """Deterministic, zero-latency practice questions when quizzes/LLM are absent."""
     bank = [
-        ("Mathematics", "What is 3/4 + 1/4?", ["1", "3/8", "4/8", "2"], "1",
-         "Both fractions already share the same denominator (4). Add the numerators: 3 + 1 = 4, and 4/4 = 1."),
-        ("Mathematics", "If a bag has 24 mangoes shared equally among 6 students, how many does each get?", ["4", "6", "3", "5"], "4",
-         "Divide 24 by 6: 24 / 6 = 4 mangoes per student."),
-        ("Mathematics", "What is the perimeter of a rectangle with length 8 cm and width 5 cm?", ["26 cm", "40 cm", "13 cm", "16 cm"], "26 cm",
-         "Perimeter = 2 x (length + width) = 2 x (8 + 5) = 26 cm."),
-        ("Science", "Which part of a plant absorbs water and minerals from the soil?", ["Roots", "Leaves", "Flower", "Stem"], "Roots",
-         "Roots anchor the plant and absorb water and dissolved minerals from soil."),
-        ("Science", "What gas do plants take in during photosynthesis?", ["Carbon dioxide", "Oxygen", "Nitrogen", "Hydrogen"], "Carbon dioxide",
-         "Plants use sunlight, water, and carbon dioxide to make glucose and release oxygen."),
-        ("Science", "Water changes from liquid to vapour during which process?", ["Evaporation", "Condensation", "Freezing", "Melting"], "Evaporation",
-         "Heating liquid water turns it into water vapour — this is evaporation."),
-        ("English", "Choose the correct plural form of 'child':", ["children", "childs", "childes", "childrens"], "children",
-         "'Child' is an irregular noun whose plural is 'children'."),
-        ("English", "Which word is a verb in: 'Rani reads a book every evening'?", ["reads", "Rani", "book", "evening"], "reads",
-         "A verb shows action — 'reads' is the action Rani does."),
-        ("Social Studies", "Which direction does the sun appear to rise from?", ["East", "West", "North", "South"], "East",
-         "Because Earth rotates west to east, the sun appears to rise in the East."),
-        ("Mathematics", "What is 15% of 200?", ["30", "15", "20", "45"], "30",
-         "10% of 200 is 20, and 5% is 10, so 15% is 20 + 10 = 30."),
-        ("Science", "Which organ pumps blood through the human body?", ["Heart", "Lungs", "Stomach", "Brain"], "Heart",
-         "The heart is a muscular organ that pumps blood through blood vessels."),
-        ("Mathematics", "Solve for x: x + 9 = 17", ["8", "26", "9", "7"], "8",
-         "Subtract 9 from both sides: x = 17 - 9 = 8."),
+        (
+            "Mathematics",
+            "What is 3/4 + 1/4?",
+            ["1", "3/8", "4/8", "2"],
+            "1",
+            "Both fractions already share the same denominator (4). Add the numerators: 3 + 1 = 4, and 4/4 = 1.",
+        ),
+        (
+            "Mathematics",
+            "If a bag has 24 mangoes shared equally among 6 students, how many does each get?",
+            ["4", "6", "3", "5"],
+            "4",
+            "Divide 24 by 6: 24 / 6 = 4 mangoes per student.",
+        ),
+        (
+            "Mathematics",
+            "What is the perimeter of a rectangle with length 8 cm and width 5 cm?",
+            ["26 cm", "40 cm", "13 cm", "16 cm"],
+            "26 cm",
+            "Perimeter = 2 x (length + width) = 2 x (8 + 5) = 26 cm.",
+        ),
+        (
+            "Science",
+            "Which part of a plant absorbs water and minerals from the soil?",
+            ["Roots", "Leaves", "Flower", "Stem"],
+            "Roots",
+            "Roots anchor the plant and absorb water and dissolved minerals from soil.",
+        ),
+        (
+            "Science",
+            "What gas do plants take in during photosynthesis?",
+            ["Carbon dioxide", "Oxygen", "Nitrogen", "Hydrogen"],
+            "Carbon dioxide",
+            "Plants use sunlight, water, and carbon dioxide to make glucose and release oxygen.",
+        ),
+        (
+            "Science",
+            "Water changes from liquid to vapour during which process?",
+            ["Evaporation", "Condensation", "Freezing", "Melting"],
+            "Evaporation",
+            "Heating liquid water turns it into water vapour — this is evaporation.",
+        ),
+        (
+            "English",
+            "Choose the correct plural form of 'child':",
+            ["children", "childs", "childes", "childrens"],
+            "children",
+            "'Child' is an irregular noun whose plural is 'children'.",
+        ),
+        (
+            "English",
+            "Which word is a verb in: 'Rani reads a book every evening'?",
+            ["reads", "Rani", "book", "evening"],
+            "reads",
+            "A verb shows action — 'reads' is the action Rani does.",
+        ),
+        (
+            "Social Studies",
+            "Which direction does the sun appear to rise from?",
+            ["East", "West", "North", "South"],
+            "East",
+            "Because Earth rotates west to east, the sun appears to rise in the East.",
+        ),
+        (
+            "Mathematics",
+            "What is 15% of 200?",
+            ["30", "15", "20", "45"],
+            "30",
+            "10% of 200 is 20, and 5% is 10, so 15% is 20 + 10 = 30.",
+        ),
+        (
+            "Science",
+            "Which organ pumps blood through the human body?",
+            ["Heart", "Lungs", "Stomach", "Brain"],
+            "Heart",
+            "The heart is a muscular organ that pumps blood through blood vessels.",
+        ),
+        (
+            "Mathematics",
+            "Solve for x: x + 9 = 17",
+            ["8", "26", "9", "7"],
+            "8",
+            "Subtract 9 from both sides: x = 17 - 9 = 8.",
+        ),
     ]
     lang_label = language_prompt_label(language)
     preferred = {t.lower() for t in topics if t}
-    ordered = [b for b in bank if b[0].lower() in preferred] + [b for b in bank if b[0].lower() not in preferred]
+    ordered = [b for b in bank if b[0].lower() in preferred] + [
+        b for b in bank if b[0].lower() not in preferred
+    ]
     questions: list[dict[str, Any]] = []
     for idx in range(count):
         topic, q_text, options, ans, explanation = ordered[idx % len(ordered)]
-        questions.append({
-            "id": f"dp-{idx + 1}",
-            "topic": topic,
-            "question": q_text,
-            "options": options,
-            "correct_answer": ans,
-            "explanation": explanation,
-            "hints": [
-                f"Focus on the key idea in {topic}.",
-                explanation.split(".")[0] + ".",
-                f"Check the option closest to: {ans[:1]}...",
-            ],
-            "difficulty": "review" if idx % 3 == 2 else "practice",
-            "language": lang_label,
-            "grade_level": grade_level,
-        })
+        questions.append(
+            {
+                "id": f"dp-{idx + 1}",
+                "topic": topic,
+                "question": q_text,
+                "options": options,
+                "correct_answer": ans,
+                "explanation": explanation,
+                "hints": [
+                    f"Focus on the key idea in {topic}.",
+                    explanation.split(".")[0] + ".",
+                    f"Check the option closest to: {ans[:1]}...",
+                ],
+                "difficulty": "review" if idx % 3 == 2 else "practice",
+                "language": lang_label,
+                "grade_level": grade_level,
+            }
+        )
     return questions
 
 
-def _build_flashcards(materials: list[dict[str, Any]], class_notes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _build_flashcards(
+    materials: list[dict[str, Any]], class_notes: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
     cards: list[dict[str, Any]] = []
     for m in materials[:8]:
-        summary = (m.get("tutor_summary") or m.get("preview") or m.get("translated_text") or "").strip()
+        summary = (
+            m.get("tutor_summary") or m.get("preview") or m.get("translated_text") or ""
+        ).strip()
         if not summary:
             continue
-        cards.append({
-            "id": f"mat-{m['id']}",
-            "front": f"{m.get('subject') or 'Study'}: {m.get('title') or 'Material'}",
-            "back": summary[:420],
-            "topic": m.get("subject") or "General",
-            "source": "material",
-        })
+        cards.append(
+            {
+                "id": f"mat-{m['id']}",
+                "front": f"{m.get('subject') or 'Study'}: {m.get('title') or 'Material'}",
+                "back": summary[:420],
+                "topic": m.get("subject") or "General",
+                "source": "material",
+            }
+        )
     for n in class_notes[:6]:
         text = (n.get("notes_text") or "").strip()
         if not text:
             continue
-        cards.append({
-            "id": f"note-{n['id']}",
-            "front": f"Class Notes: {n.get('subject') or 'Live Lesson'}",
-            "back": text[:420],
-            "topic": n.get("subject") or "General",
-            "source": "class_notes",
-        })
+        cards.append(
+            {
+                "id": f"note-{n['id']}",
+                "front": f"Class Notes: {n.get('subject') or 'Live Lesson'}",
+                "back": text[:420],
+                "topic": n.get("subject") or "General",
+                "source": "class_notes",
+            }
+        )
     if not cards:
-        cards.append({
-            "id": "starter-1",
-            "front": "How to tackle a hard question",
-            "back": "1) Read what is asked. 2) Break it into smaller steps. 3) Use the Hint Ladder if you get stuck!",
-            "topic": "Study Skills",
-            "source": "starter",
-        })
+        cards.append(
+            {
+                "id": "starter-1",
+                "front": "How to tackle a hard question",
+                "back": "1) Read what is asked. 2) Break it into smaller steps. 3) Use the Hint Ladder if you get stuck!",
+                "topic": "Study Skills",
+                "source": "starter",
+            }
+        )
     return cards
 
 
@@ -155,7 +230,14 @@ async def build_daily_practice(student_id: str) -> dict[str, Any]:
     lang = student.get("language") or "en"
     grade = student.get("grade_level") or "7th"
 
-    teacher_settings, mastery_rows, streak_days, materials, class_notes, teacher_quizzes = await asyncio.gather(
+    (
+        teacher_settings,
+        mastery_rows,
+        streak_days,
+        materials,
+        class_notes,
+        teacher_quizzes,
+    ) = await asyncio.gather(
         db.get_teacher_settings(),
         db.get_student_mastery(student_id),
         db.get_student_streak_days(student_id),
@@ -176,10 +258,17 @@ async def build_daily_practice(student_id: str) -> dict[str, Any]:
     if cached and cached.get("payload"):
         try:
             raw_payload = cached["payload"]
-            payload = json.loads(raw_payload) if isinstance(raw_payload, str) else dict(raw_payload)
+            payload = (
+                json.loads(raw_payload)
+                if isinstance(raw_payload, str)
+                else dict(raw_payload)
+            )
             # B7: cached questions go stale when a teacher adds/removes quizzes.
             # quiz_count is stored on the payload; a mismatch forces a rebuild.
-            if payload.get("quiz_count") is not None and payload.get("quiz_count") != quiz_count:
+            if (
+                payload.get("quiz_count") is not None
+                and payload.get("quiz_count") != quiz_count
+            ):
                 raise ValueError("quiz set changed; rebuild daily practice")
             payload["streak_days"] = streak_days
             payload["flashcards"] = flashcards
@@ -189,8 +278,12 @@ async def build_daily_practice(student_id: str) -> dict[str, Any]:
         except Exception:
             pass
 
-    weak_topics = [r["topic"] for r in mastery_rows if float(r.get("mastery") or 0.0) < 0.6]
-    strong_topics = [r["topic"] for r in mastery_rows if float(r.get("mastery") or 0.0) >= 0.6]
+    weak_topics = [
+        r["topic"] for r in mastery_rows if float(r.get("mastery") or 0.0) < 0.6
+    ]
+    strong_topics = [
+        r["topic"] for r in mastery_rows if float(r.get("mastery") or 0.0) >= 0.6
+    ]
     if practice_focus and practice_focus not in weak_topics:
         weak_topics.insert(0, practice_focus)
     target_topics = weak_topics + [t for t in strong_topics if t != practice_focus]
@@ -210,29 +303,41 @@ async def build_daily_practice(student_id: str) -> dict[str, Any]:
                 break
             q_text = item.get("question") or item.get("prompt") or ""
             opts = item.get("options") or []
-            ans = item.get("correct_answer") or item.get("answer") or (opts[0] if opts else "")
+            ans = (
+                item.get("correct_answer")
+                or item.get("answer")
+                or (opts[0] if opts else "")
+            )
             if not q_text or not ans:
                 continue
-            questions.append({
-                "id": f"tq-{qz['id']}-{idx}",
-                "topic": item.get("topic") or qz_subject,
-                "question": q_text,
-                "options": opts,
-                "correct_answer": str(ans),
-                "explanation": item.get("explanation") or f"Review {qz_subject} notes for this concept.",
-                "hints": [
-                    f"Think about what you learned in {qz_subject}.",
-                    item.get("explanation") or f"Eliminate options that do not fit {qz_subject}.",
-                    f"The answer starts with '{str(ans)[:1]}'.",
-                ],
-                "difficulty": "review" if qz_subject in strong_topics else "practice",
-                "language": language_prompt_label(lang),
-                "grade_level": grade,
-            })
+            questions.append(
+                {
+                    "id": f"tq-{qz['id']}-{idx}",
+                    "topic": item.get("topic") or qz_subject,
+                    "question": q_text,
+                    "options": opts,
+                    "correct_answer": str(ans),
+                    "explanation": item.get("explanation")
+                    or f"Review {qz_subject} notes for this concept.",
+                    "hints": [
+                        f"Think about what you learned in {qz_subject}.",
+                        item.get("explanation")
+                        or f"Eliminate options that do not fit {qz_subject}.",
+                        f"The answer starts with '{str(ans)[:1]}'.",
+                    ],
+                    "difficulty": "review"
+                    if qz_subject in strong_topics
+                    else "practice",
+                    "language": language_prompt_label(lang),
+                    "grade_level": grade,
+                }
+            )
 
     if len(questions) < 10:
         needed = 10 - len(questions)
-        fallback = _fallback_practice_questions(target_topics, grade, lang, count=needed)
+        fallback = _fallback_practice_questions(
+            target_topics, grade, lang, count=needed
+        )
         for idx, fq in enumerate(fallback):
             fq["id"] = f"dp-{today}-{len(questions) + idx + 1}"
         questions.extend(fallback)
@@ -281,7 +386,9 @@ async def _already_synced_response(student_id: str, offline_id: str) -> dict[str
     }
 
 
-async def _run_daily_practice_scoring(body: DailyPracticeSubmitRequest) -> dict[str, Any]:
+async def _run_daily_practice_scoring(
+    body: DailyPracticeSubmitRequest,
+) -> dict[str, Any]:
     student = await db.get_student(body.student_id)
     if student is None:
         raise HTTPException(status_code=404, detail="Student not found.")
@@ -293,7 +400,9 @@ async def _run_daily_practice_scoring(body: DailyPracticeSubmitRequest) -> dict[
     for item in body.answers:
         is_correct = item.answer.strip().lower() == item.correct_answer.strip().lower()
         # Hint Ladder credit weighting: 0 hints = 1.0, 1 hint = 0.85, 2+ hints = 0.7
-        hint_factor = 1.0 if item.hints_used <= 0 else (0.85 if item.hints_used == 1 else 0.70)
+        hint_factor = (
+            1.0 if item.hints_used <= 0 else (0.85 if item.hints_used == 1 else 0.70)
+        )
         q_score = (1.0 * hint_factor) if is_correct else 0.0
         if is_correct:
             correct_count += 1
@@ -308,12 +417,14 @@ async def _run_daily_practice_scoring(body: DailyPracticeSubmitRequest) -> dict[
             correct=is_correct,
             score=q_score,
         )
-        results.append({
-            "question_id": item.question_id,
-            "topic": topic,
-            "correct": is_correct,
-            "score": round(q_score, 2),
-        })
+        results.append(
+            {
+                "question_id": item.question_id,
+                "topic": topic,
+                "correct": is_correct,
+                "score": round(q_score, 2),
+            }
+        )
 
     mastery_updates: list[dict[str, Any]] = []
     for topic, scores in by_topic.items():
@@ -322,7 +433,11 @@ async def _run_daily_practice_scoring(body: DailyPracticeSubmitRequest) -> dict[
             student_id=body.student_id,
             topic=topic,
             score=avg_score,
-            question_ids=[item.question_id for item in body.answers if (item.topic or "General") == topic],
+            question_ids=[
+                item.question_id
+                for item in body.answers
+                if (item.topic or "General") == topic
+            ],
         )
         await db.record_quiz_result(
             student_id=body.student_id,
@@ -349,7 +464,9 @@ async def _run_daily_practice_scoring(body: DailyPracticeSubmitRequest) -> dict[
     }
 
 
-async def _apply_daily_practice_submission(body: DailyPracticeSubmitRequest) -> dict[str, Any]:
+async def _apply_daily_practice_submission(
+    body: DailyPracticeSubmitRequest,
+) -> dict[str, Any]:
     """Apply a daily-practice submission, claiming the offline id AFTER success.
 
     B1/B2: the offline_sync_events row is inserted only after the scoring
@@ -367,7 +484,9 @@ async def _apply_daily_practice_submission(body: DailyPracticeSubmitRequest) -> 
     if body.offline_id:
         # Claim-after-apply: INSERT OR IGNORE so a concurrent duplicate still
         # yields success (the scoring work above already applied).
-        await db.record_offline_sync_event(body.offline_id, body.student_id, "daily_practice")
+        await db.record_offline_sync_event(
+            body.offline_id, body.student_id, "daily_practice"
+        )
         result["offline_id"] = body.offline_id
     return result
 
@@ -439,7 +558,10 @@ async def sync_student_offline_queue(body: StudentSyncRequest) -> dict[str, Any]
                 sub = DailyPracticeSubmitRequest(
                     student_id=body.student_id,
                     date=event.payload.get("date"),
-                    answers=[PracticeAnswerItem(**a) for a in event.payload.get("answers", [])],
+                    answers=[
+                        PracticeAnswerItem(**a)
+                        for a in event.payload.get("answers", [])
+                    ],
                     offline_id=event.id,
                 )
                 res = await _apply_daily_practice_submission(sub)
@@ -463,11 +585,15 @@ async def sync_student_offline_queue(body: StudentSyncRequest) -> dict[str, Any]
                     score=0.9 if known else 0.4,
                     question_ids=[event.id],
                 )
-                await db.record_offline_sync_event(event.id, body.student_id, "flashcard_review")
+                await db.record_offline_sync_event(
+                    event.id, body.student_id, "flashcard_review"
+                )
                 synced_count += 1
                 processed_ids.append(event.id)
             else:
-                inserted = await db.record_offline_sync_event(event.id, body.student_id, event.type)
+                inserted = await db.record_offline_sync_event(
+                    event.id, body.student_id, event.type
+                )
                 if inserted:
                     synced_count += 1
                 else:
@@ -493,6 +619,7 @@ async def sync_student_offline_queue(body: StudentSyncRequest) -> dict[str, Any]
 
 # ── Reading Fluency Coach (W2) ─────────────────────────────────
 
+
 @router.post("/api/practice/fluency")
 async def reading_fluency_coach(
     student_id: str = Form(...),
@@ -513,7 +640,11 @@ async def reading_fluency_coach(
         if audio_bytes:
             try:
                 from app.services.whisper_client import transcribe_chunk
-                asr_text = await transcribe_chunk(audio_bytes, hint_language=language or student.get("language") or "en")
+
+                asr_text = await transcribe_chunk(
+                    audio_bytes,
+                    hint_language=language or student.get("language") or "en",
+                )
                 if asr_text and asr_text.strip():
                     spoken = asr_text.strip()
             except Exception as exc:
@@ -557,6 +688,7 @@ async def reading_fluency_coach(
 
 # ── Hint Ladder (W5) ───────────────────────────────────────────
 
+
 class HintLadderRequest(BaseModel):
     student_id: str
     question: str
@@ -582,7 +714,12 @@ async def get_hint_ladder(body: HintLadderRequest) -> dict[str, Any]:
         hint = f"Hint 3 (Walkthrough): Write down what you know, apply the core {body.topic} rule step by step, and verify your final value."
 
     try:
-        from app.services.model_client import MODEL_SWITCH_TOKEN, ROUTE_TUTOR, route_generate_with_fallback
+        from app.services.model_client import (
+            MODEL_SWITCH_TOKEN,
+            ROUTE_TUTOR,
+            route_generate_with_fallback,
+        )
+
         prompt = (
             f"You are a warm Socratic tutor speaking {lang_label}.\n"
             f"Give ONLY Hint Step {step} of 3 for this question.\n"

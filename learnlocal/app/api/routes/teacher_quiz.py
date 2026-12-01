@@ -5,6 +5,7 @@ POST /api/teacher/quiz       — create a quiz
 GET  /api/teacher/quiz       — list all teacher quizzes
 GET  /api/teacher/quiz/{id}  — single quiz with full questions
 """
+
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -82,7 +83,9 @@ async def get_teacher_quiz(
 
 
 @student_router.get("")
-async def list_student_quizzes(subject: str | None = None, student_id: str | None = None) -> list[dict]:
+async def list_student_quizzes(
+    subject: str | None = None, student_id: str | None = None
+) -> list[dict]:
     """Return quizzes assigned to a student without exposing teacher management APIs."""
     if not student_id:
         raise HTTPException(status_code=422, detail="student_id is required.")
