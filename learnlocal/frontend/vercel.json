@@ -1,1 +1,1 @@
-{"redirects":[{"destination":"https://youtu.be/4BiS0joJGyk","permanent":false,"source":"/video"},{"destination":"https://youtu.be/4BiS0joJGyk","permanent":false,"source":"/youtube"}],"rewrites":[{"destination":"https://learnlocal-api.onrender.com/api/:path*","source":"/api/:path*"}]}
+{"rewrites":[{"destination":"https://learnlocal-api.onrender.com/api/:path*","source":"/api/:path*"}]}
