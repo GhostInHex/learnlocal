@@ -250,7 +250,7 @@ export default function TeacherHackathonTools({ students = [] }) {
                 Groups students by mastery level (Foundational / Developing / Ready) and builds a 3-rotation 40-minute plan with printable worksheets.
               </p>
             )}
-            {planError && <div style={{ fontSize: '0.83rem', color: 'var(--color-danger, #c53030)' }}>{planError}</div>}
+            {planError && <div style={{ fontSize: '0.83rem', color: 'var(--color-danger)' }}>{planError}</div>}
           </div>
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 4 }}>
@@ -304,7 +304,7 @@ export default function TeacherHackathonTools({ students = [] }) {
               </div>
             </div>
 
-            {gradeError && <div style={{ fontSize: '0.83rem', color: 'var(--color-danger, #c53030)' }}>{gradeError}</div>}
+            {gradeError && <div style={{ fontSize: '0.83rem', color: 'var(--color-danger)' }}>{gradeError}</div>}
             {gradeResult && (
               <div style={{ padding: '10px 12px', borderRadius: 'var(--radius-md, 10px)', background: 'var(--accent-soft)', fontSize: '0.85rem', color: 'var(--color-text, var(--text))' }}>
                 <strong>Score: {Math.round((gradeResult.score || 0) * 100)}%</strong> · {gradeResult.feedback}

@@ -25,7 +25,7 @@ export default function PersonaPickerPopup({ onSelect, onDismiss }) {
       onClick={handleOverlayClick}
       style={{
         position: 'fixed', inset: 0,
-        background: 'rgba(0,0,0,0.55)',
+        background: 'var(--surface-overlay)',
         
         zIndex: 1000,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -39,7 +39,7 @@ export default function PersonaPickerPopup({ onSelect, onDismiss }) {
         width: '100%', maxWidth: 520,
         padding: '24px 20px',
         position: 'relative',
-        boxShadow: '0 24px 64px rgba(0,0,0,0.35)',
+        boxShadow: '0 24px 64px var(--elev-overlay)',
       }}>
         <button
           type="button"
