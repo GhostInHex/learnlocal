@@ -1,40 +1,31 @@
-Learning to Count
+Counting and the Number Line
 
-Counting is one of the most important skills in mathematics. When we count, we say a sequence of numbers in order, each one exactly once, while pointing to each object we are counting. This lets us find out how many objects there are in a group.
+Counting tells us how many things are in a group. You count goats in a pen, stones on a path, or stars in the night sky. Each number is one more than the number before it, and this order never changes.
 
-The numbers 1 through 20 are the foundation of counting. Let us learn them: one, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen, seventeen, eighteen, nineteen, twenty.
+A number line is a straight path with numbers written on it, spaced evenly like footprints. Zero stands at the left end, and numbers grow as you walk to the right. From zero to ten, the footprints read: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10.
 
-A number line is a straight line with numbers written on it at equal distances. The number line starts at zero on the left and the numbers increase as you move to the right. For example, the numbers from zero to ten on a number line look like this: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10.
-
-A number line helps us understand that each next number is one bigger than the one before. Starting from any number, we can count on by moving one step to the right.
+The number line shows that every number is exactly one step bigger than its neighbour. Stand on any number and take one step right, and you land on the next number. This is why counting always goes up by one.
 
 Counting Objects
 
-To count a group of objects correctly, point to each object one at a time and say the next number. Start from 1. The last number you say tells you how many objects there are altogether.
+To count a group of objects, touch each one exactly once and say the numbers in order. Line the objects up in a row if you can, so you do not skip any or count one twice. The last number you say is the answer — it tells you how many objects are in the whole group.
 
-For example, if there are 7 stones in a pile, point to each stone and say 1, 2, 3, 4, 5, 6, 7. The total number of stones is 7.
+Try it with bottle caps. Place 7 caps in a row. Touch the first cap and say "one," touch the next and say "two," and keep going. When you touch the last cap and say "seven," you know there are 7 caps.
 
-Counting in order without skipping any number or counting any object twice is called one-to-one correspondence. It is the key skill in counting.
+If objects are scattered, move each one to a new pile as you count it. Count 5 beans by sliding them one by one from the bowl to the table. The moved pile holds 5 beans, and the bowl is empty, so nothing was missed.
 
 Basic Addition
 
-Addition means putting two groups of things together to find out the total. The sign for addition is the plus symbol written as +. The result of an addition is called the sum.
+Addition puts two groups together to find the total. If you have 3 oranges and your friend gives you 2 more oranges, you now have 5 oranges. We write this as 3 + 2 = 5.
 
-For example, if you have 3 mangoes and someone gives you 2 more, you now have 3 plus 2 mangoes. To find the answer, start at 3 on the number line and count 2 steps to the right. You land on 5. So 3 plus 2 equals 5.
+Use the number line to add. Start at the first number and walk right by the second number. For 4 + 3, stand on 4, then take 3 steps right: 5, 6, 7. You land on 7, so 4 + 3 = 7.
 
-Here are some simple addition facts to remember:
-1 plus 1 equals 2.
-2 plus 2 equals 4.
-3 plus 3 equals 6.
-4 plus 4 equals 8.
-5 plus 5 equals 10.
-
-You can also add numbers by counting all the objects together. For example, to add 4 apples and 3 oranges, count all the fruit: 1, 2, 3, 4, 5, 6, 7. There are 7 fruits altogether.
+Sharing problems use addition too. There are 6 fish in one basket and 4 fish in another basket. Together there are 6 + 4 = 10 fish. Adding simply counts both groups as one big group.
 
 Using Fingers for Addition
 
-Fingers are a helpful tool for early addition. To add 3 and 4, hold up 3 fingers on one hand and 4 fingers on the other hand. Count all the raised fingers together and you get 7.
+Your fingers are always with you, so they make a perfect counting tool. Hold up fingers for the first number. If you are adding 5 + 2, hold up 5 fingers on one hand. Then hold up 2 more fingers on the other hand.
 
-Zero is a special number. Adding zero to any number does not change it. For example, 5 plus 0 is still 5 because you are adding nothing.
+Now count all the raised fingers together: one, two, three, four, five, six, seven. There are 7 fingers up, so 5 + 2 = 7.
 
-Practice counting and simple addition every day by counting objects around you: cups, chairs, windows, and stones. The more you practice, the faster and more confident you become.
+For bigger numbers, count on from where you are. To solve 8 + 4, say "eight" in your head, then raise 4 fingers one by one while saying "nine, ten, eleven, twelve." The answer is 12. With practice, your fingers will feel slow and your head will start doing the counting on its own.
