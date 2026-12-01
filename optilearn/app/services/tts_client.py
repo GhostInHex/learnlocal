@@ -7,6 +7,7 @@ subprocesses.
 """
 import asyncio
 import concurrent.futures
+import hashlib
 import io
 import re
 import subprocess
@@ -14,6 +15,7 @@ import wave
 from pathlib import Path
 from typing import AsyncGenerator
 
+import httpx
 from loguru import logger
 
 from app.core.config import settings
@@ -80,6 +82,8 @@ def get_tts_status() -> dict:
         if engine == "mms"
     })
     ready = piper_binary.exists() and voices_dir.exists() and bool(voice_files)
+    el_cache_dir = Path(settings.ELEVENLABS_CACHE_DIR)
+    el_cached = len(list(el_cache_dir.glob("*.wav"))) if el_cache_dir.exists() else 0
     return {
         "ready": ready,
         "piper_binary": str(piper_binary),
@@ -91,6 +95,9 @@ def get_tts_status() -> dict:
         "mms_models": mms_models,
         "mms_loaded": sorted(_mms_cache.keys()),
         "mms_unavailable": sorted(_mms_unavailable),
+        "elevenlabs_configured": bool(settings.ELEVENLABS_API_KEY),
+        "elevenlabs_voice_id": settings.ELEVENLABS_VOICE_ID,
+        "elevenlabs_cached_clips": el_cached,
     }
 
 
@@ -198,9 +205,44 @@ async def _mms_speak(text: str, model_id: str) -> bytes:
 
 
 # Piper
+_PIPER_SAMPLE_RATE = 22050
+
+
+def _elevenlabs_prune_cache(max_files: int = 200, max_age_days: int = 30) -> None:
+    """Evict stale ElevenLabs cache files (oldest first); logs failures only."""
+    try:
+        import time as _time
+
+        cache_dir = Path(settings.ELEVENLABS_CACHE_DIR)
+        if not cache_dir.exists():
+            return
+        files = [(p, p.stat().st_mtime) for p in cache_dir.glob("*.wav") if p.is_file()]
+        now = _time.time()
+        cutoff = now - max_age_days * 86400
+        for path, mtime in files:
+            if mtime < cutoff:
+                try:
+                    path.unlink()
+                except OSError:
+                    pass
+        remaining = sorted(
+            (p for p in cache_dir.glob("*.wav") if p.is_file()),
+            key=lambda p: p.stat().st_mtime,
+        )
+        for stale in remaining[: max(0, len(remaining) - max_files)]:
+            try:
+                stale.unlink()
+            except OSError:
+                pass
+    except Exception as exc:
+        logger.debug("ElevenLabs cache prune skipped: {}", exc)
+
+
 def _piper_speak_sync(voice_path: str, text: str) -> bytes:
     result = subprocess.run(
-        [settings.PIPER_BINARY, "--model", voice_path, "--output-raw", "--length-scale", "0.9"],
+        [settings.PIPER_BINARY, "--model", voice_path, "--output-raw",
+         "--sample-rate", str(_PIPER_SAMPLE_RATE),
+         "--length-scale", "0.9"],
         input=text.encode("utf-8"),
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
@@ -210,7 +252,7 @@ def _piper_speak_sync(voice_path: str, text: str) -> bytes:
     if result.returncode != 0 or not result.stdout:
         logger.warning("Piper exited with code {} for voice {}", result.returncode, voice_path)
         return b""
-    return raw_pcm_to_wav(result.stdout)
+    return raw_pcm_to_wav(result.stdout, sample_rate=_PIPER_SAMPLE_RATE)
 
 
 async def _piper_speak(text: str, voice_name: str) -> bytes:
@@ -225,9 +267,61 @@ async def _piper_speak(text: str, voice_name: str) -> bytes:
     return await loop.run_in_executor(_executor, _piper_speak_sync, str(voice_path), text)
 
 
+# ElevenLabs optional online cache (W4)
+def _elevenlabs_cache_path(text: str, language: str, voice_id: str | None = None) -> Path:
+    vid = voice_id or settings.ELEVENLABS_VOICE_ID
+    language = (language or "en").lower()
+    digest = hashlib.sha256(f"{language}:{vid}:{text.strip()}".encode("utf-8")).hexdigest()[:24]
+    cache_dir = Path(settings.ELEVENLABS_CACHE_DIR)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    _elevenlabs_prune_cache()
+    return cache_dir / f"{digest}.wav"
+
+
+async def _elevenlabs_speak_or_cache(text: str, language: str) -> bytes:
+    """Return cached ElevenLabs WAV if present; fetch & cache when online + key set."""
+    cache_file = _elevenlabs_cache_path(text, language)
+    if cache_file.exists():
+        try:
+            data = cache_file.read_bytes()
+            if data:
+                return data
+        except OSError:
+            pass
+
+    from app.services.model_client import _is_force_offline
+    if not settings.ELEVENLABS_API_KEY or _is_force_offline():
+        return b""
+
+    voice_id = settings.ELEVENLABS_VOICE_ID or "21m00Tcm4TlvDq8ikWAM"
+    url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=pcm_22050"
+    headers = {
+        "xi-api-key": settings.ELEVENLABS_API_KEY,
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "text": text[:2000],
+        "model_id": settings.ELEVENLABS_MODEL_ID or "eleven_multilingual_v2",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            resp = await client.post(url, headers=headers, json=payload)
+        if resp.status_code == 200 and resp.content:
+            wav_bytes = raw_pcm_to_wav(resp.content, sample_rate=22050)
+            cache_file.write_bytes(wav_bytes)
+            return wav_bytes
+        logger.warning("ElevenLabs returned status {}", resp.status_code)
+    except Exception as exc:
+        logger.debug("ElevenLabs unavailable (offline fallback to Piper/MMS): {}", exc)
+    return b""
+
+
 # Public API
 async def speak(text: str, language: str) -> bytes:
-    """Single-shot synthesis: returns full WAV bytes."""
+    """Single-shot synthesis: checks ElevenLabs cache/API first, then falls back to Piper/MMS."""
+    cached_or_el = await _elevenlabs_speak_or_cache(text, language)
+    if cached_or_el:
+        return cached_or_el
     engine, voice_or_model = VOICE_MAP.get(language, ("piper", "en_US-lessac-medium"))
     try:
         if engine == "piper":
@@ -241,8 +335,9 @@ async def speak(text: str, language: str) -> bytes:
 async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, None]:
     """Async generator: yields one WAV per sentence for streaming playback.
 
-    For piper voices, all sentences are submitted to the thread pool upfront so
-    subsequent sentences synthesise in parallel while the first is being streamed.
+    Synthesis is sequential (one piper invocation per sentence in order).
+    Per-sentence ElevenLabs cache hits are served first; misses fall back to
+    Piper/MMS synthesis for that sentence.
     """
     engine, voice_or_model = VOICE_MAP.get(language, ("piper", "en_US-lessac-medium"))
     sentences = [s for s in split_sentences(text) if s.strip()]
@@ -262,14 +357,13 @@ async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, Non
                 _tts_no_voices_warned = True
             return
         voice_path_str = str(voice_path)
-        # Submit all sentences to the executor immediately so they synthesise in parallel.
-        futures = [
-            loop.run_in_executor(_executor, _piper_speak_sync, voice_path_str, s)
-            for s in sentences
-        ]
-        for fut in futures:
+        for sentence in sentences:
+            cached = await _elevenlabs_speak_or_cache(sentence, language)
+            if cached:
+                yield cached
+                continue
             try:
-                wav = await fut
+                wav = await loop.run_in_executor(_executor, _piper_speak_sync, voice_path_str, sentence)
                 if wav:
                     yield wav
             except Exception as e:
@@ -277,7 +371,7 @@ async def speak_sentences(text: str, language: str) -> AsyncGenerator[bytes, Non
     else:
         for sentence in sentences:
             try:
-                wav = await _mms_speak(sentence, voice_or_model)
+                wav = await _elevenlabs_speak_or_cache(sentence, language) or await _mms_speak(sentence, voice_or_model)
                 if wav:
                     yield wav
             except Exception as e:

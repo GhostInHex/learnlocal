@@ -74,6 +74,26 @@ class Settings(BaseSettings):
     # Beyond Presence (AI avatar video — online only)
     BEY_API_KEY: str = ""
 
+    # ElevenLabs (optional online expressive voice cache — falls back to Piper/MMS offline)
+    ELEVENLABS_API_KEY: str = ""
+    ELEVENLABS_VOICE_ID: str = "21m00Tcm4TlvDq8ikWAM"
+    ELEVENLABS_MODEL_ID: str = "eleven_multilingual_v2"
+    ELEVENLABS_CACHE_DIR: str = "./data/voices/elevenlabs_cache"
+
+    # AWS S3 & Offline Sync Hub (optional cloud sync — falls back to local folder/USB hub)
+    AWS_ACCESS_KEY_ID: str = ""
+    AWS_SECRET_ACCESS_KEY: str = ""
+    AWS_REGION: str = "ap-south-1"
+    AWS_S3_BUCKET: str = ""
+    AWS_S3_PREFIX: str = "learnlocal"
+    SYNC_FOLDER_PATH: str = "./data/sync_hub"
+    # Shared HMAC secret used to sign/verify content packs exchanged between
+    # classroom servers. Set the SAME value on every classroom in the trust
+    # group: when set, import_content_pack rejects packs whose signature is
+    # missing or mismatched. When empty (dev default), packs are still
+    # imported but flagged signature_verified=False / unverified.
+    CONTENT_PACK_SECRET: str = ""
+
     # Whisper / TTS (Phase 2–3, not used yet)
     WHISPER_BINARY: str = "./bin/whisper.exe" if _IS_WINDOWS else "./bin/whisper"
     WHISPER_MODEL: str = "./data/whisper-models/ggml-base.bin"

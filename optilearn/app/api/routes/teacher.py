@@ -20,7 +20,7 @@ import re
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import Response, StreamingResponse
 from loguru import logger
 from pydantic import BaseModel
@@ -32,7 +32,7 @@ from app.api.routes.auth import get_current_admin, get_current_teacher
 from app.api.sse import sse as _sse
 from app.models.schemas import TeacherChatRequest
 from app.services import db, generated_cache
-from app.services.model_client import MODEL_SWITCH_TOKEN, route_generate_with_fallback
+from app.services.model_client import MODEL_SWITCH_TOKEN, ROUTE_ADMIN, route_generate_with_fallback
 
 
 class ScheduledClassCreate(BaseModel):
@@ -686,3 +686,321 @@ async def update_settings(
     await db.update_teacher_setting("master_language", body.master_language)
     await db.update_teacher_setting("master_language_name", lang_name)
     return {"master_language": body.master_language, "master_language_name": lang_name}
+
+
+# ── Multi-grade Classroom Planner (M1) ─────────────────────────
+
+# ── Multigrade PDF font helpers (mirror /report Noto registration) ──
+_MG_FONTS: dict[str, str] | None = None
+
+
+def _ensure_multigrade_fonts() -> tuple[str, str]:
+    """Register NotoSans for canvas.drawString so non-Latin names/subjects don't 500.
+
+    Falls back to Helvetica when the font files are missing; in that case
+    _pdf_safe() latin-1-sanitizes text so Helvetica/WinAnsi never raises.
+    """
+    global _MG_FONTS
+    if _MG_FONTS is not None:
+        return _MG_FONTS["regular"], _MG_FONTS["bold"]
+    regular, bold = "Helvetica", "Helvetica-Bold"
+    try:
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+
+        app_root = Path(__file__).resolve().parents[3]
+        fonts_dir = app_root / "data" / "fonts"
+        reg = fonts_dir / "NotoSans-Regular.ttf"
+        bld = fonts_dir / "NotoSans-Bold.ttf"
+        if reg.exists():
+            try:
+                pdfmetrics.registerFont(TTFont("MG-NotoSans", str(reg)))
+                regular = "MG-NotoSans"
+            except Exception:
+                pass
+        if bld.exists():
+            try:
+                pdfmetrics.registerFont(TTFont("MG-NotoSans-Bold", str(bld)))
+                bold = "MG-NotoSans-Bold"
+            except Exception:
+                bold = regular
+        elif regular != "Helvetica":
+            bold = regular
+    except Exception:
+        pass
+    _MG_FONTS = {"regular": regular, "bold": bold}
+    return regular, bold
+
+
+def _pdf_safe(text: object, limit: int = 95) -> str:
+    """Truncate to *limit* chars; latin-1-sanitize only on Helvetica fallback.
+
+    When NotoSans registered successfully, all glyphs pass through unchanged.
+    """
+    s = str(text or "")
+    regular = (_MG_FONTS or {}).get("regular", "Helvetica")
+    if regular.startswith("Helvetica"):
+        s = s.encode("latin-1", "replace").decode("latin-1")
+    return s[:limit]
+
+
+def _build_multigrade_groups(students: list[dict], heatmap: dict) -> dict:
+    """Group students by mastery level rather than grade for a 40-min multi-grade period."""
+    foundational, developing, advanced = [], [], []
+    for s in students:
+        avg = float(s.get("mastery_avg") or 0.0)
+        entry = {
+            "id": s["id"],
+            "name": s["name"],
+            "grade_level": s.get("grade_level") or "—",
+            "language": s.get("language") or "en",
+            "mastery_avg": round(avg, 2),
+        }
+        if avg < 0.40:
+            foundational.append(entry)
+        elif avg < 0.75:
+            developing.append(entry)
+        else:
+            advanced.append(entry)
+
+    topics = heatmap.get("topics") or []
+    focus_topic = topics[0] if topics else "Core Concepts"
+    return {
+        "focus_topic": focus_topic,
+        "duration_minutes": 40,
+        "groups": [
+            {
+                "key": "foundational",
+                "label": "Group A · Foundational",
+                "target_range": "0–39% mastery",
+                "students": foundational,
+                "activity": f"Teacher-led guided mini-lesson on {focus_topic} with concrete examples & regional-language check-ins.",
+                "worksheet_prompts": [
+                    f"1. Define the main idea of {focus_topic} in your own words.",
+                    "2. Solve two step-by-step starter problems with a partner.",
+                    "3. Circle any word you want the AI tutor to explain in your home language.",
+                ],
+            },
+            {
+                "key": "developing",
+                "label": "Group B · Developing",
+                "target_range": "40–74% mastery",
+                "students": developing,
+                "activity": f"Peer-pair practice on {focus_topic} using Hint Ladder cards, then 10-min teacher check-in.",
+                "worksheet_prompts": [
+                    f"1. Complete 3 medium practice problems on {focus_topic}.",
+                    "2. Explain your reasoning for Question 2 to your partner.",
+                    "3. Write one question to ask during the group check-in.",
+                ],
+            },
+            {
+                "key": "advanced",
+                "label": "Group C · Ready / Extension",
+                "target_range": "75%+ mastery",
+                "students": advanced,
+                "activity": f"Independent AI Tutor challenge + Teach-It-Back on {focus_topic}, then peer mentor support.",
+                "worksheet_prompts": [
+                    f"1. Create a real-world word problem using {focus_topic}.",
+                    "2. Solve it two different ways and verify your answer.",
+                    "3. Prepare a 1-minute explanation to teach a younger classmate.",
+                ],
+            },
+        ],
+        "rotations": [
+            {"minutes": "0–13", "group_a": "Teacher-led", "group_b": "Peer practice", "group_c": "AI Daily Practice"},
+            {"minutes": "14–26", "group_a": "AI Daily Practice", "group_b": "Teacher-led", "group_c": "Extension worksheet"},
+            {"minutes": "27–37", "group_a": "Peer recap", "group_b": "AI Daily Practice", "group_c": "Teacher challenge"},
+            {"minutes": "38–40", "group_a": "Exit check", "group_b": "Exit check", "group_c": "Exit check"},
+        ],
+    }
+
+
+@router.post("/multigrade-plan")
+async def generate_multigrade_plan(
+    subject: str | None = Query(default=None),
+    _: dict = Depends(get_current_teacher),
+) -> dict:
+    """Group students by mastery level and generate a 40-minute multi-grade classroom plan."""
+    import asyncio
+    students, heatmap = await asyncio.gather(
+        db.get_teacher_students(),
+        db.get_heatmap_data(),
+    )
+    plan = _build_multigrade_groups(students, heatmap)
+    if subject:
+        plan["focus_topic"] = subject
+    plan["generated_at"] = datetime.utcnow().isoformat() + "Z"
+    return plan
+
+
+@router.get("/multigrade-plan/pdf")
+async def download_multigrade_plan_pdf(
+    subject: str | None = Query(default=None),
+    _: dict = Depends(get_current_teacher),
+) -> Response:
+    """Generate printable differentiated worksheets & 40-minute rotation plan PDF."""
+    from reportlab.lib.pagesizes import A4
+    from reportlab.pdfgen import canvas
+
+    try:
+        students = await db.get_teacher_students()
+        heatmap = await db.get_heatmap_data()
+        plan = _build_multigrade_groups(students, heatmap)
+        if subject:
+            plan["focus_topic"] = subject
+
+        body_font, bold_font = _ensure_multigrade_fonts()
+
+        buf = io.BytesIO()
+        c = canvas.Canvas(buf, pagesize=A4)
+        width, height = A4
+        y = height - 48
+
+        c.setFont(bold_font, 16)
+        c.drawString(42, y, _pdf_safe(f"LearnLocal Multi-Grade Lesson Plan — {plan['focus_topic']}", 90))
+        y -= 20
+        c.setFont(body_font, 10)
+        c.drawString(42, y, _pdf_safe(f"40-Minute 3-Group Rotation  |  Total Students: {len(students)}"))
+        y -= 26
+
+        c.setFont(bold_font, 11)
+        c.drawString(42, y, _pdf_safe("Classroom Rotation Schedule:"))
+        y -= 16
+        c.setFont(body_font, 10)
+        for rot in plan["rotations"]:
+            c.drawString(52, y, _pdf_safe(f"{rot['minutes']} min:  A: {rot['group_a']}   |   B: {rot['group_b']}   |   C: {rot['group_c']}", 100))
+            y -= 14
+
+        y -= 12
+        for grp in plan["groups"]:
+            if y < 140:
+                c.showPage()
+                y = height - 48
+            c.setFont(bold_font, 12)
+            names = ", ".join(_pdf_safe(s.get("name", ""), 30) for s in grp["students"][:12]) or "No students currently in this band"
+            c.drawString(42, y, _pdf_safe(f"{grp['label']} ({grp['target_range']}) — {len(grp['students'])} students"))
+            y -= 15
+            c.setFont(body_font, 9)
+            c.drawString(52, y, _pdf_safe(f"Students: {names}"))
+            y -= 14
+            c.drawString(52, y, _pdf_safe(f"Activity: {grp['activity']}"))
+            y -= 14
+            for prompt in grp["worksheet_prompts"]:
+                c.drawString(58, y, _pdf_safe(prompt, 92))
+                y -= 13
+            y -= 10
+
+        c.save()
+        return Response(
+            content=buf.getvalue(),
+            media_type="application/pdf",
+            headers={"Content-Disposition": 'attachment; filename="multigrade_plan.pdf"'},
+        )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.error("multigrade-plan PDF build error: {}", exc)
+        raise HTTPException(status_code=500, detail=f"PDF could not be created: {exc}")
+
+
+# ── Photo Grading of Handwritten Worksheets (W1) ───────────────
+
+@router.post("/grade-photo")
+async def grade_handwritten_worksheet(
+    file: UploadFile = File(...),
+    student_id: str = Form(...),
+    topic: str = Form(default="General"),
+    answer_key: str = Form(default=""),
+    _: dict = Depends(get_current_teacher),
+) -> dict:
+    """OCR a handwritten worksheet photo, grade it, give gentle feedback, and update mastery."""
+    student = await db.get_student(student_id)
+    if student is None:
+        raise HTTPException(status_code=404, detail="Student not found.")
+
+    image_bytes = await file.read()
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="Empty image upload.")
+
+    import asyncio
+    from app.services.ocr_client import extract_text
+
+    extracted = await asyncio.to_thread(extract_text, image_bytes, student.get("language") or "en")
+    if not extracted:
+        extracted = "(Handwritten response captured — OCR text unclear, graded by teacher review fallback)"
+
+    lang_label = language_prompt_label(student.get("language") or "en")
+    score = 0.75
+    feedback = f"Good effort on {topic}! Keep practicing step by step."
+
+    # Try local/admin AI grading when available; fall back cleanly in potato mode
+    try:
+        from app.services.model_client import ROUTE_ADMIN
+        prompt = (
+            f"You are a warm, trauma-aware teacher grading a student's handwritten worksheet.\n"
+            f"Topic: {topic}\n"
+            f"Student language: {lang_label}\n"
+            f"Answer key / rubric: {answer_key or 'Grade for conceptual understanding and effort'}\n"
+            f"Extracted student work:\n{extracted[:1500]}\n\n"
+            f'Return ONLY valid JSON: {{"score": 0.0_to_1.0, "feedback": "short encouraging feedback in {lang_label}"}}'
+        )
+        chunks: list[str] = []
+        async for tok in route_generate_with_fallback(
+            prompt=prompt,
+            route_type=ROUTE_ADMIN,
+            ollama_options={"num_predict": 220},
+            profile="admin_balanced",
+        ):
+            if tok == MODEL_SWITCH_TOKEN:
+                chunks.clear()
+            else:
+                chunks.append(tok)
+        raw = "".join(chunks).strip()
+        start = raw.find("{")
+        end = raw.rfind("}")
+        if start != -1 and end > start:
+            parsed = json.loads(raw[start : end + 1])
+            score = max(0.0, min(1.0, float(parsed.get("score", score))))
+            if parsed.get("feedback"):
+                feedback = str(parsed["feedback"]).strip()
+    except Exception as exc:
+        logger.warning("AI photo grading fallback used: {}", exc)
+        # Deterministic keyword overlap fallback if answer_key was provided
+        if answer_key.strip():
+            key_tokens = {w.lower() for w in re.findall(r"\w+", answer_key) if len(w) > 2}
+            ocr_tokens = {w.lower() for w in re.findall(r"\w+", extracted)}
+            if key_tokens:
+                overlap = len(key_tokens & ocr_tokens) / len(key_tokens)
+                score = round(max(0.3, min(1.0, overlap)), 2)
+
+    from app.tools.agent_tools import update_progress
+
+    # NOTE: question_ids filename is intentionally NOT deduped here — a repeated
+    # upload re-uses the same photo:* id and shifts the running mastery average
+    # again. That matches update_progress' running-average semantics.
+    progress = await update_progress(
+        student_id=student_id,
+        topic=topic,
+        score=score,
+        question_ids=[f"photo:{file.filename or 'worksheet'}"],
+    )
+    await db.record_quiz_result(
+        student_id=student_id,
+        topic=topic,
+        question_text=f"photo:{topic}:summary",
+        student_answer=extracted[:250],
+        correct=score >= 0.7,
+        score=score,
+    )
+
+    return {
+        "ok": True,
+        "student_id": student_id,
+        "student_name": student.get("name"),
+        "topic": topic,
+        "extracted_text": extracted,
+        "score": round(score, 2),
+        "feedback": feedback,
+        "new_level": progress["new_level"],
+        "mastery": progress["mastery"],
+    }

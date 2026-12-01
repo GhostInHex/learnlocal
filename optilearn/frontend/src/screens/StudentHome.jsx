@@ -161,7 +161,11 @@ export default function StudentHome() {
               <Sparkle size={18} weight="duotone" />
               <span>Replay tour</span>
             </button>
-            <Link to={`/session/${studentId}`} className="pill-button primary" style={{ fontWeight: 700 }}>
+            <Link to={`/student/${studentId}/practice`} className="pill-button primary" style={{ fontWeight: 700 }}>
+              <ListChecks size={18} weight="duotone" />
+              <span>Today&apos;s Practice</span>
+            </Link>
+            <Link to={`/session/${studentId}`} className="pill-button" style={{ fontWeight: 700 }}>
               <ChatsCircle size={18} weight="duotone" />
               <span>Ask the AI Tutor</span>
             </Link>

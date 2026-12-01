@@ -43,6 +43,9 @@ _lc_notes_ready: dict[str, asyncio.Event] = {}  # key = "{session_id}:{target_la
 # ── In-memory teacher stream tokens (TTL 120s) ─────────────────
 _stream_tokens: dict[str, tuple[str, float]] = {}  # token → (session_id, expires_at)
 
+# ── Re-explain server-side rate limit: session_id → last call epoch ──
+_reexplain_last: dict[str, float] = {}
+
 def _make_join_code(length: int = 6) -> str:
     return "".join(random.choices(string.ascii_uppercase + string.digits, k=length))
 
@@ -530,17 +533,46 @@ async def upload_audio_chunk(
     detected = hint_language or session.get("source_language", "en")
 
     async with aiosqlite.connect(settings.DB_PATH) as conn:
-        await conn.execute(
+        cur = await conn.execute(
+            "SELECT 1 FROM live_class_chunks WHERE session_id=? AND chunk_index=?",
+            (session_id, chunk_index),
+        )
+        if await cur.fetchone():
+            cur_max = await conn.execute(
+                "SELECT COALESCE(MAX(chunk_index), -1) + 1 FROM live_class_chunks WHERE session_id=?",
+                (session_id,),
+            )
+            chunk_index = (await cur_max.fetchone())[0]
+        result = await conn.execute(
             "INSERT OR IGNORE INTO live_class_chunks (session_id, chunk_index, source_text, detected_language, created_at) "
             "VALUES (?, ?, ?, ?, ?)",
             (session_id, chunk_index, source_text, detected, _now_iso()),
         )
         await conn.commit()
+        if result.rowcount == 0:
+            # Lost a concurrent race (two uploads claimed the same reassigned
+            # index) — recompute MAX+1 once more and retry a single time so the
+            # returned chunk_index matches the actually-inserted row.
+            cur_max = await conn.execute(
+                "SELECT COALESCE(MAX(chunk_index), -1) + 1 FROM live_class_chunks WHERE session_id=?",
+                (session_id,),
+            )
+            chunk_index = (await cur_max.fetchone())[0]
+            await conn.execute(
+                "INSERT OR IGNORE INTO live_class_chunks (session_id, chunk_index, source_text, detected_language, created_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (session_id, chunk_index, source_text, detected, _now_iso()),
+            )
+            await conn.commit()
 
     # Trigger translation for each active participant language
     active_languages = await _get_active_languages(session_id)
     for lang in active_languages:
-        await _claim_and_translate(session_id, chunk_index, source_text, lang)
+        try:
+            await _claim_and_translate(session_id, chunk_index, source_text, lang)
+        except Exception as exc:
+            # One language's DB lock must not abort fan-out to the others.
+            logger.warning("live_class claim failed session={} chunk={} lang={}: {}", session_id, chunk_index, lang, exc)
 
     return {"chunk_index": chunk_index, "source_text": source_text, "detected_language": detected}
 
@@ -548,8 +580,10 @@ async def upload_audio_chunk(
 @router.post("/{session_id}/pause")
 async def pause_live_class(session_id: str, teacher: dict = Depends(get_current_teacher)) -> dict:
     session = await _get_session(session_id)
-    if not session or session["teacher_id"] != teacher["id"]:
+    if not session:
         raise HTTPException(status_code=404, detail="Session not found.")
+    if session["teacher_id"] != teacher["id"]:
+        raise HTTPException(status_code=403, detail="Not your session.")
     async with aiosqlite.connect(settings.DB_PATH) as conn:
         await conn.execute("UPDATE live_classes SET status='paused' WHERE id=?", (session_id,))
         await conn.commit()
@@ -559,8 +593,10 @@ async def pause_live_class(session_id: str, teacher: dict = Depends(get_current_
 @router.post("/{session_id}/resume")
 async def resume_live_class(session_id: str, teacher: dict = Depends(get_current_teacher)) -> dict:
     session = await _get_session(session_id)
-    if not session or session["teacher_id"] != teacher["id"]:
+    if not session:
         raise HTTPException(status_code=404, detail="Session not found.")
+    if session["teacher_id"] != teacher["id"]:
+        raise HTTPException(status_code=403, detail="Not your session.")
     async with aiosqlite.connect(settings.DB_PATH) as conn:
         await conn.execute("UPDATE live_classes SET status='active' WHERE id=?", (session_id,))
         await conn.commit()
@@ -570,8 +606,10 @@ async def resume_live_class(session_id: str, teacher: dict = Depends(get_current
 @router.post("/{session_id}/end")
 async def end_live_class(session_id: str, teacher: dict = Depends(get_current_teacher)) -> dict:
     session = await _get_session(session_id)
-    if not session or session["teacher_id"] != teacher["id"]:
+    if not session:
         raise HTTPException(status_code=404, detail="Session not found.")
+    if session["teacher_id"] != teacher["id"]:
+        raise HTTPException(status_code=403, detail="Not your session.")
     async with aiosqlite.connect(settings.DB_PATH) as conn:
         await conn.execute(
             "UPDATE live_classes SET status='ended', ended_at=? WHERE id=?",
@@ -610,8 +648,10 @@ async def end_live_class(session_id: str, teacher: dict = Depends(get_current_te
 async def get_stream_token(session_id: str, teacher: dict = Depends(get_current_teacher)) -> dict:
     """Issue a short-lived token for the teacher SSE stream (EventSource cannot send auth headers)."""
     session = await _get_session(session_id)
-    if not session or session["teacher_id"] != teacher["id"]:
+    if not session:
         raise HTTPException(status_code=404, detail="Session not found.")
+    if session["teacher_id"] != teacher["id"]:
+        raise HTTPException(status_code=403, detail="Not your session.")
     token = "".join(random.choices(string.ascii_letters + string.digits, k=32))
     _stream_tokens[token] = (session_id, time.time() + 120)
     # Prune expired tokens
@@ -980,8 +1020,10 @@ async def get_completion_status(
 ) -> dict:
     """Return per-language translation progress for the teacher's post-session view."""
     session = await _get_session(session_id)
-    if not session or session["teacher_id"] != teacher["id"]:
+    if not session:
         raise HTTPException(status_code=404, detail="Session not found.")
+    if session["teacher_id"] != teacher["id"]:
+        raise HTTPException(status_code=403, detail="Not your session.")
 
     async with aiosqlite.connect(settings.DB_PATH) as conn:
         # Total chunks transcribed
@@ -1043,8 +1085,10 @@ async def export_teacher_transcript(
     from app.api.routes.translate import _render_notes_pdf
 
     session = await _get_session(session_id)
-    if not session or session["teacher_id"] != teacher["id"]:
+    if not session:
         raise HTTPException(status_code=404, detail="Session not found.")
+    if session["teacher_id"] != teacher["id"]:
+        raise HTTPException(status_code=403, detail="Not your session.")
 
     async with aiosqlite.connect(settings.DB_PATH) as conn:
         conn.row_factory = aiosqlite.Row
@@ -1135,3 +1179,116 @@ async def export_live_class_pdf(body: LiveClassExportRequest) -> Response:
         target_language=body.target_language,
         student=student,
     )
+
+
+# ── Live Confusion Meter & 1-Tap Re-Explain (W3) ───────────────
+
+class ConfusedPulseRequest(BaseModel):
+    student_id: str
+
+
+@router.post("/{session_id}/confused")
+async def report_confusion(session_id: str, body: ConfusedPulseRequest) -> dict:
+    """Anonymous 'I'm confused' pulse from a student during live class (30s cooldown)."""
+    session = await _get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    if not await db_service.is_live_class_participant(session_id, body.student_id):
+        raise HTTPException(status_code=403, detail="Join the live class before sending a confusion pulse.")
+    pulse = await db_service.record_confusion_pulse(session_id, body.student_id, cooldown_seconds=30)
+    stats = await db_service.get_confusion_stats(session_id)
+    return {"ok": True, "rate_limited": pulse.get("rate_limited", False), **stats}
+
+
+@router.get("/{session_id}/confusion-stats")
+async def confusion_stats(
+    session_id: str,
+    teacher: dict = Depends(get_current_teacher),
+) -> dict:
+    """Real-time confusion meter for the teacher."""
+    session = await _get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    if session["teacher_id"] != teacher["id"]:
+        raise HTTPException(status_code=403, detail="Not your session.")
+    return await db_service.get_confusion_stats(session_id)
+
+
+@router.post("/{session_id}/re-explain")
+async def re_explain_last_chunks(
+    session_id: str,
+    teacher: dict = Depends(get_current_teacher),
+) -> dict:
+    """Generate a simpler re-explanation of the last 2 minutes and broadcast to all languages."""
+    session = await _get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    if session["teacher_id"] != teacher["id"]:
+        raise HTTPException(status_code=403, detail="Not your session.")
+
+    # Server-side rate limit: one re-explain per session per 10s.
+    now_ts = time.time()
+    last_ts = _reexplain_last.get(session_id, 0.0)
+    if now_ts - last_ts < 10:
+        raise HTTPException(status_code=429, detail="Re-explain is rate-limited. Try again in a few seconds.")
+    _reexplain_last[session_id] = now_ts
+
+    recent_rows = await db_service.get_recent_live_class_chunks(session_id, limit=3)
+
+    recent_text = " ".join(r["source_text"] for r in reversed(recent_rows) if r["source_text"]).strip()
+    if not recent_text:
+        raise HTTPException(status_code=400, detail="No live class speech to re-explain yet.")
+
+    simpler = f"Simple recap: {recent_text}"
+    try:
+        from app.services.model_client import MODEL_SWITCH_TOKEN, ROUTE_TUTOR, route_generate_with_fallback
+        prompt = (
+            "Students in a multi-grade classroom tapped 'I am confused'. "
+            "Rewrite the teacher's last explanation in 2-3 very simple, clear sentences with an everyday example:\n\n"
+            f"{recent_text[:1200]}"
+        )
+        chunks: list[str] = []
+        async for tok in route_generate_with_fallback(
+            prompt=prompt,
+            route_type=ROUTE_TUTOR,
+            ollama_options={"num_predict": 160},
+            profile="tutor_fast",
+        ):
+            if tok == MODEL_SWITCH_TOKEN:
+                chunks.clear()
+            else:
+                chunks.append(tok)
+        if chunks:
+            simpler = "".join(chunks).strip()
+    except Exception as exc:
+        logger.warning("Re-explain fallback used: {}", exc)
+
+    # Re-fetch fresh rows right before the upsert to shrink the race window:
+    # concurrent uploads may have advanced MAX(chunk_index) since the first read.
+    fresh_rows = await db_service.get_recent_live_class_chunks(session_id, limit=1)
+    base = fresh_rows[0]["chunk_index"] if fresh_rows else (recent_rows[0]["chunk_index"] if recent_rows else -1)
+    next_index = base + 1
+    now = _now_iso()
+    langs = await db_service.upsert_live_class_chunk(
+        session_id=session_id,
+        chunk_index=next_index,
+        source_text=simpler,
+        detected_language=session.get("source_language", "en"),
+        created_at=now,
+    )
+
+    if langs:
+        # Per-language try/except happens inside _claim_and_translate's caller
+        # via return_exceptions so one DB lock doesn't abort the fan-out.
+        results = await asyncio.gather(
+            *[_claim_and_translate(session_id, next_index, simpler, lang) for lang in langs],
+            return_exceptions=True,
+        )
+        for lang, res in zip(langs, results):
+            if isinstance(res, Exception):
+                logger.warning("live_class re-explain claim failed session={} chunk={} lang={}: {}", session_id, next_index, lang, res)
+
+    result: dict = {"ok": True, "chunk_index": next_index, "simpler_explanation": simpler, "languages_updated": langs}
+    if not langs:
+        result["note"] = "no active student languages; recap stored for catch-up"
+    return result
