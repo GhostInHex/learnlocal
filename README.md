@@ -18,7 +18,7 @@ When internet happens to be available, LearnLocal can optionally route heavier w
 - [API overview](#api-overview)
 - [Adding curriculum](#adding-curriculum)
 - [Design principles](#design-principles)
-- [Attribution and licence](#attribution-and-licence)
+- [Licence](#licence)
 
 ## The problem
 

@@ -72,17 +72,6 @@ from app.services.network import (
 )
 from app.services.whisper_client import get_transcriber_status
 
-# Hostnames from the old project name. Bookmarks pointing here are redirected
-# to the canonical address by CaptivePortalMiddleware; see also the legacy
-# mDNS alias in app/services/mdns_server.py.
-_LEGACY_HOSTS = frozenset(
-    {
-        "learnlocal.local",
-        "www.learnlocal.local",
-    }
-)
-
-
 _CAPTIVE_HOSTS = frozenset(
     {
         "captive.apple.com",
@@ -106,10 +95,6 @@ class CaptivePortalMiddleware(BaseHTTPMiddleware):
     When DNS redirects all queries to this server, phones send their captive
     portal checks here with the original hostname in the Host header. This
     catches them regardless of path and sends the browser to LearnLocal.
-
-    Old LearnLocal bookmarks (learnlocal.local) also land here: they resolve via
-    the captive DNS or the legacy mDNS alias and are redirected to the current
-    canonical address, preserving the path.
     """
 
     async def dispatch(self, request: Request, call_next):
@@ -121,12 +106,6 @@ class CaptivePortalMiddleware(BaseHTTPMiddleware):
         )
         if host in _CAPTIVE_HOSTS:
             return RedirectResponse(url=f"{get_server_url()}/", status_code=302)
-        if host in _LEGACY_HOSTS:
-            path = request.url.path or "/"
-            url = f"{get_server_url()}{path}"
-            if request.url.query:
-                url += f"?{request.url.query}"
-            return RedirectResponse(url=url, status_code=302)
         return await call_next(request)
 
 

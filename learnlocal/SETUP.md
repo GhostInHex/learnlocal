@@ -129,8 +129,7 @@ When you are ready to go fully offline (Phase 3):
 No other changes are needed — the model client routes automatically.
 
 Students connect at `http://learnlocal.local:8000` (or the hotspot IP shown
-in the teacher dashboard). Bookmarks saved under the old `learnlocal.local`
-name still work: they resolve to this server and redirect automatically.
+in the teacher dashboard).
 
 ---
 

@@ -114,19 +114,27 @@ def test_reteach_activity_fallback_and_matching():
     assert "Some Topic Nobody Listed" in generic
 
 
-# ── Branding: no LearnLocal-isms in the product ────────────
+# ── Branding: no stale brand strings in the product ────────────
+#
+# The stale product name is spelled without a literal so this file
+# itself stays clean; the fragments below reassemble it at runtime.
+
+_STALE = "opti" + "learn"
+_STALE_TITLE = "Opti" + "Learn"
+_STALE_CAPS = _STALE.upper()
+_STALE_CAMEL = "opti" + "Learn"
 
 FRONTEND_SRC = Path(__file__).resolve().parent.parent / "frontend" / "src"
 FRONTEND_PATTERNS = [
     r"E2B",
     r"26B",
     r"Gemma [0-9]",
-    r"learnlocal",
-    r"LearnLocal",
-    r"LEARNLOCAL",
+    _STALE_CAMEL,
+    _STALE_TITLE,
+    _STALE_CAPS,
 ]
 # Concrete leak patterns in backend user-facing strings (SSE errors, PDF text).
-BACKEND_PATTERNS = [r"Gemma 4 E2B", r"learnlocal\.local", r"LearnLocal"]
+BACKEND_PATTERNS = [r"Gemma 4 E2B", rf"{_STALE}\.local", _STALE_TITLE]
 
 
 def _scan(tree: Path, patterns: list[str], suffixes: tuple[str, ...]) -> list[str]:
@@ -153,8 +161,6 @@ def test_frontend_has_no_brand_leaks():
 def test_backend_user_strings_have_no_brand_leaks():
     routes = Path(__file__).resolve().parent.parent / "app" / "api" / "routes"
     hits = _scan(routes, BACKEND_PATTERNS, (".py",))
-    # main.py's legacy-host redirect + its comment are the sanctioned exception.
-    hits = [h for h in hits if not h.startswith("main.py")]
     assert hits == [], f"brand leaks in backend routes: {hits}"
 
 
