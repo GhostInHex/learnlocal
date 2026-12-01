@@ -350,6 +350,30 @@ async def _claim_and_translate(
         )
 
 
+async def _claim_and_translate_all(
+    session_id: str, chunk_index: int, source_text: str, active_languages: list[str]
+) -> None:
+    """Fan out translation claims concurrently so one language cannot starve the others."""
+    if not active_languages:
+        return
+    results = await asyncio.gather(
+        *(
+            _claim_and_translate(session_id, chunk_index, source_text, lang)
+            for lang in active_languages
+        ),
+        return_exceptions=True,
+    )
+    for lang, result in zip(active_languages, results):
+        if isinstance(result, Exception):
+            logger.warning(
+                "live_class claim failed session={} chunk={} lang={}: {}",
+                session_id,
+                chunk_index,
+                lang,
+                result,
+            )
+
+
 # ── Notes generation ───────────────────────────────────────────
 
 _NOTES_SYSTEM = """\
@@ -688,18 +712,7 @@ async def upload_audio_chunk(
 
     # Trigger translation for each active participant language
     active_languages = await _get_active_languages(session_id)
-    for lang in active_languages:
-        try:
-            await _claim_and_translate(session_id, chunk_index, source_text, lang)
-        except Exception as exc:
-            # One language's DB lock must not abort fan-out to the others.
-            logger.warning(
-                "live_class claim failed session={} chunk={} lang={}: {}",
-                session_id,
-                chunk_index,
-                lang,
-                exc,
-            )
+    await _claim_and_translate_all(session_id, chunk_index, source_text, active_languages)
 
     return {
         "chunk_index": chunk_index,
@@ -747,17 +760,7 @@ async def upload_text_chunk(
         )
         await conn.commit()
     active_languages = await _get_active_languages(session_id)
-    for lang in active_languages:
-        try:
-            await _claim_and_translate(session_id, chunk_index, source_text, lang)
-        except Exception as exc:
-            logger.warning(
-                "live_class text-chunk claim failed session={} chunk={} lang={}: {}",
-                session_id,
-                chunk_index,
-                lang,
-                exc,
-            )
+    await _claim_and_translate_all(session_id, chunk_index, source_text, active_languages)
     return {
         "chunk_index": chunk_index,
         "source_text": source_text,

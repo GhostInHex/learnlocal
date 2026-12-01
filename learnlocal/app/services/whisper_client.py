@@ -21,7 +21,8 @@ from loguru import logger
 from app.core.config import settings
 
 _asr_pipeline = None
-_asr_lock = asyncio.Lock()
+_asr_load_lock = asyncio.Lock()
+_asr_infer_sem = asyncio.Semaphore(2)
 _asr_loading = False
 _asr_error = ""
 _asr_backend = ""
@@ -162,22 +163,44 @@ async def _transcribe_with_whisper_cpp(
 
 async def _get_asr_pipeline():
     global _asr_backend, _asr_error, _asr_loading, _asr_pipeline
-    async with _asr_lock:
+    async with _asr_load_lock:
         if _asr_pipeline is not None:
             return _asr_pipeline
 
         def load_pipeline():
-            from transformers import pipeline
-
             _offline_env()
             model_ref = _resolve_hf_asr_model()
             logger.info("Loading Whisper ASR model: {}", model_ref)
-            # pipeline() downloads model + processor together, avoiding partial-cache issues
-            return pipeline(
-                "automatic-speech-recognition",
-                model=model_ref,
-                device=-1,
-            )
+            try:
+                from faster_whisper import WhisperModel  # type: ignore
+
+                model = WhisperModel(model_ref, device="cpu", compute_type="int8")
+
+                class _FwAsr:
+                    def __init__(self, model):
+                        self._model = model
+
+                    def __call__(self, audio_input, generate_kwargs=None):
+                        kwargs = generate_kwargs or {}
+                        language = kwargs.get("language")
+                        segments, info = self._model.transcribe(
+                            audio_input["array"],
+                            language=language,
+                            beam_size=1,
+                        )
+                        text = " ".join(seg.text for seg in segments).strip()
+                        return {"text": text}
+
+                return _FwAsr(model)
+            except ImportError:
+                from transformers import pipeline
+
+                # pipeline() downloads model + processor together, avoiding partial-cache issues
+                return pipeline(
+                    "automatic-speech-recognition",
+                    model=model_ref,
+                    device=-1,
+                )
 
         _asr_loading = True
         _asr_error = ""
@@ -302,7 +325,8 @@ async def _transcribe_with_transformers(
             result = asr(audio_input, **kwargs)
             return str(result.get("text", "")).strip()
 
-        transcript = await asyncio.to_thread(run_asr)
+        async with _asr_infer_sem:
+            transcript = await asyncio.to_thread(run_asr)
         logger.info(
             "Whisper ASR transcribed {} bytes -> {} chars",
             len(audio_bytes),
