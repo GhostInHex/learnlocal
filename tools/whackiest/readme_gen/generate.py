@@ -476,6 +476,17 @@ def merge_readme(existing: str, auto: str) -> str:
     return block
 
 
+def normalize_text(text: str) -> str:
+    """Strip trailing whitespace on every line and end the file with one newline.
+
+    The repo's pre-commit gate (`trailing-whitespace`, run with --all-files)
+    fails the build on any stray trailing space — including inside
+    LLM-generated README content, which we don't control. Normalising here
+    keeps the generator's output gate-clean by construction.
+    """
+    return "\n".join(line.rstrip() for line in text.splitlines()) + "\n"
+
+
 def main() -> int:
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd()
     title = os.environ.get("PROJECT_TITLE", "") or root.name
@@ -491,7 +502,7 @@ def main() -> int:
     existing = (
         readme.read_text(encoding="utf-8", errors="replace") if readme.exists() else ""
     )
-    readme.write_text(merge_readme(existing, auto), encoding="utf-8")
+    readme.write_text(normalize_text(merge_readme(existing, auto)), encoding="utf-8")
     print(f"whackiest: README.md updated (category {category}).")
     return 0
 
