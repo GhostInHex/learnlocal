@@ -601,11 +601,22 @@ def _get_26b_client() -> Any:
     return genai.Client(api_key=settings.GEMMA_26B_API_KEY)
 
 
+def _resolve_output_cap(extra_options: dict[str, Any] | None, default: int) -> int:
+    """Use the caller's max_tokens/num_predict for the cloud output cap when given."""
+    if extra_options:
+        for key in ("max_tokens", "num_predict"):
+            value = extra_options.get(key)
+            if isinstance(value, int) and value > 0:
+                return value
+    return default
+
+
 async def stream_26b(
     prompt: str,
     system_prompt: str = "",
     enable_thinking: bool = False,
     image_b64: str | None = None,
+    max_output_tokens: int | None = None,
 ) -> AsyncGenerator[str, None]:
     """Stream tokens from Gemma 4 26B via Google Generative AI API."""
     import base64
@@ -642,7 +653,9 @@ async def stream_26b(
         "thinking_config": thinking_cfg,
     }
     if not enable_thinking:
-        config_kwargs["max_output_tokens"] = 2048 if image_b64 else 1024
+        config_kwargs["max_output_tokens"] = (
+            max_output_tokens if max_output_tokens is not None else (2048 if image_b64 else 1024)
+        )
     if system_prompt:
         config_kwargs["system_instruction"] = system_prompt
     config = genai_types.GenerateContentConfig(**config_kwargs)
@@ -886,6 +899,7 @@ async def route_generate(
                 system_prompt=system_prompt,
                 enable_thinking=enable_thinking,
                 image_b64=image_b64,
+                max_output_tokens=_resolve_output_cap(ollama_options, 1024),
             ):
                 yield piece
 
@@ -1085,6 +1099,7 @@ async def route_generate_with_fallback(
                     system_prompt=system_prompt,
                     enable_thinking=enable_thinking,
                     image_b64=image_b64,
+                    max_output_tokens=_resolve_output_cap(ollama_options, 1024),
                 ):
                     yield piece
 
@@ -1598,7 +1613,7 @@ class ModelClient:
             "stream": True,
             "temperature": temperature,
             "top_p": top_p,
-            "max_tokens": 1024,
+            "max_tokens": _resolve_output_cap(extra_options, 1024),
         }
         headers = {
             "Authorization": f"Bearer {settings.GROQ_API_KEY.strip()}",
@@ -1715,7 +1730,7 @@ class ModelClient:
             "stream": False,
             "temperature": temperature,
             "top_p": top_p,
-            "max_tokens": 1024,
+            "max_tokens": _resolve_output_cap(extra_options, 1024),
         }
         headers = {
             "Authorization": f"Bearer {settings.GROQ_API_KEY.strip()}",
