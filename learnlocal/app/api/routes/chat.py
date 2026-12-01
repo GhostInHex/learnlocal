@@ -1,6 +1,7 @@
 """
 app/api/routes/chat.py — SSE streaming chat endpoint and image upload.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -8,7 +9,8 @@ import base64
 import io
 import json
 import traceback
-from typing import Any, AsyncGenerator
+from collections.abc import AsyncGenerator
+from typing import Any
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
@@ -20,8 +22,18 @@ from app.core.config import settings
 from app.core.prompts import build_system_prompt
 from app.models.schemas import ChatRequest
 from app.services import context_prep, db
-from app.services.model_client import ToolCallEvent, model_client, start_tutor_model_warmup
-from app.tools.agent_tools import TOOL_SCHEMAS, detect_language, generate_quiz, retrieve_curriculum, update_progress
+from app.services.model_client import (
+    ToolCallEvent,
+    model_client,
+    start_tutor_model_warmup,
+)
+from app.tools.agent_tools import (
+    TOOL_SCHEMAS,
+    detect_language,
+    generate_quiz,
+    retrieve_curriculum,
+    update_progress,
+)
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
@@ -49,10 +61,20 @@ def _should_plan_tools(message: str, has_image: bool = False) -> bool:
         return False
     text = (message or "").lower()
     tool_keywords = {
-        "quiz", "quick check", "test me", "practice questions",
-        "progress", "mastery", "score", "how am i doing",
-        "curriculum", "lesson from", "look up", "retrieve",
-        "what language", "detect language",
+        "quiz",
+        "quick check",
+        "test me",
+        "practice questions",
+        "progress",
+        "mastery",
+        "score",
+        "how am i doing",
+        "curriculum",
+        "lesson from",
+        "look up",
+        "retrieve",
+        "what language",
+        "detect language",
     }
     return any(keyword in text for keyword in tool_keywords)
 
@@ -71,12 +93,16 @@ async def upload_image(file: UploadFile = File(...)) -> dict:
 
     raw_bytes = await file.read()
     if len(raw_bytes) > MAX_BYTES:
-        raise HTTPException(status_code=413, detail="File too large. Maximum allowed size is 10 MB.")
+        raise HTTPException(
+            status_code=413, detail="File too large. Maximum allowed size is 10 MB."
+        )
 
     try:
         image = Image.open(io.BytesIO(raw_bytes))
     except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Cannot open image: {exc}") from exc
+        raise HTTPException(
+            status_code=400, detail=f"Cannot open image: {exc}"
+        ) from exc
 
     image = image.convert("RGB")
 
@@ -116,7 +142,12 @@ async def chat(body: ChatRequest) -> StreamingResponse:
         try:
             student = await db.get_student(body.student_id)
             if student is None:
-                yield _sse({"type": "error", "message": f"Student '{body.student_id}' not found."})
+                yield _sse(
+                    {
+                        "type": "error",
+                        "message": f"Student '{body.student_id}' not found.",
+                    }
+                )
                 return
 
             await db.update_last_active(body.student_id)
@@ -126,7 +157,9 @@ async def chat(body: ChatRequest) -> StreamingResponse:
             system_prompt = build_system_prompt(student, mastery, selected_language)
             model_preference = body.model_preference or "fast"
             saved_history = await db.get_session_messages(body.session_id)
-            recent_history = context_prep.select_chat_history(saved_history, body.message)
+            recent_history = context_prep.select_chat_history(
+                saved_history, body.message
+            )
 
             await db.add_message(body.session_id, "user", body.message)
             assistant_parts: list[str] = []
@@ -153,8 +186,11 @@ async def chat(body: ChatRequest) -> StreamingResponse:
                         ),
                         timeout=12,
                     )
-                except (asyncio.TimeoutError, RuntimeError) as exc:
-                    logger.warning("Tool planning skipped; streaming tutor answer directly: {}", exc)
+                except (TimeoutError, RuntimeError) as exc:
+                    logger.warning(
+                        "Tool planning skipped; streaming tutor answer directly: {}",
+                        exc,
+                    )
                     result = ""
 
             if not result:
@@ -184,7 +220,13 @@ async def chat(body: ChatRequest) -> StreamingResponse:
                     tool_name=result.tool_name,
                 )
 
-                yield _sse({"type": "tool_done", "tool": result.tool_name, "result": tool_result})
+                yield _sse(
+                    {
+                        "type": "tool_done",
+                        "tool": result.tool_name,
+                        "result": tool_result,
+                    }
+                )
 
                 messages.append(
                     {
@@ -208,14 +250,22 @@ async def chat(body: ChatRequest) -> StreamingResponse:
                         yield _sse({"type": "token", "content": token})
                 except ToolCallEvent as nested_tool:
                     yield _sse({"type": "tool_start", "tool": nested_tool.tool_name})
-                    nested_result = await _dispatch_tool(nested_tool.tool_name, nested_tool.arguments)
+                    nested_result = await _dispatch_tool(
+                        nested_tool.tool_name, nested_tool.arguments
+                    )
                     await db.add_message(
                         body.session_id,
                         "tool",
                         json.dumps(nested_result, ensure_ascii=False),
                         tool_name=nested_tool.tool_name,
                     )
-                    yield _sse({"type": "tool_done", "tool": nested_tool.tool_name, "result": nested_result})
+                    yield _sse(
+                        {
+                            "type": "tool_done",
+                            "tool": nested_tool.tool_name,
+                            "result": nested_result,
+                        }
+                    )
 
             else:
                 # Non-streamed response (e.g. Gemini tool path returned a plain string).
@@ -246,8 +296,15 @@ async def chat(body: ChatRequest) -> StreamingResponse:
                 friendly = "API key is invalid or missing. Check GEMMA_API_KEY in your .env file."
             elif "ConnectionRefused" in msg or "ConnectError" in msg or "11434" in msg:
                 friendly = "The local AI model is not running. Please start Ollama, then continue."
-            elif "500" in msg or "INTERNAL" in msg or "503" in msg or "UNAVAILABLE" in msg:
-                friendly = "The AI service is temporarily busy. Please continue in a moment."
+            elif (
+                "500" in msg
+                or "INTERNAL" in msg
+                or "503" in msg
+                or "UNAVAILABLE" in msg
+            ):
+                friendly = (
+                    "The AI service is temporarily busy. Please continue in a moment."
+                )
             else:
                 friendly = "The request could not be completed right now. Please continue in a moment."
             yield _sse({"type": "error", "message": friendly})

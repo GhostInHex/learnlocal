@@ -1,6 +1,7 @@
 """
 app/api/routes/dashboard.py — teacher dashboard endpoint.
 """
+
 from fastapi import APIRouter, Depends
 
 from app.api.routes.auth import get_current_teacher

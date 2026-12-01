@@ -4,6 +4,7 @@
 Install: symlink/copy to .git/hooks/prepare-commit-msg (or call from .husky/).
 Never blocks on input() when stdin is not a TTY (IDEs, `git commit -m`).
 """
+
 from __future__ import annotations
 
 import subprocess
@@ -22,7 +23,9 @@ DIFF_CAP_LINES = 300
 
 def run(cmd: list[str]) -> str:
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=15).stdout
+        return subprocess.run(
+            cmd, capture_output=True, text=True, check=False, timeout=15
+        ).stdout
     except Exception:
         return ""
 
@@ -40,17 +43,26 @@ def main() -> int:
     diff = "\n".join(diff.splitlines()[: DIFF_CAP_LINES * 4])
 
     if has_secret(diff):
-        print("whackiest: BLOCKED — possible secret in staged diff. Remove it first.", file=sys.stderr)
+        print(
+            "whackiest: BLOCKED — possible secret in staged diff. Remove it first.",
+            file=sys.stderr,
+        )
         return 1
 
     suggestion, ranked = suggest_message(changed_files, diff)
 
     ambiguous = (
-        len(ranked) >= 2 and ranked[0].score > 0 and ranked[0].score - ranked[1].score < 1.5
+        len(ranked) >= 2
+        and ranked[0].score > 0
+        and ranked[0].score - ranked[1].score < 1.5
     )
 
     existing = ""
-    if commit_msg_file and commit_msg_file.exists() and source not in ("merge", "squash"):
+    if (
+        commit_msg_file
+        and commit_msg_file.exists()
+        and source not in ("merge", "squash")
+    ):
         try:
             existing = commit_msg_file.read_text(encoding="utf-8", errors="replace")
         except OSError:
@@ -80,20 +92,42 @@ def main() -> int:
         if ambiguous:
             print(f"  also considered: {ranked[1].prefix} ({ranked[1].score:.0f} pts)")
         try:
-            ans = input("  [Enter] accept · [e]dit · [o]verride type · [k]eep my message: ").strip().lower()
+            ans = (
+                input(
+                    "  [Enter] accept · [e]dit · [o]verride type · [k]eep my message: "
+                )
+                .strip()
+                .lower()
+            )
         except (EOFError, KeyboardInterrupt):
             ans = ""
         if ans in ("k", "keep"):
             return 0
         if ans in ("o", "override"):
-            print("  1 whack  2 unbreak  3 polish  4 brainwave  5 experiment  6 blueprint  7 scribble  8 tune  9 checkpoint")
+            print(
+                "  1 whack  2 unbreak  3 polish  4 brainwave  5 experiment  6 blueprint  7 scribble  8 tune  9 checkpoint"
+            )
             try:
                 pick = input("  number: ").strip()
             except (EOFError, KeyboardInterrupt):
                 pick = ""
-            names = ["whack", "unbreak", "polish", "brainwave", "experiment", "blueprint", "scribble", "tune", "checkpoint"]
+            names = [
+                "whack",
+                "unbreak",
+                "polish",
+                "brainwave",
+                "experiment",
+                "blueprint",
+                "scribble",
+                "tune",
+                "checkpoint",
+            ]
             if pick.isdigit() and 1 <= int(pick) <= 9:
-                desc = suggestion.split(": ", 1)[1] if ": " in suggestion else "staged changes"
+                desc = (
+                    suggestion.split(": ", 1)[1]
+                    if ": " in suggestion
+                    else "staged changes"
+                )
                 suggestion = f"{names[int(pick) - 1]}: {desc}"
                 body_lines[0] = suggestion
             else:

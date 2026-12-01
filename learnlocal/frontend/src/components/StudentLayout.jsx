@@ -581,7 +581,7 @@ export default function StudentLayout() {
           You are offline - everything you did is safely saved
         </div>
       )}
-      <button 
+      <button
         className="quick-exit"
         onClick={handleQuickExit}
         type="button"
@@ -774,5 +774,3 @@ export default function StudentLayout() {
     </div>
   )
 }
-
-

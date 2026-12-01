@@ -1,4 +1,5 @@
 """In-memory background job registry for long-running system work."""
+
 from __future__ import annotations
 
 import asyncio
@@ -59,7 +60,9 @@ async def _run_job(job_id: str, call_factory: Callable[[], Awaitable[Any]]) -> N
         job["finished_at_ms"] = int(time.time() * 1000)
 
 
-def update_job(job_id: str, *, progress: int | None = None, metadata: dict[str, Any] | None = None) -> None:
+def update_job(
+    job_id: str, *, progress: int | None = None, metadata: dict[str, Any] | None = None
+) -> None:
     job = _jobs.get(job_id)
     if not job:
         return

@@ -4,14 +4,14 @@ Opens LearnLocal as a native desktop app using PyWebView.
 Run this file to launch LearnLocal without a browser.
 """
 
-import sys
 import os
+import sys
 import threading
 import time
 import traceback
 
 _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-_DESKTOP_LOG_PATH = os.path.join(_BASE_DIR, 'learnlocal_desktop.log')
+_DESKTOP_LOG_PATH = os.path.join(_BASE_DIR, "learnlocal_desktop.log")
 
 os.chdir(_BASE_DIR)
 sys.path.insert(0, _BASE_DIR)
@@ -20,9 +20,9 @@ sys.path.insert(0, _BASE_DIR)
 def _desktop_log(message: str) -> None:
     """Write launcher diagnostics before stdlib/loguru server logging exists."""
     try:
-        timestamp = time.strftime('%Y-%m-%d %H:%M:%S')
-        with open(_DESKTOP_LOG_PATH, 'a', encoding='utf-8') as f:
-            f.write(f'{timestamp} {message}\n')
+        timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
+        with open(_DESKTOP_LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(f"{timestamp} {message}\n")
     except Exception:
         pass
 
@@ -86,12 +86,13 @@ _LOADING_HTML = f"""
 </html>
 """
 
-_NO_WINDOW = getattr(__import__('subprocess'), 'CREATE_NO_WINDOW', 0)
+_NO_WINDOW = getattr(__import__("subprocess"), "CREATE_NO_WINDOW", 0)
 
 
 def _acquire_single_instance_lock():
     try:
         import ctypes
+
         handle = ctypes.windll.kernel32.CreateMutexW(None, True, _MUTEX_NAME)
         if ctypes.windll.kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
             return None
@@ -103,9 +104,12 @@ def _acquire_single_instance_lock():
 def _read_port() -> int:
     """Read PORT from .env directly — avoids importing the full settings stack."""
     import re
+
     try:
-        env_path = os.path.join(_BASE_DIR, '.env')
-        m = re.search(r'^PORT\s*=\s*(\d+)', open(env_path).read(), re.MULTILINE)
+        env_path = os.path.join(_BASE_DIR, ".env")
+        with open(env_path) as f:
+            env_text = f.read()
+        m = re.search(r"^PORT\s*=\s*(\d+)", env_text, re.MULTILINE)
         if m:
             return int(m.group(1))
     except Exception:
@@ -116,47 +120,63 @@ def _read_port() -> int:
 def _start_https_after_http(local_url: str):
     """Wait for the single HTTP lifespan owner, then start HTTPS without lifespan."""
     from pathlib import Path as _Path
+
     from app.core.config import settings as _s
 
-    _desktop_log('HTTPS startup waiting for HTTP health readiness')
+    _desktop_log("HTTPS startup waiting for HTTP health readiness")
     if not wait_for_server(local_url, timeout=60):
-        _desktop_log('HTTPS startup skipped: HTTP health did not become ready')
+        _desktop_log("HTTPS startup skipped: HTTP health did not become ready")
         return
 
     deadline = time.time() + 60
     while time.time() < deadline:
         if _Path(_s.SSL_CERT_PATH).exists() and _Path(_s.SSL_KEY_PATH).exists():
-            _desktop_log('HTTPS certificate files are ready')
+            _desktop_log("HTTPS certificate files are ready")
             start_https_server()
             return
         time.sleep(1)
 
-    _desktop_log('HTTPS startup skipped: SSL certificate files were not created in time')
+    _desktop_log(
+        "HTTPS startup skipped: SSL certificate files were not created in time"
+    )
 
 
 def start_https_server():
     """Start a second uvicorn server on HTTPS port for student microphone access."""
-    import uvicorn
     import subprocess as _sp
-    from app.core.config import settings as _s
     from pathlib import Path as _Path
 
+    import uvicorn
+    from app.core.config import settings as _s
+
     cert = _s.SSL_CERT_PATH
-    key  = _s.SSL_KEY_PATH
+    key = _s.SSL_KEY_PATH
     if not (_Path(cert).exists() and _Path(key).exists()):
-        _desktop_log('HTTPS server skipped: SSL certificate files are missing')
+        _desktop_log("HTTPS server skipped: SSL certificate files are missing")
         return
     # Open Windows Firewall port (best-effort, non-blocking)
     try:
         _sp.run(
-            ['netsh', 'advfirewall', 'firewall', 'add', 'rule',
-             f'name=LearnLocal HTTPS {_s.HTTPS_PORT}', 'protocol=TCP',
-             f'localport={_s.HTTPS_PORT}', 'dir=in', 'action=allow'],
-            capture_output=True, timeout=5, creationflags=_NO_WINDOW,
+            [
+                "netsh",
+                "advfirewall",
+                "firewall",
+                "add",
+                "rule",
+                f"name=LearnLocal HTTPS {_s.HTTPS_PORT}",
+                "protocol=TCP",
+                f"localport={_s.HTTPS_PORT}",
+                "dir=in",
+                "action=allow",
+            ],
+            capture_output=True,
+            check=False,
+            timeout=5,
+            creationflags=_NO_WINDOW,
         )
     except Exception:
         pass
-    _desktop_log(f'HTTPS server starting host={_s.HOST!r} port={_s.HTTPS_PORT}')
+    _desktop_log(f"HTTPS server starting host={_s.HOST!r} port={_s.HTTPS_PORT}")
     config = uvicorn.Config(
         "app.main:app",
         host=_s.HOST,
@@ -170,29 +190,35 @@ def start_https_server():
     try:
         uvicorn.Server(config).run()
     except Exception as exc:
-        _desktop_log(f'HTTPS server failed: {type(exc).__name__}: {exc}')
+        _desktop_log(f"HTTPS server failed: {type(exc).__name__}: {exc}")
         _desktop_log(traceback.format_exc())
         raise
 
 
 def start_server():
     try:
-        import uvicorn
         import logging
+
+        import uvicorn
         from app.core.config import settings as _s
 
-        _log_path = os.path.join(_BASE_DIR, 'learnlocal.log')
+        _log_path = os.path.join(_BASE_DIR, "learnlocal.log")
 
         # Uvicorn uses stdlib logging - attach a file handler so logs survive pythonw
-        _fh = logging.FileHandler(_log_path, mode='w', encoding='utf-8')
-        _fh.setFormatter(logging.Formatter('%(asctime)s %(levelname)s %(name)s: %(message)s'))
-        for _name in ('uvicorn', 'uvicorn.error', 'uvicorn.access'):
+        _fh = logging.FileHandler(_log_path, mode="w", encoding="utf-8")
+        _fh.setFormatter(
+            logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+        )
+        for _name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
             logging.getLogger(_name).addHandler(_fh)
 
         # App services use loguru - add a matching sink
         try:
             from loguru import logger as _loguru
-            _loguru.add(_log_path, mode='a', format='{time:HH:mm:ss} {level} {name}: {message}')
+
+            _loguru.add(
+                _log_path, mode="a", format="{time:HH:mm:ss} {level} {name}: {message}"
+            )
         except ImportError:
             pass
 
@@ -208,13 +234,14 @@ def start_server():
         )
         uvicorn.Server(config).run()
     except Exception as exc:
-        _desktop_log(f'HTTP server failed: {type(exc).__name__}: {exc}')
+        _desktop_log(f"HTTP server failed: {type(exc).__name__}: {exc}")
         _desktop_log(traceback.format_exc())
         raise
 
 
 def wait_for_server(url: str, timeout: int = 30) -> bool:
     import httpx
+
     start = time.time()
     while time.time() - start < timeout:
         try:
@@ -229,12 +256,13 @@ def wait_for_server(url: str, timeout: int = 30) -> bool:
 
 class LearnLocalAPI:
     """API exposed to the web frontend for PyWebView desktop app."""
-    
+
     def __init__(self, window):
         self.window = window
-    
+
     def quit(self):
         """Close the PyWebView window, terminating the app."""
+
         def _destroy_window():
             try:
                 self.window.destroy()
@@ -247,11 +275,12 @@ class LearnLocalAPI:
 
 def _register_start_menu_shortcut(base_dir: str, ico_path: str, vbs_path: str) -> None:
     import subprocess
+
     try:
         start_menu = os.path.join(
-            os.getenv('APPDATA', ''), 'Microsoft', 'Windows', 'Start Menu', 'Programs'
+            os.getenv("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs"
         )
-        shortcut_path = os.path.join(start_menu, 'LearnLocal.lnk')
+        shortcut_path = os.path.join(start_menu, "LearnLocal.lnk")
         # Point to wscript + VBS so the Start Menu shortcut launches with no flash
         ps = (
             f"$sh = New-Object -COM WScript.Shell; "
@@ -264,8 +293,10 @@ def _register_start_menu_shortcut(base_dir: str, ico_path: str, vbs_path: str) -
             f"$lnk.Save()"
         )
         subprocess.run(
-            ['powershell', '-NoProfile', '-NonInteractive', '-Command', ps],
-            capture_output=True, timeout=10,
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+            capture_output=True,
+            check=False,
+            timeout=10,
             creationflags=_NO_WINDOW,
         )
     except Exception:
@@ -279,39 +310,41 @@ class DesktopAPI:
         """Save a base64-encoded file to the user's Downloads folder."""
         import base64 as _b64
         import re as _re
-        downloads = os.path.join(os.path.expanduser('~'), 'Downloads')
+
+        downloads = os.path.join(os.path.expanduser("~"), "Downloads")
         os.makedirs(downloads, exist_ok=True)
-        safe = _re.sub(r'[^\w\s.\-]', '', filename).strip() or 'download.pdf'
+        safe = _re.sub(r"[^\w\s.\-]", "", filename).strip() or "download.pdf"
         dest = os.path.join(downloads, safe)
         base_no_ext, ext = os.path.splitext(safe)
         counter = 1
         while os.path.exists(dest):
-            dest = os.path.join(downloads, f'{base_no_ext} ({counter}){ext}')
+            dest = os.path.join(downloads, f"{base_no_ext} ({counter}){ext}")
             counter += 1
         try:
-            with open(dest, 'wb') as f:
+            with open(dest, "wb") as f:
                 f.write(_b64.b64decode(base64_data))
-            _desktop_log(f'save_file: saved to {dest}')
-            return {'ok': True, 'path': dest}
+            _desktop_log(f"save_file: saved to {dest}")
+            return {"ok": True, "path": dest}
         except Exception as exc:
-            _desktop_log(f'save_file error: {exc}')
-            return {'ok': False, 'error': str(exc)}
+            _desktop_log(f"save_file error: {exc}")
+            return {"ok": False, "error": str(exc)}
 
 
 def main():
     import platform
-    _desktop_log('importing pywebview')
+
+    _desktop_log("importing pywebview")
     try:
         import webview
     except Exception as exc:
-        _desktop_log(f'webview import failed: {type(exc).__name__}: {exc}')
+        _desktop_log(f"webview import failed: {type(exc).__name__}: {exc}")
         _desktop_log(traceback.format_exc())
         raise
-    _desktop_log('pywebview import ready')
+    _desktop_log("pywebview import ready")
 
     base_dir = _BASE_DIR
-    ico_path = os.path.join(base_dir, 'learnlocal.ico')
-    vbs_path = os.path.join(base_dir, 'LearnLocal.vbs')
+    ico_path = os.path.join(base_dir, "learnlocal.ico")
+    vbs_path = os.path.join(base_dir, "LearnLocal.vbs")
 
     port = _read_port()
     local_url = f"http://localhost:{port}"
@@ -320,12 +353,15 @@ def main():
         f"port={port} url={local_url!r}"
     )
 
-    if platform.system() == 'Windows':
+    if platform.system() == "Windows":
         import ctypes
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('LearnLocal.App.1.0')
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+            "LearnLocal.App.1.0"
+        )
 
     window = webview.create_window(
-        title='LearnLocal',
+        title="LearnLocal",
         html=_LOADING_HTML,
         width=1400,
         height=900,
@@ -335,8 +371,8 @@ def main():
         zoomable=True,
         js_api=DesktopAPI(),
     )
-    window.events.shown += lambda: _desktop_log('webview window shown')
-    window.events.loaded += lambda: _desktop_log('webview content loaded event fired')
+    window.events.shown += lambda: _desktop_log("webview window shown")
+    window.events.loaded += lambda: _desktop_log("webview content loaded event fired")
 
     def on_loaded():
         # Start the server here, after webview is fully initialised.
@@ -344,21 +380,23 @@ def main():
         # with webview's own imports for Python's import lock, which speeds
         # up the time to first visible frame significantly.
         if not wait_for_server(local_url, timeout=1):
-            _desktop_log('HTTP health not found; starting embedded HTTP server')
-            threading.Thread(target=start_server, daemon=True, name='LearnLocalHTTP').start()
+            _desktop_log("HTTP health not found; starting embedded HTTP server")
+            threading.Thread(
+                target=start_server, daemon=True, name="LearnLocalHTTP"
+            ).start()
         else:
-            _desktop_log('HTTP server already healthy; reusing existing listener')
+            _desktop_log("HTTP server already healthy; reusing existing listener")
         # HTTPS server for student microphone access over LAN (port 8443).
         # Starts after HTTP is up and does not run FastAPI lifespan again.
         threading.Thread(
             target=_start_https_after_http,
             args=(local_url,),
             daemon=True,
-            name='LearnLocalHTTPS',
+            name="LearnLocalHTTPS",
         ).start()
 
         # Shortcut registration is non-critical — run in background
-        if platform.system() == 'Windows':
+        if platform.system() == "Windows":
             threading.Thread(
                 target=_register_start_menu_shortcut,
                 args=(base_dir, ico_path, vbs_path),
@@ -366,10 +404,10 @@ def main():
             ).start()
 
         if wait_for_server(local_url):
-            _desktop_log('HTTP server ready; loading desktop URL')
+            _desktop_log("HTTP server ready; loading desktop URL")
             window.load_url(f"{local_url}?desktop=1")
         else:
-            _desktop_log('HTTP server readiness timed out before desktop URL load')
+            _desktop_log("HTTP server readiness timed out before desktop URL load")
             window.load_html("""
             <html><body style="font-family:sans-serif;padding:40px;color:#d93025">
               <h2>LearnLocal needs a restart</h2>
@@ -377,32 +415,33 @@ def main():
             </body></html>
             """)
 
-    storage_path = os.path.join(base_dir, 'data', 'webview-profile')
+    storage_path = os.path.join(base_dir, "data", "webview-profile")
     os.makedirs(storage_path, exist_ok=True)
-    start_kwargs = dict(
-        debug=False,
-        private_mode=False,
-        storage_path=storage_path,
-    )
-    if platform.system() == 'Windows':
-        start_kwargs['gui'] = 'edgechromium'
+    start_kwargs = {
+        "debug": False,
+        "private_mode": False,
+        "storage_path": storage_path,
+    }
+    if platform.system() == "Windows":
+        start_kwargs["gui"] = "edgechromium"
     if os.path.exists(ico_path):
-        start_kwargs['icon'] = ico_path
+        start_kwargs["icon"] = ico_path
 
     try:
         webview.start(on_loaded, **start_kwargs)
     except Exception as exc:
-        _desktop_log(f'webview runtime failed: {type(exc).__name__}: {exc}')
+        _desktop_log(f"webview runtime failed: {type(exc).__name__}: {exc}")
         _desktop_log(traceback.format_exc())
         raise
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     lock = _acquire_single_instance_lock()
     if lock is None:
         local_url = f"http://localhost:{_read_port()}"
         if wait_for_server(local_url, timeout=2):
             import ctypes
+
             ctypes.windll.user32.MessageBoxW(
                 0,
                 "LearnLocal is already running.\n\nCheck your taskbar or system tray.",

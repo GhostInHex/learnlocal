@@ -5,6 +5,7 @@ Exposes the server URL, hotspot IP, QR code image, and the online/offline
 mode toggle used by the teacher dashboard. Also returns the list of connected
 student devices tracked by client_tracker.
 """
+
 from __future__ import annotations
 
 import base64
@@ -12,13 +13,27 @@ import io
 
 import qrcode
 from fastapi import APIRouter, Request, Response
-from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import (
+    HTMLResponse,
+    PlainTextResponse,
+    RedirectResponse,
+    StreamingResponse,
+)
 
 from app.core.config import settings
 from app.services import db
 from app.services.client_tracker import active_clients
-from app.services.dns_server import captive_portal_stats, is_captive_portal_active, start_captive_portal
-from app.services.network import get_arp_clients, get_cached_hotspot_ip, get_server_url, refresh_ip_cache
+from app.services.dns_server import (
+    captive_portal_stats,
+    is_captive_portal_active,
+    start_captive_portal,
+)
+from app.services.network import (
+    get_arp_clients,
+    get_cached_hotspot_ip,
+    get_server_url,
+    refresh_ip_cache,
+)
 
 router = APIRouter(tags=["network"])
 
@@ -30,6 +45,7 @@ HEARTBEAT_WINDOW_SECONDS = 20
 
 # TTL cache for DB student count — avoids a DB query on every heartbeat (every 10-30s per device)
 import time as _time_mod
+
 _student_count_cache: tuple[float, int] = (0.0, 0)
 _STUDENT_COUNT_TTL = 8.0
 
@@ -62,7 +78,11 @@ def _should_redirect_captive_check(request: Request) -> bool:
     }
     if host in local_hosts:
         return False
-    return True if any(hint in host for hint in _CAPTIVE_HOST_HINTS) else host not in local_hosts
+    return (
+        True
+        if any(hint in host for hint in _CAPTIVE_HOST_HINTS)
+        else host not in local_hosts
+    )
 
 
 def _app_redirect() -> RedirectResponse:
@@ -136,7 +156,7 @@ async def firefox_captive(request: Request) -> Response:
 
 
 async def _get_student_count() -> int:
-    global _student_count_cache  # noqa: PLW0603
+    global _student_count_cache
     ts, count = _student_count_cache
     if _time_mod.monotonic() - ts < _STUDENT_COUNT_TTL:
         return count
@@ -147,6 +167,7 @@ async def _get_student_count() -> int:
 
 async def _network_payload() -> dict:
     import time as _time
+
     hotspot_ip = get_cached_hotspot_ip()
     browser_clients = active_clients(window_seconds=LIVE_CLIENT_WINDOW_SECONDS)
     arp_clients = get_arp_clients()
@@ -157,8 +178,14 @@ async def _network_payload() -> dict:
 
     # Live count: prefer heartbeat-filtered IPs (students actively on the page)
     now = _time.time()
-    live_heartbeat_ips = {ip for ip, ts in _heartbeat_ips.items() if now - ts <= HEARTBEAT_WINDOW_SECONDS}
-    live_count = len(live_heartbeat_ips & browser_ips) if live_heartbeat_ips else len(browser_ips)
+    live_heartbeat_ips = {
+        ip for ip, ts in _heartbeat_ips.items() if now - ts <= HEARTBEAT_WINDOW_SECONDS
+    }
+    live_count = (
+        len(live_heartbeat_ips & browser_ips)
+        if live_heartbeat_ips
+        else len(browser_ips)
+    )
 
     return {
         "hotspot_ip": hotspot_ip,
@@ -190,7 +217,9 @@ async def network_status() -> dict:
 @router.post("/api/network/heartbeat")
 async def network_heartbeat(request: Request) -> dict:
     import time as _time
-    from app.services.client_tracker import _is_trackable_ip  # noqa: PLC0415
+
+    from app.services.client_tracker import _is_trackable_ip
+
     client_ip = request.client.host if request.client else None
     if client_ip and _is_trackable_ip(client_ip):
         _heartbeat_ips[client_ip] = _time.time()
@@ -199,7 +228,7 @@ async def network_heartbeat(request: Request) -> dict:
 
 @router.api_route("/api/network/refresh", methods=["GET", "POST"])
 async def refresh_network_status() -> dict:
-    global _qr_bytes_cache  # noqa: PLW0603
+    global _qr_bytes_cache
     _qr_bytes_cache = None  # invalidate so QR is regenerated with new IP
     hotspot_ip = refresh_ip_cache()
     start_captive_portal(hotspot_ip)
@@ -207,7 +236,7 @@ async def refresh_network_status() -> dict:
 
 
 def _qr_png_bytes() -> bytes:
-    global _qr_bytes_cache  # noqa: PLW0603
+    global _qr_bytes_cache
     url = _primary_connect_url()
     if _qr_bytes_cache is not None and _qr_bytes_cache[0] == url:
         return _qr_bytes_cache[1]
@@ -242,7 +271,9 @@ async def get_connection_qr() -> StreamingResponse:
 @router.head("/api/network/qr")
 @router.head("/api/network/qr.png")
 async def head_connection_qr() -> Response:
-    return Response(headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"})
+    return Response(
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"}
+    )
 
 
 @router.get("/api/network/qr-data")

@@ -5,14 +5,15 @@ Preferred path is whisper.cpp when WHISPER_BINARY and WHISPER_MODEL exist.
 Fallback path uses transformers Whisper ASR, which is slower on first load but
 keeps local Ollama responsible only for text translation.
 """
+
 from __future__ import annotations
 
 import asyncio
 import io
 import os
 import tempfile
-import wave
 import uuid
+import wave
 from pathlib import Path
 
 from loguru import logger
@@ -139,10 +140,16 @@ async def _transcribe_with_whisper_cpp(
         if proc.returncode != 0:
             logger.error("whisper.cpp error: {}", stderr.decode(errors="ignore"))
             return ""
-        transcript = txt_path.read_text(encoding="utf-8").strip() if txt_path.exists() else ""
-        logger.info("whisper.cpp transcribed {} bytes -> {} chars", len(audio_bytes), len(transcript))
+        transcript = (
+            txt_path.read_text(encoding="utf-8").strip() if txt_path.exists() else ""
+        )
+        logger.info(
+            "whisper.cpp transcribed {} bytes -> {} chars",
+            len(audio_bytes),
+            len(transcript),
+        )
         return transcript
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.error("whisper.cpp timed out on chunk")
         return ""
     except Exception as exc:
@@ -154,7 +161,7 @@ async def _transcribe_with_whisper_cpp(
 
 
 async def _get_asr_pipeline():
-    global _asr_backend, _asr_error, _asr_loading, _asr_pipeline  # noqa: PLW0603
+    global _asr_backend, _asr_error, _asr_loading, _asr_pipeline
     async with _asr_lock:
         if _asr_pipeline is not None:
             return _asr_pipeline
@@ -191,7 +198,7 @@ async def _get_asr_pipeline():
 
 
 async def _prime_asr_pipeline() -> None:
-    global _asr_error, _asr_loading, _asr_primed  # noqa: PLW0603
+    global _asr_error, _asr_loading, _asr_primed
     if _asr_primed:
         return
     asr = await _get_asr_pipeline()
@@ -230,7 +237,7 @@ def _resample_audio(audio, source_rate: int):
     if audio.size == 1:
         return np.ascontiguousarray(audio, dtype="float32")
 
-    target_length = max(1, int(round(audio.size * _TARGET_SAMPLE_RATE / source_rate)))
+    target_length = max(1, round(audio.size * _TARGET_SAMPLE_RATE / source_rate))
     source_positions = np.arange(audio.size, dtype="float32")
     target_positions = np.linspace(0, audio.size - 1, target_length, dtype="float32")
     resampled = np.interp(target_positions, source_positions, audio).astype("float32")
@@ -288,12 +295,19 @@ async def _transcribe_with_transformers(
         def run_asr() -> str:
             kwargs = {}
             if hint_language:
-                kwargs["generate_kwargs"] = {"language": hint_language, "task": "transcribe"}
+                kwargs["generate_kwargs"] = {
+                    "language": hint_language,
+                    "task": "transcribe",
+                }
             result = asr(audio_input, **kwargs)
             return str(result.get("text", "")).strip()
 
         transcript = await asyncio.to_thread(run_asr)
-        logger.info("Whisper ASR transcribed {} bytes -> {} chars", len(audio_bytes), len(transcript))
+        logger.info(
+            "Whisper ASR transcribed {} bytes -> {} chars",
+            len(audio_bytes),
+            len(transcript),
+        )
         return transcript
     except Exception as exc:
         logger.error("Whisper ASR transcription error: {!r}", exc)
