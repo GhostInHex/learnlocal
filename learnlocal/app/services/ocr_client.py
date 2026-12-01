@@ -9,20 +9,22 @@ Usage:
     from app.services.ocr_client import extract_text
     text = extract_text(image_bytes, hint_lang="ar")
 """
+
 from __future__ import annotations
 
 import io
+
 from loguru import logger
 
 # PaddleOCR language codes for scripts used in refugee-classroom contexts.
 # Latin-script languages (en, fr, sw, so, es, pt, de, …) all use "en".
 _LANG_TO_PADDLE: dict[str, str] = {
     "ar": "arabic",
-    "fa": "arabic",   # Persian — Arabic script
-    "ur": "arabic",   # Urdu — Arabic script
-    "he": "arabic",   # Hebrew — closest available
+    "fa": "arabic",  # Persian — Arabic script
+    "ur": "arabic",  # Urdu — Arabic script
+    "he": "arabic",  # Hebrew — closest available
     "hi": "hi",
-    "bn": "hi",       # Bengali — Devanagari fallback
+    "bn": "hi",  # Bengali — Devanagari fallback
     "mr": "hi",
     "ne": "hi",
     "ta": "ta",
@@ -53,6 +55,7 @@ def _paddle_lang(hint_lang: str | None) -> str:
 def _get_ocr(lang: str):
     if lang not in _ocr_cache:
         from paddleocr import PaddleOCR  # lazy import — heavy
+
         logger.info("Initialising PaddleOCR (lang={})", lang)
         _ocr_cache[lang] = PaddleOCR(
             use_angle_cls=True,
@@ -118,7 +121,9 @@ def extract_text(image_bytes: bytes, hint_lang: str | None = None) -> str:
         return extracted
 
     except ImportError:
-        logger.warning("PaddleOCR not installed — skipping OCR (pip install paddleocr paddlepaddle)")
+        logger.warning(
+            "PaddleOCR not installed — skipping OCR (pip install paddleocr paddlepaddle)"
+        )
         return ""
     except Exception as exc:
         logger.error("PaddleOCR failed: {}", exc)

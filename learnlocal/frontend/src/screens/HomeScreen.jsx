@@ -510,8 +510,8 @@ export default function HomeScreen() {
                 </div>
               )}
               <div style={{ display: 'flex', gap: 10 }}>
-                <button 
-                  onClick={() => { setImportModal(false); setImportFile(null); setImportPin(''); setError('') }} 
+                <button
+                  onClick={() => { setImportModal(false); setImportFile(null); setImportPin(''); setError('') }}
                   disabled={busy}
                   style={{
                     minHeight: 42, border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface)',
@@ -521,8 +521,8 @@ export default function HomeScreen() {
                 >
                   Go back
                 </button>
-                <button 
-                  onClick={submitImport} 
+                <button
+                  onClick={submitImport}
                   disabled={busy || !importPin}
                   style={{ 
                     minHeight: 42, border: 'none', borderRadius: 12, background: 'var(--accent)', 

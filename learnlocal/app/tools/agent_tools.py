@@ -7,6 +7,7 @@ generate_quiz is the one exception: it calls model_client for structured generat
 TOOL_SCHEMAS: list[dict] is the canonical tool definition list passed into
 every model_client call from the route handlers.
 """
+
 from __future__ import annotations
 
 import json
@@ -172,7 +173,7 @@ async def detect_language(text: str) -> dict[str, Any]:
 async def retrieve_curriculum(
     topic: str,
     grade_level: int,
-    language: str,  # noqa: ARG001 — reserved for future language-specific filtering
+    language: str,
 ) -> list[dict[str, Any]]:
     """
     Retrieve relevant curriculum passages from the FAISS vector store.
@@ -180,7 +181,9 @@ async def retrieve_curriculum(
     results = faiss_store.query(topic=topic, grade_level=grade_level, k=3)
 
     if not results:
-        logger.warning("No curriculum passages found for topic='{}' grade={}", topic, grade_level)
+        logger.warning(
+            "No curriculum passages found for topic='{}' grade={}", topic, grade_level
+        )
         return [
             {
                 "passage": (
@@ -216,14 +219,16 @@ async def generate_quiz(
             teacher_quizzes = await db.get_teacher_quizzes_for_student(student_id)
             for tq in teacher_quizzes:
                 for q in tq.get("questions", []):
-                    teacher_questions.append({
-                        "id": str(uuid.uuid4()),
-                        "question": q.get("question", ""),
-                        "options": q.get("options", []),
-                        "answer": q.get("correct_answer", q.get("answer", "")),
-                        "type": "mcq",
-                        "source": "teacher",
-                    })
+                    teacher_questions.append(
+                        {
+                            "id": str(uuid.uuid4()),
+                            "question": q.get("question", ""),
+                            "options": q.get("options", []),
+                            "answer": q.get("correct_answer", q.get("answer", "")),
+                            "type": "mcq",
+                            "source": "teacher",
+                        }
+                    )
         except Exception as exc:
             logger.warning("Could not fetch teacher quizzes: {}", exc)
 
@@ -252,7 +257,7 @@ async def generate_quiz(
     )
 
     if not isinstance(result, str):
-        raise ValueError(
+        raise TypeError(
             f"Expected string response from model for quiz generation, "
             f"got {type(result).__name__}"
         )
@@ -290,7 +295,11 @@ async def generate_quiz(
     all_questions = teacher_questions + ai_questions
     logger.info(
         "Quiz: {} teacher + {} AI question(s) topic='{}' level={} language={}",
-        len(teacher_questions), len(ai_questions), topic, level, language,
+        len(teacher_questions),
+        len(ai_questions),
+        topic,
+        level,
+        language,
     )
     return {"questions": all_questions}
 

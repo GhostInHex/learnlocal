@@ -5,6 +5,7 @@ Broadcasts learnlocal.local on the LAN so iOS/macOS devices can reach the
 server by hostname without knowing the hotspot IP. Uses the zeroconf library.
 Start with start_mdns(port); stop cleanly with stop_mdns().
 """
+
 from __future__ import annotations
 
 import socket
@@ -76,10 +77,10 @@ def _register_mdns(port: int) -> None:
                 port,
             )
     except Exception as exc:
-            logger.warning(
-                "mDNS failed to start: {}. Students use IP or QR code instead.",
-                exc,
-            )
+        logger.warning(
+            "mDNS failed to start: {}. Students use IP or QR code instead.",
+            exc,
+        )
 
 
 def start_mdns(port: int = 8000) -> None:

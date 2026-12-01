@@ -65,7 +65,9 @@ def test_generated_cache_key_is_stable_and_input_sensitive():
         "source_hash": generated_cache.hash_text("source text"),
     }
     first = generated_cache.make_cache_key("material.translation", payload, "v1")
-    second = generated_cache.make_cache_key("material.translation", dict(reversed(payload.items())), "v1")
+    second = generated_cache.make_cache_key(
+        "material.translation", dict(reversed(payload.items())), "v1"
+    )
     changed = generated_cache.make_cache_key(
         "material.translation",
         {**payload, "language": "ar"},

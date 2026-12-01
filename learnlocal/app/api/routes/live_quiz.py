@@ -14,6 +14,7 @@ REST endpoints:
 WebSocket:
   WS     /api/live-quiz/ws/{id}            — real-time state push (public)
 """
+
 from __future__ import annotations
 
 import json
@@ -28,10 +29,10 @@ from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisco
 from loguru import logger
 from pydantic import BaseModel, Field
 
+from app.api.routes.auth import get_current_teacher
 from app.core.config import settings
 from app.services import db
 from app.tools.agent_tools import update_progress
-from app.api.routes.auth import get_current_teacher
 
 router = APIRouter(prefix="/api/live-quiz", tags=["live-quiz"])
 
@@ -49,9 +50,11 @@ async def _db() -> aiosqlite.Connection:
     await conn.execute("PRAGMA foreign_keys=ON;")
     return conn
 
+
 # ──────────────────────────────────────────────────────────────
 # WebSocket connection manager
 # ──────────────────────────────────────────────────────────────
+
 
 class ConnectionManager:
     """Manage per-game WebSocket rooms and broadcast game state to all clients."""
@@ -92,9 +95,7 @@ def _row(row: aiosqlite.Row | None) -> dict[str, Any] | None:
 async def _get_game(game_id: str) -> dict[str, Any] | None:
     conn = await _db()
     try:
-        cur = await conn.execute(
-            "SELECT * FROM live_games WHERE id = ?", (game_id,)
-        )
+        cur = await conn.execute("SELECT * FROM live_games WHERE id = ?", (game_id,))
         return _row(await cur.fetchone())
     finally:
         await conn.close()
@@ -112,7 +113,9 @@ async def _get_participant_count(game_id: str) -> int:
         await conn.close()
 
 
-async def _finalize_participant_progress(game_id: str, participant: dict[str, Any], game: dict[str, Any]) -> bool:
+async def _finalize_participant_progress(
+    game_id: str, participant: dict[str, Any], game: dict[str, Any]
+) -> bool:
     """Apply mastery for a live participant once their quiz is complete."""
     if not participant.get("student_id"):
         return False
@@ -156,12 +159,17 @@ async def _finalize_participant_progress(game_id: str, participant: dict[str, An
 
     recorded_score = participant.get("mastery_recorded_score")
     try:
-        recorded_score_value = float(recorded_score) if recorded_score is not None else None
+        recorded_score_value = (
+            float(recorded_score) if recorded_score is not None else None
+        )
     except (TypeError, ValueError):
         recorded_score_value = None
-    if int(participant.get("mastery_recorded") or 0) == 1 and recorded_score_value is not None:
-        if abs(recorded_score_value - overall) < 1e-9:
-            return False
+    if (
+        int(participant.get("mastery_recorded") or 0) == 1
+        and recorded_score_value is not None
+        and abs(recorded_score_value - overall) < 1e-9
+    ):
+        return False
 
     try:
         await update_progress(
@@ -250,8 +258,12 @@ async def _broadcast_state(game_id: str, extra: dict[str, Any] | None = None) ->
         "current_question_index": game["current_question_index"],
         "is_answer_revealed": bool(game["is_answer_revealed"]),
         "participant_count": await _get_participant_count(game_id),
-        "answer_count": await _get_answer_count(game_id, game["current_question_index"]),
-        "answer_distribution": await _get_answer_distribution(game_id, game["current_question_index"]),
+        "answer_count": await _get_answer_count(
+            game_id, game["current_question_index"]
+        ),
+        "answer_distribution": await _get_answer_distribution(
+            game_id, game["current_question_index"]
+        ),
     }
     if extra:
         payload.update(extra)
@@ -261,6 +273,7 @@ async def _broadcast_state(game_id: str, extra: dict[str, Any] | None = None) ->
 # ──────────────────────────────────────────────────────────────
 # Pydantic models
 # ──────────────────────────────────────────────────────────────
+
 
 class CreateGameRequest(BaseModel):
     quiz_id: str = Field(..., min_length=1)
@@ -283,6 +296,7 @@ class AnswerRequest(BaseModel):
 # ──────────────────────────────────────────────────────────────
 # REST Endpoints
 # ──────────────────────────────────────────────────────────────
+
 
 @router.post("/games")
 async def create_game(
@@ -313,23 +327,24 @@ async def create_game(
         raise HTTPException(status_code=422, detail="Quiz has no valid questions.")
 
     if not questions_raw:
-        raise HTTPException(status_code=422, detail="Quiz must have at least one question.")
+        raise HTTPException(
+            status_code=422, detail="Quiz must have at least one question."
+        )
 
     # Normalise question format into the live game canonical shape
     questions_normalized = []
     for i, q in enumerate(questions_raw):
         opts = q.get("options") or []
         correct = q.get("correct_answer", "")
-        choices = [
-            {"text": opt, "is_correct": opt == correct}
-            for opt in opts
-        ]
-        questions_normalized.append({
-            "index": i,
-            "body": q.get("question", ""),
-            "choices": choices,
-            "explanation": q.get("explanation", ""),
-        })
+        choices = [{"text": opt, "is_correct": opt == correct} for opt in opts]
+        questions_normalized.append(
+            {
+                "index": i,
+                "body": q.get("question", ""),
+                "choices": choices,
+                "explanation": q.get("explanation", ""),
+            }
+        )
 
     game_id = str(uuid.uuid4())
     join_code = _generate_join_code()
@@ -359,7 +374,13 @@ async def create_game(
     finally:
         await conn.close()
 
-    logger.info("Live game created: id={} code={} quiz_id={} teacher={}", game_id, join_code, body.quiz_id, teacher["id"])
+    logger.info(
+        "Live game created: id={} code={} quiz_id={} teacher={}",
+        game_id,
+        join_code,
+        body.quiz_id,
+        teacher["id"],
+    )
     return {
         "game_id": game_id,
         "join_code": join_code,
@@ -381,7 +402,10 @@ async def get_game_state(game_id: str) -> dict:
     if game["phase"] == "quiz" and questions:
         q = questions[game["current_question_index"]]
         safe_choices = [
-            {"text": c["text"], "is_correct": c["is_correct"] if game["is_answer_revealed"] else None}
+            {
+                "text": c["text"],
+                "is_correct": c["is_correct"] if game["is_answer_revealed"] else None,
+            }
             for c in q["choices"]
         ]
         current_q = {**q, "choices": safe_choices}
@@ -395,8 +419,12 @@ async def get_game_state(game_id: str) -> dict:
         "question_count": len(questions),
         "is_answer_revealed": bool(game["is_answer_revealed"]),
         "participant_count": await _get_participant_count(game_id),
-        "answer_count": await _get_answer_count(game_id, game["current_question_index"]),
-        "answer_distribution": await _get_answer_distribution(game_id, game["current_question_index"]),
+        "answer_count": await _get_answer_count(
+            game_id, game["current_question_index"]
+        ),
+        "answer_distribution": await _get_answer_distribution(
+            game_id, game["current_question_index"]
+        ),
         "current_question": current_q,
     }
 
@@ -453,12 +481,15 @@ async def join_game(game_id: str, body: JoinGameRequest) -> dict:
         await conn.close()
 
     participant_count = await _get_participant_count(game_id)
-    await manager.broadcast(game_id, {
-        "type": "participant_joined",
-        "participant_id": participant_id,
-        "nickname": body.nickname.strip(),
-        "participant_count": participant_count,
-    })
+    await manager.broadcast(
+        game_id,
+        {
+            "type": "participant_joined",
+            "participant_id": participant_id,
+            "nickname": body.nickname.strip(),
+            "participant_count": participant_count,
+        },
+    )
 
     logger.info("Participant joined: game={} nickname={}", game_id, body.nickname)
     return {"participant_id": participant_id, "nickname": body.nickname.strip()}
@@ -642,7 +673,11 @@ async def end_game(
                     if not participant:
                         continue
                     if not participant.get("student_id"):
-                        logger.warning("Skipping participant %s (no student_id) for game %s", participant.get("id"), game_id)
+                        logger.warning(
+                            "Skipping participant %s (no student_id) for game %s",
+                            participant.get("id"),
+                            game_id,
+                        )
                         continue
                     await _finalize_participant_progress(game_id, participant, game)
             finally:
@@ -688,11 +723,14 @@ async def kick_participant(
 
     # Broadcast kick message to all clients in the game
     participant_count = await _get_participant_count(game_id)
-    await manager.broadcast(game_id, {
-        "type": "participant_kicked",
-        "participant_id": participant_id,
-        "participant_count": participant_count,
-    })
+    await manager.broadcast(
+        game_id,
+        {
+            "type": "participant_kicked",
+            "participant_id": participant_id,
+            "participant_count": participant_count,
+        },
+    )
 
     logger.info("Participant kicked: game={} participant={}", game_id, participant_id)
     return {"kicked": True}
@@ -710,7 +748,9 @@ async def submit_answer(game_id: str, body: AnswerRequest) -> dict:
     if game["phase"] != "quiz":
         raise HTTPException(status_code=400, detail="Game is not in quiz phase.")
     if game["is_answer_revealed"]:
-        raise HTTPException(status_code=400, detail="Answer already revealed — too late.")
+        raise HTTPException(
+            status_code=400, detail="Answer already revealed — too late."
+        )
 
     # Verify participant belongs to this game
     conn = await _db()
@@ -728,7 +768,9 @@ async def submit_answer(game_id: str, body: AnswerRequest) -> dict:
             (game_id, game["current_question_index"], body.participant_id),
         )
         if await cur.fetchone():
-            raise HTTPException(status_code=400, detail="Already answered this question.")
+            raise HTTPException(
+                status_code=400, detail="Already answered this question."
+            )
 
         # Determine correctness and score
         questions = json.loads(game.get("questions_json") or "[]")
@@ -766,12 +808,15 @@ async def submit_answer(game_id: str, body: AnswerRequest) -> dict:
     # Broadcast updated answer count to host
     answer_count = await _get_answer_count(game_id, game["current_question_index"])
     participant_count = await _get_participant_count(game_id)
-    await manager.broadcast(game_id, {
-        "type": "answer_submitted",
-        "answer_count": answer_count,
-        "participant_count": participant_count,
-        "question_index": game["current_question_index"],
-    })
+    await manager.broadcast(
+        game_id,
+        {
+            "type": "answer_submitted",
+            "answer_count": answer_count,
+            "participant_count": participant_count,
+            "question_index": game["current_question_index"],
+        },
+    )
 
     # Auto-reveal if everyone has answered
     if participant_count > 0 and answer_count >= participant_count:
@@ -801,7 +846,11 @@ async def submit_answer(game_id: str, body: AnswerRequest) -> dict:
             if participant:
                 await _finalize_participant_progress(game_id, participant, game)
         except Exception:
-            logger.exception("Failed to finalize live quiz participant=%s game=%s", body.participant_id, game_id)
+            logger.exception(
+                "Failed to finalize live quiz participant=%s game=%s",
+                body.participant_id,
+                game_id,
+            )
 
     return {"is_correct": is_correct, "score": score}
 
@@ -848,6 +897,7 @@ async def get_results(game_id: str) -> dict:
 # WebSocket endpoint
 # ──────────────────────────────────────────────────────────────
 
+
 @router.websocket("/ws/{game_id}")
 async def websocket_endpoint(websocket: WebSocket, game_id: str) -> None:
     """Real-time game state push. Connect once per client and receive broadcasts."""
@@ -863,17 +913,21 @@ async def websocket_endpoint(websocket: WebSocket, game_id: str) -> None:
         questions = json.loads(game.get("questions_json") or "[]")
         participant_count = await _get_participant_count(game_id)
         answer_count = await _get_answer_count(game_id, game["current_question_index"])
-        await websocket.send_json({
-            "type": "game_state",
-            "game_id": game_id,
-            "phase": game["phase"],
-            "current_question_index": game["current_question_index"],
-            "question_count": len(questions),
-            "is_answer_revealed": bool(game["is_answer_revealed"]),
-            "participant_count": participant_count,
-            "answer_count": answer_count,
-            "answer_distribution": await _get_answer_distribution(game_id, game["current_question_index"]),
-        })
+        await websocket.send_json(
+            {
+                "type": "game_state",
+                "game_id": game_id,
+                "phase": game["phase"],
+                "current_question_index": game["current_question_index"],
+                "question_count": len(questions),
+                "is_answer_revealed": bool(game["is_answer_revealed"]),
+                "participant_count": participant_count,
+                "answer_count": answer_count,
+                "answer_distribution": await _get_answer_distribution(
+                    game_id, game["current_question_index"]
+                ),
+            }
+        )
     except Exception:
         pass
 

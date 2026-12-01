@@ -4,6 +4,7 @@ app/core/report_card.py — pure parent-report-card builders (no DB, no PDF lib)
 Kept free of heavy imports so unit tests can run without the app venv.
 The PDF renderer in app/api/routes/students.py consumes summarize_report_card().
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timedelta
@@ -28,11 +29,17 @@ def summarize_report_card(
         reverse=True,
     )
     top = [
-        {"topic": m.get("topic", "—"), "mastery": round(float(m.get("mastery") or 0.0), 2)}
+        {
+            "topic": m.get("topic", "—"),
+            "mastery": round(float(m.get("mastery") or 0.0), 2),
+        }
         for m in mastery[:3]
     ]
     focus = [
-        {"topic": m.get("topic", "—"), "mastery": round(float(m.get("mastery") or 0.0), 2)}
+        {
+            "topic": m.get("topic", "—"),
+            "mastery": round(float(m.get("mastery") or 0.0), 2),
+        }
         for m in sorted(
             mastery_by_topic or [],
             key=lambda m: float(m.get("mastery") or 0.0),
@@ -65,12 +72,18 @@ def summarize_report_card(
 
 def build_report_card_sms(data: dict) -> str:
     """<=5-line plain-text summary a teacher can copy into any messaging app."""
-    top = ", ".join(
-        f"{t['topic']} ({round(t['mastery'] * 100)}%)" for t in data["top_topics"]
-    ) or "not enough data yet"
-    focus = ", ".join(
-        f"{t['topic']} ({round(t['mastery'] * 100)}%)" for t in data["focus_topics"]
-    ) or "—"
+    top = (
+        ", ".join(
+            f"{t['topic']} ({round(t['mastery'] * 100)}%)" for t in data["top_topics"]
+        )
+        or "not enough data yet"
+    )
+    focus = (
+        ", ".join(
+            f"{t['topic']} ({round(t['mastery'] * 100)}%)" for t in data["focus_topics"]
+        )
+        or "—"
+    )
     lines = [
         f"LearnLocal update for {data['name']} (Grade {data['grade_level']}, {data['week_range']}):",
         f"Strong in: {top}",

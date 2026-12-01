@@ -3,6 +3,7 @@
 This module records system-layer timing only. It does not inspect or mutate
 model request parameters.
 """
+
 from __future__ import annotations
 
 import json
@@ -16,7 +17,7 @@ from loguru import logger
 
 _RECENT_LIMIT = 300
 _recent_events: deque[dict[str, Any]] = deque(maxlen=_RECENT_LIMIT)
-_active_traces: dict[str, "AiTrace"] = {}
+_active_traces: dict[str, AiTrace] = {}
 _counters: Counter[str] = Counter()
 
 
@@ -88,7 +89,9 @@ class AiTrace:
         _active_traces.pop(self.trace_id, None)
         _counters[f"{self.feature}:{self.status}"] += 1
         _counters[f"lane:{self.lane}:{self.status}"] += 1
-        logger.info("ai_metric {}", json.dumps(event, ensure_ascii=False, sort_keys=True))
+        logger.info(
+            "ai_metric {}", json.dumps(event, ensure_ascii=False, sort_keys=True)
+        )
         return event
 
 
@@ -159,7 +162,11 @@ def telemetry_summary() -> dict[str, Any]:
     by_feature = Counter(event["feature"] for event in events)
     by_lane = Counter(event["lane"] for event in events)
     errors = [event for event in events if event.get("status") != "ok"]
-    latencies = [event["total_latency_ms"] for event in events if event.get("total_latency_ms") is not None]
+    latencies = [
+        event["total_latency_ms"]
+        for event in events
+        if event.get("total_latency_ms") is not None
+    ]
     return {
         "recent_count": len(events),
         "active_count": len(_active_traces),
@@ -176,5 +183,7 @@ def _percentile(values: list[float], percentile: int) -> float | None:
     if not values:
         return None
     ordered = sorted(values)
-    index = min(len(ordered) - 1, max(0, round((percentile / 100) * (len(ordered) - 1))))
+    index = min(
+        len(ordered) - 1, max(0, round((percentile / 100) * (len(ordered) - 1)))
+    )
     return round(ordered[index], 2)
