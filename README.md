@@ -212,7 +212,7 @@ LearnLocal is licensed under the Creative Commons Attribution 4.0 International 
 <!-- whackiest:start -->
 # Learnlocal
 
-> PROBLEM STATEMENT — UnlockED: Unlocking Educational Potential, Empowering Futures > **Track:** UnlockED — Unlocking Educational Potential, Empowering Futures >
+> PROBLEM STATEMENT — UnlockED: Unlocking Educational Potential, Empowering Futures > **Track:** UnlockED — Unlocking Educational Potential, Empowering Futures > 
 
 - **Category:** web-app
 - **Tech:** Python, Electron, Vite, React
@@ -224,9 +224,9 @@ LearnLocal is licensed under the Creative Commons Attribution 4.0 International 
 - LICENSE (`LICENSE`)
 - PROBLEM STATEMENT (`PROBLEM_STATEMENT.md`)
 - README (`README.md`)
+- THIRD PARTY NOTICES (`THIRD_PARTY_NOTICES.md`)
 - bench translation perf (`bench_translation_perf.json`)
 - pyproject (`pyproject.toml`)
-- render (`render.yaml`)
 
 ## Architecture
 
