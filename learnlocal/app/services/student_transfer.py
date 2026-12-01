@@ -18,6 +18,7 @@ import bcrypt
 import pyzipper
 
 from app.services import db
+from app.core.text_formatting import sanitize_display_name
 
 
 def _ensure_json_text(value: Any, fallback: Any) -> str:
@@ -195,7 +196,7 @@ async def import_zip_bytes(archive_bytes: bytes, password: str, target_student_i
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             dest_id,
-            student_data.get("name"),
+            sanitize_display_name(student_data.get("name")),
             student_data.get("age"),
             student_data.get("language", "en"),
             student_data.get("grade_level", "7th"),

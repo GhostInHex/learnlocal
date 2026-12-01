@@ -56,8 +56,21 @@ def _register_mdns(port: int) -> None:
                 server="learnlocal.local.",
             )
 
+            # Legacy alias so old learnlocal.local bookmarks still resolve on
+            # networks without the captive portal. HTTP layer redirects them
+            # to the canonical address (CaptivePortalMiddleware).
+            legacy_info = ServiceInfo(
+                "_http._tcp.local.",
+                "LearnLocal-Legacy._http._tcp.local.",
+                addresses=[ip_bytes],
+                port=port,
+                properties={"path": "/"},
+                server="learnlocal.local.",
+            )
+
             _zeroconf = Zeroconf()
             _zeroconf.register_service(info)
+            _zeroconf.register_service(legacy_info)
             logger.info(
                 "mDNS active - students can connect at http://learnlocal.local:{}",
                 port,

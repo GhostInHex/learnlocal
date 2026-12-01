@@ -7,6 +7,7 @@ that small and large models may emit, without changing routing or model APIs.
 from __future__ import annotations
 
 import re
+import unicodedata
 
 _SUBSCRIPT = str.maketrans("0123456789+-=()", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089\u208a\u208b\u208c\u208d\u208e")
 _SUPERSCRIPT = str.maketrans("0123456789+-=()", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207a\u207b\u207c\u207d\u207e")
@@ -84,3 +85,43 @@ def normalize_ai_output(text: str | None) -> str:
     value = _normalize_math(value)
     value = re.sub(r"\n{3,}", "\n\n", value)
     return value.strip(" \n\r\t\"'")
+
+
+_MAX_DISPLAY_NAME_LENGTH = 50
+
+# Punctuation that legitimately appears in personal names across scripts.
+_NAME_PUNCT = {"-", "'", "\u2018", "\u2019", ".", ",", " "}
+
+
+def sanitize_display_name(name: str | None, fallback: str = "Student") -> str:
+    """Clean a user-supplied display name so it is safe to store and to
+    interpolate into AI prompts.
+
+    Names must work in every classroom script (Latin, Arabic, Amharic,
+    Tamil, ...), so this is an allowlist, not a Latin-only regex: Unicode
+    letters, marks, and numbers survive, plus a small set of name
+    punctuation. Everything else is dropped:
+
+    - control/format characters (including CR/LF/TAB and bidi overrides),
+      which could break a single-line prompt slot into multiple lines;
+    - structural characters (``"``, ``\\``, ``<>{}&`` ...), which could
+      break out of quoting or inject markup into PDF/HTML rendering.
+
+    Whitespace is collapsed, the result is capped at
+    ``_MAX_DISPLAY_NAME_LENGTH`` characters, and ``fallback`` is returned
+    when nothing usable remains.
+    """
+    if not name:
+        return fallback
+    cleaned: list[str] = []
+    for char in str(name):
+        category = unicodedata.category(char)
+        if category.startswith(("L", "M", "N")) or char in _NAME_PUNCT:
+            cleaned.append(char)
+        elif char == '"':
+            cleaned.append("'")
+        # Anything else (controls, symbols, other punctuation) is dropped.
+    text = re.sub(r"\s+", " ", "".join(cleaned)).strip()
+    if len(text) > _MAX_DISPLAY_NAME_LENGTH:
+        text = text[:_MAX_DISPLAY_NAME_LENGTH].rstrip()
+    return text or fallback

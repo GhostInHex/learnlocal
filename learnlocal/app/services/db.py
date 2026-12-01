@@ -18,6 +18,7 @@ from loguru import logger
 
 from app.core.config import settings
 from app.core.grades import age_for_grade, normalize_grade_level
+from app.core.text_formatting import sanitize_display_name
 
 
 # ──────────────────────────────────────────────────────────────
@@ -613,6 +614,9 @@ async def create_student(
     now = datetime.utcnow().isoformat()
     grade = normalize_grade_level(grade_level)
     inferred_age = age_for_grade(grade)
+    # Backstop: every write path funnels through here, so sanitize even if
+    # a caller forgot.
+    name = sanitize_display_name(name)
     async with _get_db() as db:
         await db.execute(
             """
@@ -899,6 +903,8 @@ async def create_registered_student(
     now = datetime.utcnow().isoformat()
     grade = normalize_grade_level(grade_level)
     age = age_for_grade(grade)
+    # Backstop: sanitize even if the caller forgot.
+    name = sanitize_display_name(name)
     async with _get_db() as db:
         await db.execute(
             """
@@ -1988,6 +1994,70 @@ async def delete_scheduled_class(class_id: str) -> None:
     async with _get_db() as db:
         await db.execute("DELETE FROM scheduled_classes WHERE id = ?", (class_id,))
         await db.commit()
+
+
+async def get_reteach_candidates(
+    min_attempts: int = 3,
+    mastery_cutoff: float = 0.40,
+) -> list[dict[str, Any]]:
+    """Find topics where the class is stuck: low average mastery with real attempts.
+
+    A topic qualifies when its average mastery across the class is below
+    ``mastery_cutoff`` and students have made at least ``min_attempts``
+    quiz attempts on it (so single-try noise doesn't trigger a reteach card).
+    Returns one entry per qualifying topic, worst first, each with the
+    affected students (mastery below cutoff, worst first).
+    """
+    async with _get_db() as db:
+        s_cursor = await db.execute("SELECT id, name FROM students ORDER BY name")
+        students = {r["id"]: r["name"] for r in await s_cursor.fetchall()}
+        if not students:
+            return []
+
+        m_cursor = await db.execute(
+            "SELECT student_id, topic, mastery FROM topic_mastery"
+        )
+        mastery_rows = await m_cursor.fetchall()
+
+        a_cursor = await db.execute(
+            "SELECT topic, COUNT(*) AS attempts FROM quiz_results GROUP BY topic"
+        )
+        attempts = {r["topic"]: r["attempts"] for r in await a_cursor.fetchall()}
+
+    by_topic: dict[str, list[tuple[str, float]]] = {}
+    for r in mastery_rows:
+        by_topic.setdefault(r["topic"], []).append(
+            (r["student_id"], float(r["mastery"] or 0.0))
+        )
+
+    candidates = []
+    for topic, entries in by_topic.items():
+        avg = sum(m for _, m in entries) / len(entries)
+        topic_attempts = attempts.get(topic, 0)
+        if avg >= mastery_cutoff or topic_attempts < min_attempts:
+            continue
+        affected = [
+            {
+                "id": sid,
+                "name": students.get(sid, "Student"),
+                "mastery": round(m, 2),
+            }
+            for sid, m in sorted(entries, key=lambda e: e[1])
+            if m < mastery_cutoff and sid in students
+        ]
+        if not affected:
+            continue
+        candidates.append(
+            {
+                "topic": topic,
+                "avg_mastery": round(avg, 2),
+                "attempts": topic_attempts,
+                "affected_students": affected,
+                "class_size": len(students),
+            }
+        )
+    candidates.sort(key=lambda c: c["avg_mastery"])
+    return candidates
 
 
 async def get_teacher_settings() -> dict[str, str]:

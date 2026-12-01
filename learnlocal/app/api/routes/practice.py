@@ -154,10 +154,9 @@ async def build_daily_practice(student_id: str) -> dict[str, Any]:
     today = datetime.utcnow().date().isoformat()
     lang = student.get("language") or "en"
     grade = student.get("grade_level") or "7th"
-    cache_key = f"daily_practice:{student_id}:{today}:{lang}"
 
-    cached, mastery_rows, streak_days, materials, class_notes, teacher_quizzes = await asyncio.gather(
-        db.get_generated_cache(cache_key),
+    teacher_settings, mastery_rows, streak_days, materials, class_notes, teacher_quizzes = await asyncio.gather(
+        db.get_teacher_settings(),
         db.get_student_mastery(student_id),
         db.get_student_streak_days(student_id),
         # B6: teacher_only=True so other students' Translate-&-Learn sessions
@@ -166,6 +165,11 @@ async def build_daily_practice(student_id: str) -> dict[str, Any]:
         db.list_student_class_notes(student_id),
         db.get_teacher_quizzes_for_student(student_id),
     )
+    # Teacher-pinned focus from the co-pilot (empty when unset). It is part of
+    # the cache key so pinning/clearing a topic rebuilds today's bundle.
+    practice_focus = (teacher_settings.get("practice_focus_topic") or "").strip()
+    cache_key = f"daily_practice:{student_id}:{today}:{lang}:{practice_focus or '-'}"
+    cached = await db.get_generated_cache(cache_key)
     flashcards = _build_flashcards(materials, class_notes)
     quiz_count = len(teacher_quizzes)
 
@@ -187,7 +191,9 @@ async def build_daily_practice(student_id: str) -> dict[str, Any]:
 
     weak_topics = [r["topic"] for r in mastery_rows if float(r.get("mastery") or 0.0) < 0.6]
     strong_topics = [r["topic"] for r in mastery_rows if float(r.get("mastery") or 0.0) >= 0.6]
-    target_topics = weak_topics + strong_topics
+    if practice_focus and practice_focus not in weak_topics:
+        weak_topics.insert(0, practice_focus)
+    target_topics = weak_topics + [t for t in strong_topics if t != practice_focus]
 
     questions: list[dict[str, Any]] = []
     quizzes = teacher_quizzes
@@ -236,6 +242,7 @@ async def build_daily_practice(student_id: str) -> dict[str, Any]:
         "student_id": student_id,
         "language": lang,
         "grade_level": grade,
+        "practice_focus": practice_focus or None,
         "weak_topics": weak_topics[:4],
         "review_topics": strong_topics[:3],
         "streak_days": streak_days,

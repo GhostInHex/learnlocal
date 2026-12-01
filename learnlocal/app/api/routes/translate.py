@@ -33,7 +33,7 @@ from app.core.config import settings
 from app.core.grades import normalize_grade_level
 from app.core.languages import language_display_name, language_output_issue, language_prompt_label
 from app.core.prompts import LEARNLOCAL_26B_SYSTEM_PROMPT
-from app.core.text_formatting import normalize_ai_output
+from app.core.text_formatting import normalize_ai_output, sanitize_display_name
 from app.api.sse import sse as _sse
 from app.services import db, faiss_store, generated_cache, job_manager
 from app.services.model_client import MODEL_SWITCH_TOKEN, ensure_ollama_model, has_26b_api_key, is_force_offline, route_generate_with_fallback
@@ -642,7 +642,7 @@ async def _generate_notes(
 
         lang_name = _lang_prompt(target_language)
         prompt = (
-            f"You are creating study notes for {student['name']}, "
+            f'You are creating study notes for "{sanitize_display_name(student.get("name"))}", '
             f"age {student.get('age', 10)}, grade {student.get('grade_level', 1)}.\n"
             f"Create structured study notes in {lang_name}:\n"
             "- Use ## headings for each concept covered in the lesson\n"
@@ -1369,7 +1369,7 @@ def _render_notes_pdf(
     text_align = TA_RIGHT if is_rtl else TA_LEFT
 
     lang_display = _lang_name(target_language)
-    student_name = str(student.get("name") or "Student")
+    student_name = sanitize_display_name(student.get("name"))
     grade = str(student.get("grade_level") or "").strip()
     subtitle_parts = [f"Student: {student_name}"]
     if grade:
