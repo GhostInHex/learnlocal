@@ -70,7 +70,7 @@ def _get_s3_client():
 
 
 async def export_content_pack(subject: str | None = None) -> tuple[bytes, dict[str, Any]]:
-    """Package materials and quizzes into a signed .optipack.zip archive."""
+    """Package materials and quizzes into a signed .learnpack.zip archive."""
     all_materials = await db.get_all_materials(teacher_only=True)
     all_quizzes = await db.get_all_teacher_quizzes()
 
@@ -105,7 +105,7 @@ async def export_content_pack(subject: str | None = None) -> tuple[bytes, dict[s
     ]
 
     manifest = {
-        "format": "learnlocal-optipack-v1",
+        "format": "learnlocal-learnpack-v1",
         "created_at": datetime.utcnow().isoformat() + "Z",
         "subject": subject or "all",
         "material_count": len(bundle_materials),
@@ -132,7 +132,7 @@ async def export_content_pack(subject: str | None = None) -> tuple[bytes, dict[s
 
 
 async def import_content_pack(zip_bytes: bytes, uploaded_by: str = "sync") -> dict[str, Any]:
-    """Import a .optipack.zip archive idempotently into materials and teacher_quizzes."""
+    """Import a .learnpack.zip archive idempotently into materials and teacher_quizzes."""
     if len(zip_bytes) > 50 * 1024 * 1024:
         raise ValueError("Content pack exceeds 50 MB upload limit.")
     try:
@@ -361,7 +361,7 @@ async def import_roster_sync(payload: dict[str, Any]) -> dict[str, Any]:
 async def get_sync_status() -> dict[str, Any]:
     hub_dir = Path(settings.SYNC_FOLDER_PATH)
     hub_dir.mkdir(parents=True, exist_ok=True)
-    local_packs = sorted([p.name for p in hub_dir.glob("*.optipack.zip")])
+    local_packs = sorted([p.name for p in hub_dir.glob("*.learnpack.zip")] + [p.name for p in hub_dir.glob("*.optipack.zip")])
     logs = await db.list_sync_logs(limit=10)
     aws_ok = _is_aws_configured()
     return {
@@ -382,7 +382,7 @@ async def sync_push_to_hub(subject: str | None = None) -> dict[str, Any]:
     pack_bytes, manifest = await export_content_pack(subject=subject)
     roster_summary = await export_roster_sync()
     stamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
-    pack_name = f"pack_{(subject or 'all').lower().replace(' ', '_')}_{stamp}.optipack.zip"
+    pack_name = f"pack_{(subject or 'all').lower().replace(' ', '_')}_{stamp}.learnpack.zip"
     summary_name = f"progress_summary_{stamp}.json"
 
     hub_dir = Path(settings.SYNC_FOLDER_PATH)
@@ -440,7 +440,7 @@ async def sync_pull_from_hub() -> dict[str, Any]:
             )
             for obj in resp.get("Contents", []):
                 key = obj["Key"]
-                if not key.endswith(".optipack.zip"):
+                if not (key.endswith(".learnpack.zip") or key.endswith(".optipack.zip")):
                     continue
                 fname = Path(key).name
                 dest = hub_dir / fname
@@ -458,7 +458,7 @@ async def sync_pull_from_hub() -> dict[str, Any]:
     total_quizzes = 0
     packs_processed = 0
     unverified_packs = 0
-    for pack_file in sorted(hub_dir.glob("*.optipack.zip")):
+    for pack_file in sorted(list(hub_dir.glob("*.learnpack.zip")) + list(hub_dir.glob("*.optipack.zip"))):
         res = await import_content_pack(pack_file.read_bytes(), uploaded_by=provider)
         if not res.get("signature_verified"):
             unverified_packs += 1

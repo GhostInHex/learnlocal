@@ -156,7 +156,7 @@ def test_content_packs_sync_hub_and_roster(client: TestClient):
     imp_res = client.post(
         "/api/sync/packs/import",
         headers=headers,
-        files={"file": ("test.optipack.zip", io.BytesIO(pack_res.content), "application/zip")},
+        files={"file": ("test.learnpack.zip", io.BytesIO(pack_res.content), "application/zip")},
     )
     assert imp_res.status_code == 200
     assert imp_res.json()["signature_verified"] is True

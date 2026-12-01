@@ -132,13 +132,13 @@ on the same WiFi network — no app install required.
 HOW TO EXPORT A STUDENT PROFILE:
 Open a student's card in the dashboard and use the Export option. You must enter the \
 student's 4-digit PIN to confirm. LearnLocal downloads a password-protected \
-.optistudent.zip file containing the student's full profile — progress, mastery scores, \
+.learnstudent.zip file containing the student's full profile — progress, mastery scores, \
 quiz results, and session history. The ZIP is encrypted with the student's PIN as the \
 password. This is useful for backing up a student's data or transferring them to another \
 device or classroom.
 
 HOW TO IMPORT A STUDENT PROFILE:
-If a student has a previous LearnLocal archive (.optistudent.zip), use the Import Student \
+If a student has a previous LearnLocal archive (.learnstudent.zip), use the Import Student \
 option in the dashboard. Enter the student's 4-digit PIN (used as the ZIP password) and \
 optionally map the archive to an existing student record, or create a new one.
 
