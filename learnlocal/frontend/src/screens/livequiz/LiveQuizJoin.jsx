@@ -39,11 +39,11 @@ export default function LiveQuizJoin() {
           maxWidth: 440,
           textAlign: 'center',
           background: 'var(--surface)',
-          borderRadius: 24,
-          padding: '32px 28px',
+          borderRadius: 'var(--radius-frame)',
+          padding: '32px 32px',
           boxShadow: 'var(--shadow)',
         }}>
-          <h2 style={{ margin: '0 0 16px', fontSize: '1.5rem', fontWeight: 700 }}>Please Sign In First</h2>
+          <h2 style={{ margin: '0 0 16px', fontSize: '1.5rem', fontWeight: 500 }}>Please Sign In First</h2>
           <p style={{ margin: '0 0 24px', color: 'var(--text-muted)' }}>
             Sign in with your student account, then you can join this quiz right away.
           </p>
@@ -54,8 +54,8 @@ export default function LiveQuizJoin() {
               background: 'var(--color-primary)',
               color: 'var(--text-inverse)',
               border: 'none',
-              borderRadius: 12,
-              fontWeight: 600,
+              borderRadius: 'var(--radius-frame)',
+              fontWeight: 500,
               cursor: 'pointer',
               fontSize: '1rem',
             }}
@@ -104,9 +104,9 @@ export default function LiveQuizJoin() {
           position: 'absolute', top: 20, left: 20,
           display: 'flex', alignItems: 'center', gap: 6,
           background: 'var(--surface)', border: '1px solid var(--border)',
-          borderRadius: 10, padding: '8px 14px',
+          borderRadius: 'var(--radius-frame)', padding: '8px 16px',
           color: 'var(--text-muted)', cursor: 'pointer',
-          fontSize: '0.85rem', fontWeight: 600,
+          fontSize: '0.85rem', fontWeight: 500,
         }}
       >
         <ArrowLeft size={15} weight="bold" />
@@ -126,7 +126,7 @@ export default function LiveQuizJoin() {
             justifyContent: 'center',
             width: 72,
             height: 72,
-            borderRadius: 20,
+            borderRadius: 'var(--radius-frame)',
             background: 'var(--accent)',
             marginBottom: 18,
             boxShadow: 'var(--shadow)',
@@ -136,7 +136,7 @@ export default function LiveQuizJoin() {
           <h1 style={{
             margin: '0 0 8px',
             fontSize: '2rem',
-            fontWeight: 800,
+            fontWeight: 500,
             color: 'var(--text)',
             letterSpacing: '-0.03em',
           }}>
@@ -156,15 +156,15 @@ export default function LiveQuizJoin() {
           style={{
             background: 'var(--surface)',
             border: '1px solid var(--border)',
-            borderRadius: 24,
-            padding: '32px 28px',
+            borderRadius: 'var(--radius-frame)',
+            padding: '32px 32px',
             display: 'grid',
             gap: 18,
             boxShadow: 'var(--shadow)',
           }}
         >
           <div style={{ display: 'grid', gap: 8, textAlign: 'left' }}>
-            <label style={{ color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.88rem' }}>
+            <label style={{ color: 'var(--text-muted)', fontWeight: 500, fontSize: '0.88rem' }}>
               What should we call you?
             </label>
             <input
@@ -176,19 +176,19 @@ export default function LiveQuizJoin() {
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
                 style={{
-                height: 52,
-                borderRadius: 14,
+                height: 44,
+                borderRadius: 'var(--radius-frame)',
                 border: error ? '2px solid var(--accent)' : '1px solid color-mix(in srgb, var(--accent) 25%, transparent)',
                 background: 'var(--surface-soft)',
                 color: 'var(--text)',
                 fontSize: '1.1rem',
-                padding: '0 18px',
+                padding: '0 16px',
                 outline: 'none',
                 transition: 'border 0.2s',
               }}
             />
             {error && (
-              <div style={{ color: 'var(--accent)', fontSize: '0.84rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ color: 'var(--accent)', fontSize: '0.84rem', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                 <WarningCircle size={16} weight="fill" />
                 <span>{error}</span>
               </div>
@@ -201,7 +201,7 @@ export default function LiveQuizJoin() {
               <div key={i} style={{
                 width: 14,
                 height: 14,
-                borderRadius: '50%',
+                borderRadius: 'var(--radius-full)',
                 background: c,
                 opacity: 0.95,
                 boxShadow: `0 0 0 4px ${c}22`,
@@ -214,14 +214,14 @@ export default function LiveQuizJoin() {
             id="join-game-btn"
             disabled={loading || !nickname.trim()}
             style={{
-              height: 52,
-              borderRadius: 14,
+              height: 44,
+              borderRadius: 'var(--radius-frame)',
               border: 'none',
               background: loading
                 ? 'var(--surface-soft)'
                 : 'var(--accent)',
               color: loading ? 'var(--text-muted)' : 'var(--text-inverse)',
-              fontWeight: 800,
+              fontWeight: 500,
               fontSize: '1.05rem',
               cursor: loading || !nickname.trim() ? 'default' : 'pointer',
               opacity: !nickname.trim() ? 0.55 : 1,

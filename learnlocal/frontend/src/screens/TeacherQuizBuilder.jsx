@@ -26,12 +26,12 @@ function QuestionForm({ q, idx, onChange, onRemove }) {
   return (
     <div style={{
       background: 'var(--color-surface-2)', border: '1px solid var(--color-border)',
-      borderRadius: 'var(--radius-md)', padding: '16px', marginBottom: 16,
+      borderRadius: 'var(--radius-soft)', padding: '16px', marginBottom: 16,
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-        <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>Question {idx + 1}</span>
+        <span style={{ fontWeight: 500, fontSize: '0.9rem' }}>Question {idx + 1}</span>
         {idx > 0 && (
-          <button onClick={onRemove} style={{ background: 'none', border: 'none', color: 'var(--color-danger)', cursor: 'pointer', fontSize: '0.85rem' }}>
+          <button onClick={onRemove} style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontSize: '0.85rem' }}>
             Remove question
           </button>
         )}
@@ -43,7 +43,7 @@ function QuestionForm({ q, idx, onChange, onRemove }) {
         placeholder="Write your question here"
         rows={2}
         style={{
-          width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-md)',
+          width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-soft)',
           border: '1px solid var(--color-border)', background: 'var(--color-surface)',
           color: 'var(--color-text)', fontSize: '0.9rem', resize: 'vertical', boxSizing: 'border-box', marginBottom: 10,
         }}
@@ -66,7 +66,7 @@ function QuestionForm({ q, idx, onChange, onRemove }) {
               onChange={e => updateOption(oi, e.target.value)}
               placeholder={`Option ${oi + 1}`}
               style={{
-                flex: 1, padding: '7px 11px', borderRadius: 'var(--radius-md)',
+                flex: 1, padding: '7px 11px', borderRadius: 'var(--radius-soft)',
                 border: `1px solid ${q.correct_answer === opt && opt !== '' ? 'var(--color-success)' : 'var(--color-border)'}`,
                 background: 'var(--color-surface)', color: 'var(--color-text)', fontSize: '0.9rem',
               }}
@@ -87,7 +87,7 @@ function QuestionForm({ q, idx, onChange, onRemove }) {
           onChange={e => onChange({ ...q, explanation: e.target.value })}
           placeholder="e.g. A fraction is part of a whole. Think about how the whole is shared out."
           style={{
-            width: '100%', padding: '7px 11px', borderRadius: 'var(--radius-md)',
+            width: '100%', padding: '7px 11px', borderRadius: 'var(--radius-soft)',
             border: '1px solid var(--color-border)', background: 'var(--color-surface)',
             color: 'var(--color-text)', fontSize: '0.9rem', boxSizing: 'border-box',
           }}
@@ -102,19 +102,19 @@ function QuizPreview({ title, subject, questions }) {
   return (
     <div style={{
       background: 'var(--color-surface-2)', border: '1px solid var(--color-border)',
-      borderRadius: 'var(--radius-lg)', padding: '20px 16px',
+      borderRadius: 'var(--radius-frame)', padding: '24px 16px',
     }}>
-      <div style={{ fontWeight: 700, marginBottom: 4 }}>{title || '(No title yet)'}</div>
+      <div style={{ fontWeight: 500, marginBottom: 4 }}>{title || '(No title yet)'}</div>
       {subject && <div style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem', marginBottom: 12 }}>{subject}</div>}
       {valid.length === 0 ? (
         <p style={{ color: 'var(--color-text-hint)', fontSize: '0.85rem' }}>Finish at least one question and it will appear here.</p>
       ) : valid.map((q, i) => (
         <div key={i} style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: '0.9rem', fontWeight: 600, marginBottom: 6 }}>{i + 1}. {q.question}</div>
+          <div style={{ fontSize: '0.9rem', fontWeight: 500, marginBottom: 6 }}>{i + 1}. {q.question}</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {q.options.filter(o => o).map((opt, oi) => (
               <div key={oi} style={{
-                padding: '6px 12px', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem',
+                padding: '8px 12px', borderRadius: 'var(--radius-inner)', fontSize: '0.85rem',
                 background: opt === q.correct_answer ? 'var(--hue-5-wash)' : 'var(--color-surface)',
                 color: opt === q.correct_answer ? 'var(--hue-5-label)' : 'var(--color-text)',
                 border: '1px solid var(--color-border)',
@@ -283,18 +283,18 @@ export default function TeacherQuizBuilder({ embedded = false }) {
   }
 
   const inputStyle = {
-    width: '100%', padding: '10px 14px', borderRadius: 'var(--radius-md)',
+    width: '100%', padding: '12px 16px', borderRadius: 'var(--radius-soft)',
     border: '1px solid var(--color-border)', background: 'var(--color-surface-2)',
     color: 'var(--color-text)', fontSize: '1rem', boxSizing: 'border-box',
   }
-  const card = { background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: '20px 16px', marginBottom: 24 }
-  const sectionHead = { fontSize: '1rem', fontWeight: 700, marginBottom: 16, marginTop: 0 }
+  const card = { background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-frame)', padding: '24px 16px', marginBottom: 24 }
+  const sectionHead = { fontSize: '1rem', fontWeight: 500, marginBottom: 16, marginTop: 0 }
 
   const content = (
     <>
       {!embedded && (
-        <header style={{ padding: '14px 20px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ fontWeight: 700, fontSize: '1.05rem' }}>Build a Quiz</span>
+        <header style={{ padding: '16px 24px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span style={{ fontWeight: 500, fontSize: '1.05rem' }}>Build a Quiz</span>
         </header>
       )}
 
@@ -313,7 +313,7 @@ export default function TeacherQuizBuilder({ embedded = false }) {
               <h2 style={{ ...sectionHead, marginBottom: 0 }}>Create a New Quiz</h2>
               <button
                 onClick={() => setShowPreview(p => !p)}
-                style={{ padding: '6px 16px', background: 'transparent', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', color: 'var(--color-text-muted)', cursor: 'pointer', fontSize: '0.85rem' }}
+                style={{ padding: '8px 16px', background: 'transparent', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-soft)', color: 'var(--color-text-muted)', cursor: 'pointer', fontSize: '0.85rem' }}
               >
                 {showPreview ? 'Hide preview' : 'Show preview'}
               </button>
@@ -501,7 +501,7 @@ export default function TeacherQuizBuilder({ embedded = false }) {
                   onClick={addQuestion}
                   style={{
                     padding: '8px 16px', background: 'transparent',
-                    border: '1px dashed var(--color-border)', borderRadius: 'var(--radius-md)',
+                    border: '1px dashed var(--color-border)', borderRadius: 'var(--radius-soft)',
                     color: 'var(--color-primary)', cursor: 'pointer', fontSize: '0.9rem', width: '100%',
                   }}
                 >
@@ -509,7 +509,7 @@ export default function TeacherQuizBuilder({ embedded = false }) {
                 </button>
               </div>
 
-              {error && <p style={{ color: 'var(--color-danger)', margin: 0, fontSize: '0.9rem' }}>{error}</p>}
+              {error && <p style={{ color: 'var(--danger)', margin: 0, fontSize: '0.9rem' }}>{error}</p>}
               {mutation.isSuccess && <p style={{ color: 'var(--hue-5-label)', margin: 0, fontSize: '0.9rem' }}>Saved. Your students can take this quiz now.</p>}
 
               <button
@@ -518,8 +518,8 @@ export default function TeacherQuizBuilder({ embedded = false }) {
                 style={{
                   padding: '12px', minHeight: 44,
                   background: mutation.isPending ? 'var(--color-primary-dim)' : 'var(--color-primary)',
-                  color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)',
-                  fontSize: '1rem', fontWeight: 600, cursor: mutation.isPending ? 'default' : 'pointer',
+                  color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)',
+                  fontSize: '1rem', fontWeight: 500, cursor: mutation.isPending ? 'default' : 'pointer',
                 }}
               >
                 {mutation.isPending ? 'Saving…' : 'Save and Assign Quiz'}
@@ -535,7 +535,7 @@ export default function TeacherQuizBuilder({ embedded = false }) {
                 value={quizSearch}
                 onChange={(e) => setQuizSearch(e.target.value)}
                 placeholder="Search by title or teacher name..."
-                style={{ ...inputStyle, maxWidth: 320, minHeight: 42, fontSize: '0.9rem' }}
+                style={{ ...inputStyle, maxWidth: 320, minHeight: 44, fontSize: '0.9rem' }}
               />
             </div>
             {isLoading ? (
@@ -551,13 +551,13 @@ export default function TeacherQuizBuilder({ embedded = false }) {
                 flexWrap: 'wrap',
               }}>
                 <div style={{ flex: 1, minWidth: 120 }}>
-                  <div style={{ fontWeight: 600 }}>{q.title}</div>
+                  <div style={{ fontWeight: 500 }}>{q.title}</div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
                     {q.subject || '—'} · {q.question_count} question{q.question_count !== 1 ? 's' : ''} · Made by {q.created_by_username || q.created_by_display_name || '-'}
                   </div>
                 </div>
               <span style={{
-                  padding: '2px 8px', borderRadius: 'var(--radius-sm)', fontSize: '0.78rem',
+                  padding: '2px 8px', borderRadius: 'var(--radius-inner)', fontSize: '0.78rem',
                   background: 'var(--color-surface-2)', color: 'var(--color-text-muted)',
                 }}>
                   {q.assigned_to === 'all' ? 'All students' : `One student: ${q.assigned_to.slice(0, 8)}…`}
@@ -567,17 +567,17 @@ export default function TeacherQuizBuilder({ embedded = false }) {
                   onClick={() => launchGame(q.id)}
                   disabled={launchingId === q.id}
                   style={{
-                    padding: '6px 14px',
-                    borderRadius: 'var(--radius-md)',
+                    padding: '8px 16px',
+                    borderRadius: 'var(--radius-soft)',
                     border: 'none',
                     background: launchingId === q.id
                       ? 'var(--color-surface-2)'
                       : 'var(--accent)',
                     color: 'var(--text-inverse)',
-                    fontWeight: 700,
+                    fontWeight: 500,
                     fontSize: '0.82rem',
                     cursor: launchingId === q.id ? 'default' : 'pointer',
-                    minHeight: 36,
+                    minHeight: 32,
                     whiteSpace: 'nowrap',
                     boxShadow: launchingId === q.id ? 'none' : 'var(--elev-overlay)',
                     transition: 'all 0.2s',

@@ -104,21 +104,21 @@ export default function MaterialUpload({ embedded = false }) {
   }
 
   const inputStyle = {
-    width: '100%', padding: '10px 14px', borderRadius: 'var(--radius-md)',
+    width: '100%', padding: '12px 16px', borderRadius: 'var(--radius-soft)',
     border: '1px solid var(--color-border)', background: 'var(--color-surface-2)',
     color: 'var(--color-text)', fontSize: '1rem', boxSizing: 'border-box',
   }
   const card = {
     background: 'var(--color-surface)', border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius-lg)', padding: '20px 16px', marginBottom: 24,
+    borderRadius: 'var(--radius-frame)', padding: '24px 16px', marginBottom: 24,
   }
-  const sectionHead = { fontSize: '1rem', fontWeight: 700, marginBottom: 16, marginTop: 0 }
+  const sectionHead = { fontSize: '1rem', fontWeight: 500, marginBottom: 16, marginTop: 0 }
 
   const content = (
     <>
       {!embedded && (
-        <header style={{ padding: '14px 20px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ fontWeight: 700, fontSize: '1.05rem' }}>Add Teaching Materials</span>
+        <header style={{ padding: '16px 24px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span style={{ fontWeight: 500, fontSize: '1.05rem' }}>Add Teaching Materials</span>
         </header>
       )}
 
@@ -144,8 +144,8 @@ export default function MaterialUpload({ embedded = false }) {
               style={{
                 display: 'block',
                 border: `2px dashed ${dragOver ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                borderRadius: 'var(--radius-lg)',
-                padding: '32px 20px',
+                borderRadius: 'var(--radius-frame)',
+                padding: '32px 24px',
                 textAlign: 'center',
                 cursor: 'pointer',
                 background: dragOver ? 'var(--color-surface-2)' : 'transparent',
@@ -154,7 +154,7 @@ export default function MaterialUpload({ embedded = false }) {
             >
               {selectedFile ? (
                 <div>
-                  <div style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--color-primary)' }}>{selectedFile.name}</div>
+                  <div style={{ fontSize: '1.1rem', fontWeight: 500, color: 'var(--color-primary)' }}>{selectedFile.name}</div>
                   <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: 4 }}>{formatSize(selectedFile.size)}</div>
                 </div>
               ) : (
@@ -184,7 +184,7 @@ export default function MaterialUpload({ embedded = false }) {
               <SubjectComboInput value={subject} onChange={setSubject} required error={error.startsWith('Subject') ? error : ''} />
             </div>
 
-            {error && <p style={{ color: 'var(--color-danger)', margin: 0, fontSize: '0.9rem' }}>{error}</p>}
+            {error && <p style={{ color: 'var(--danger)', margin: 0, fontSize: '0.9rem' }}>{error}</p>}
             {uploadProgress && <p style={{ color: 'var(--color-primary)', margin: 0, fontSize: '0.9rem' }}>{uploadProgress}</p>}
             {mutation.isSuccess && <p style={{ color: 'var(--color-success)', margin: 0, fontSize: '0.9rem' }}>Added and ready for the tutor to use.</p>}
 
@@ -194,8 +194,8 @@ export default function MaterialUpload({ embedded = false }) {
               style={{
                 padding: '12px', minHeight: 44,
                 background: mutation.isPending ? 'var(--color-primary-dim)' : 'var(--color-primary)',
-                color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)',
-                fontSize: '1rem', fontWeight: 600, cursor: mutation.isPending ? 'default' : 'pointer',
+                color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-soft)',
+                fontSize: '1rem', fontWeight: 500, cursor: mutation.isPending ? 'default' : 'pointer',
                 alignSelf: 'flex-start',
               }}
             >
@@ -212,7 +212,7 @@ export default function MaterialUpload({ embedded = false }) {
               value={materialSearch}
               onChange={(e) => setMaterialSearch(e.target.value)}
               placeholder="Search by title or teacher name..."
-              style={{ ...inputStyle, maxWidth: 320, minHeight: 42, fontSize: '0.9rem' }}
+              style={{ ...inputStyle, maxWidth: 320, minHeight: 44, fontSize: '0.9rem' }}
             />
           </div>
           {isLoading ? (
@@ -225,28 +225,28 @@ export default function MaterialUpload({ embedded = false }) {
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--color-border)' }}>
                     {['Title', 'Subject', 'Added by', 'Ready to use', 'Added'].map(h => (
-                      <th key={h} style={{ padding: '8px 12px', textAlign: 'left', color: 'var(--color-text-muted)', fontWeight: 600 }}>{h}</th>
+                      <th key={h} style={{ padding: '8px 12px', textAlign: 'left', color: 'var(--color-text-muted)', fontWeight: 500 }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {filteredMaterials.length === 0 ? (
-                    <tr><td colSpan={5} style={{ padding: '18px 12px', textAlign: 'center', color: 'var(--color-text-muted)' }}>Nothing matches that search.</td></tr>
+                    <tr><td colSpan={5} style={{ padding: '16px 12px', textAlign: 'center', color: 'var(--color-text-muted)' }}>Nothing matches that search.</td></tr>
                   ) : filteredMaterials.map((m, i) => (
                     <tr key={m.id} style={{ borderBottom: i < filteredMaterials.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
-                      <td style={{ padding: '10px 12px', fontWeight: 600 }}>{m.title}</td>
-                      <td style={{ padding: '10px 12px', color: 'var(--color-text-muted)' }}>{m.subject || '—'}</td>
-                      <td style={{ padding: '10px 12px', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{m.uploaded_by_username || m.uploaded_by_display_name || '-'}</td>
-                      <td style={{ padding: '10px 12px' }}>
+                      <td style={{ padding: '12px 12px', fontWeight: 500 }}>{m.title}</td>
+                      <td style={{ padding: '12px 12px', color: 'var(--color-text-muted)' }}>{m.subject || '—'}</td>
+                      <td style={{ padding: '12px 12px', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{m.uploaded_by_username || m.uploaded_by_display_name || '-'}</td>
+                      <td style={{ padding: '12px 12px' }}>
                         <span style={{
-                          padding: '2px 8px', borderRadius: 'var(--radius-sm)', fontSize: '0.78rem', fontWeight: 600,
+                          padding: '2px 8px', borderRadius: 'var(--radius-inner)', fontSize: '0.78rem', fontWeight: 500,
                           background: m.faiss_indexed ? 'var(--hue-5-wash)' : 'var(--color-surface-2)',
                           color: m.faiss_indexed ? 'var(--hue-5-label)' : 'var(--color-text-muted)',
                         }}>
                           {m.faiss_indexed ? 'Ready' : 'Pending'}
                         </span>
                       </td>
-                      <td style={{ padding: '10px 12px', color: 'var(--color-text-muted)' }}>{relativeTime(m.created_at)}</td>
+                      <td style={{ padding: '12px 12px', color: 'var(--color-text-muted)' }}>{relativeTime(m.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>
