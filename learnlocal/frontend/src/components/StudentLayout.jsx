@@ -4,18 +4,23 @@ import { useQuery } from '@tanstack/react-query'
 import {
   BookOpen,
   CalendarDots,
+  ChatsCircle,
+  ChartBar,
   DoorOpen,
   GameController,
   House,
   Key,
+  ListChecks,
   List,
   Megaphone,
   Moon,
   Radio,
   SignOut,
   Sparkle,
+  Student,
   TextAa,
   Sun,
+  Trophy,
   X,
 } from '@phosphor-icons/react'
 import { getStudent, changeStudentPin, getHealth } from '../api/client'
@@ -121,7 +126,11 @@ function ChangePinModal({ studentId, onClose }) {
 }
 
 const NAV_ITEMS = [
-  { to: '', label: 'My Learning', Icon: House, end: true, key: 'home' },
+  { to: '', label: 'Home', Icon: House, end: true, key: 'home' },
+  { to: 'practice', label: "Today's Practice", Icon: ListChecks, key: 'practice' },
+  { to: 'courses', label: 'My Courses', Icon: BookOpen, key: 'courses' },
+  { to: 'assignments', label: 'My Work', Icon: ListChecks, key: 'assignments' },
+  { to: 'grades', label: 'My Progress', Icon: ChartBar, key: 'grades' },
   { to: 'calendar', label: 'My Week', Icon: CalendarDots, key: 'calendar' },
   { to: 'announcements', label: 'News & Notes', Icon: Megaphone, key: 'announcements' },
 ]
