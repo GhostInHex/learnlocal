@@ -748,6 +748,8 @@ table td {
 
 .t5-filter-off {
   font-weight: 500;
+  background: var(--surface);
+  border-color: var(--border);
 }
 
 /* Assignments tiles */
