@@ -67,6 +67,8 @@ export default function TeacherHackathonTools({ students = [] }) {
   const [awsKey, setAwsKey] = useState('')
   const [awsSecret, setAwsSecret] = useState('')
   const [awsBucket, setAwsBucket] = useState('')
+  const [useScribe, setUseScribe] = useState(false)
+
 
   const formatSyncTime = (iso) => {
     if (!iso) return ''
@@ -197,6 +199,18 @@ export default function TeacherHackathonTools({ students = [] }) {
     refetchSync()
     refetchTts()
   }
+
+  const handleToggleScribe = async (e) => {
+    const next = e.target.checked
+    setUseScribe(next)
+    try {
+      await saveApiKeys({ stt_use_scribe: next })
+      refetchKeys()
+    } catch {
+      setUseScribe(!next)
+    }
+  }
+
 
   const fieldStyle = {
     width: '100%',
@@ -431,6 +445,12 @@ export default function TeacherHackathonTools({ students = [] }) {
                 <span>{showKeys ? 'Hide Cloud Keys' : 'Optional Cloud Keys (AWS / ElevenLabs)'}</span>
               </button>
             </div>
+
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.86rem', cursor: 'pointer' }}>
+              <input type="checkbox" checked={useScribe} onChange={handleToggleScribe} />
+              <span>Use ElevenLabs Scribe for transcription (off by default, local Whisper stays default)</span>
+            </label>
+
 
             {showKeys && (
               <form onSubmit={handleSaveSponsorKeys} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
