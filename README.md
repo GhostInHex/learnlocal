@@ -212,32 +212,37 @@ LearnLocal is derived from the open-source project **OptiLearn**, created by **C
 Both the original project and this derived work are licensed under the Creative Commons Attribution 4.0 International Licence (CC BY 4.0). See the `LICENSE` file in this repository for the full text, and https://creativecommons.org/licenses/by/4.0/ for a summary. If you share or adapt this work, keep the attribution above intact, as the licence requires.
 
 <!-- whackiest:start -->
-# 
+# Learnlocal
 
-> Auto-generated project README.
+> PROBLEM STATEMENT — UnlockED: Unlocking Educational Potential, Empowering Futures
 
-- **Category:** ai-ml
+- **Category:** web-app
 - **Tech:** Python, Electron, Vite, React
 
-## Overview
+## Features
+
+- .pre-commit-config.yaml
+- DOCS.md
+- LICENSE
+- PROBLEM_STATEMENT.md
+- README.md
+- render.yaml
+- run-electron.bat
+- tools/whackiest/classifier.py
+
+## Architecture
 
 _Auto-detected section — expand with project specifics._
 
-## Model
+## Install
 
-Document model architecture, checkpoints, and training command here.
+```bash
+git clone <repo-url>
+cd <repo-dir>
+# follow per-package install steps
+```
 
-## Dataset
-
-Document data sources, license, and preprocessing here.
-
-## Metrics
-
-| Metric | Score |
-| --- | --- |
-| _fill in_ | _fill in_ |
-
-## Run Inference
+## Usage
 
 _Auto-detected section — expand with project specifics._
 <!-- whackiest:end -->
