@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import asyncio
 import base64
-import html
 import json
 import re
 import traceback
@@ -34,6 +33,7 @@ from app.core.languages import language_prompt_label
 from app.core.prompts import LEARNLOCAL_26B_SYSTEM_PROMPT
 from app.core.text_formatting import normalize_ai_output, sanitize_display_name
 from app.services import db, faiss_store, generated_cache, job_manager
+from app.services.pdf_builder import build_translation_pdf
 from app.services.model_client import (
     MODEL_SWITCH_TOKEN,
     model_client,
@@ -169,209 +169,13 @@ def _render_translation_pdf(
 
     def render_reportlab_pdf(reason: str) -> bytes:
         logger.info("Generating PDF with ReportLab: {}", reason)
-        try:
-            import io
-
-            from reportlab.lib.colors import HexColor, white
-            from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
-            from reportlab.lib.pagesizes import A4
-            from reportlab.lib.styles import ParagraphStyle
-            from reportlab.lib.units import mm
-            from reportlab.pdfbase import pdfmetrics
-            from reportlab.pdfbase.ttfonts import TTFont
-            from reportlab.platypus import (
-                HRFlowable,
-                Paragraph,
-                SimpleDocTemplate,
-                Spacer,
-                Table,
-                TableStyle,
-            )
-        except ImportError as exc:
-            raise RuntimeError("ReportLab is not installed.") from exc
-
-        script_font_files = {
-            "si": "NotoSansSinhala-Regular.ttf",
-            "ta": "NotoSansTamil-Regular.ttf",
-            "ar": "NotoSansArabic-Regular.ttf",
-            "fa": "NotoSansArabic-Regular.ttf",
-            "ur": "NotoSansArabic-Regular.ttf",
-            "am": "NotoSansEthiopic-Regular.ttf",
-            "ti": "NotoSansEthiopic-Regular.ttf",
-            "hi": "NotoSansDevanagari-Regular.ttf",
-            "mr": "NotoSansDevanagari-Regular.ttf",
-            "ne": "NotoSansDevanagari-Regular.ttf",
-            "bn": "NotoSansBengali-Regular.ttf",
-            "my": "NotoSansMyanmar-Regular.ttf",
-            "th": "NotoSansThai-Regular.ttf",
-            "kn": "NotoSansKannada-Regular.ttf",
-        }
-
-        def try_register(font_name: str, font_path: Path) -> bool:
-            try:
-                if (
-                    font_path.exists()
-                    and font_name not in pdfmetrics.getRegisteredFontNames()
-                ):
-                    pdfmetrics.registerFont(TTFont(font_name, str(font_path)))
-                return font_path.exists()
-            except Exception:
-                logger.warning("Could not register PDF font: {}", font_path)
-                return False
-
-        noto_regular = fonts_dir / "NotoSans-Regular.ttf"
-        noto_bold = fonts_dir / "NotoSans-Bold.ttf"
-        base_font = "Helvetica"
-        bold_font = "Helvetica-Bold"
-        if try_register("NotoSans", noto_regular):
-            base_font = "NotoSans"
-        if try_register("NotoSans-Bold", noto_bold):
-            bold_font = "NotoSans-Bold"
-
-        script_file = script_font_files.get(target_language)
-        if script_file:
-            script_font_name = f"NotoScript-{target_language}"
-            if try_register(script_font_name, fonts_dir / script_file):
-                base_font = script_font_name
-
-        is_rtl = target_language in {"ar", "fa", "ur", "he"}
-        text_align = TA_RIGHT if is_rtl else TA_LEFT
-        safe_title = html.escape(doc_title)
-        safe_subtitle = html.escape(subtitle)
-
-        buffer = io.BytesIO()
-        doc = SimpleDocTemplate(
-            buffer,
-            pagesize=A4,
-            leftMargin=22 * mm,
-            rightMargin=22 * mm,
-            topMargin=20 * mm,
-            bottomMargin=20 * mm,
-            title=f"LearnLocal Translation - {student_name}",
-            author="LearnLocal",
+        return build_translation_pdf(
+            translated_text=translated_text,
+            doc_title=doc_title,
+            subtitle=subtitle,
+            student_name=student_name,
+            target_language=target_language,
         )
-
-        header_data = [
-            [
-                Paragraph(
-                    "LearnLocal",
-                    ParagraphStyle(
-                        "header_left",
-                        fontName=bold_font,
-                        fontSize=10,
-                        textColor=white,
-                    ),
-                ),
-                Paragraph(
-                    "Translated Material",
-                    ParagraphStyle(
-                        "header_right",
-                        fontName=base_font,
-                        fontSize=10,
-                        textColor=white,
-                        alignment=TA_RIGHT,
-                    ),
-                ),
-            ]
-        ]
-        header_table = Table(header_data, colWidths=[83 * mm, 83 * mm])
-        header_table.setStyle(
-            TableStyle(
-                [
-                    ("BACKGROUND", (0, 0), (-1, -1), HexColor("#2a8dbf")),
-                    ("TOPPADDING", (0, 0), (-1, -1), 6),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-                    ("LEFTPADDING", (0, 0), (0, -1), 8),
-                    ("RIGHTPADDING", (-1, 0), (-1, -1), 8),
-                ]
-            )
-        )
-
-        title_style = ParagraphStyle(
-            "title",
-            fontName=bold_font,
-            fontSize=22,
-            leading=28,
-            textColor=HexColor("#202124"),
-            spaceAfter=5,
-            alignment=text_align,
-        )
-        subtitle_style = ParagraphStyle(
-            "subtitle",
-            fontName=base_font,
-            fontSize=10,
-            leading=15,
-            textColor=HexColor("#5f6368"),
-            spaceAfter=14,
-            alignment=text_align,
-        )
-        body_style = ParagraphStyle(
-            "body",
-            fontName=base_font,
-            fontSize=11,
-            leading=19,
-            textColor=HexColor("#202124"),
-            spaceAfter=7,
-            alignment=text_align,
-        )
-        heading_style = ParagraphStyle(
-            "heading",
-            fontName=bold_font,
-            fontSize=13,
-            leading=18,
-            textColor=HexColor("#202124"),
-            spaceBefore=10,
-            spaceAfter=4,
-            alignment=text_align,
-        )
-        footer_style = ParagraphStyle(
-            "footer",
-            fontName=base_font,
-            fontSize=8,
-            textColor=HexColor("#9aa0a6"),
-            alignment=TA_CENTER,
-        )
-
-        story = [
-            header_table,
-            Spacer(1, 6 * mm),
-            Paragraph(safe_title, title_style),
-            Paragraph(safe_subtitle, subtitle_style),
-            HRFlowable(
-                width="100%", thickness=1, color=HexColor("#dadce0"), spaceAfter=6 * mm
-            ),
-        ]
-
-        paragraphs = [p.strip() for p in translated_text.splitlines() if p.strip()]
-        if not paragraphs:
-            paragraphs = [translated_text.strip()]
-        for paragraph in paragraphs:
-            safe = html.escape(paragraph)
-            if paragraph.startswith("##"):
-                story.append(
-                    Paragraph(html.escape(paragraph.lstrip("#").strip()), heading_style)
-                )
-            else:
-                story.append(Paragraph(safe, body_style))
-
-        story.extend(
-            [
-                Spacer(1, 8 * mm),
-                HRFlowable(
-                    width="100%",
-                    thickness=1,
-                    color=HexColor("#dadce0"),
-                    spaceBefore=4 * mm,
-                    spaceAfter=3 * mm,
-                ),
-                Paragraph("Generated by LearnLocal", footer_style),
-            ]
-        )
-        doc.build(story)
-        pdf_data = buffer.getvalue()
-        if not pdf_data:
-            raise RuntimeError("ReportLab produced an empty PDF.")
-        return pdf_data
 
     try:
         pdf_bytes = render_reportlab_pdf("primary renderer")

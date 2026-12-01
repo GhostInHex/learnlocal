@@ -14,13 +14,11 @@ Routes:
 from __future__ import annotations
 
 import asyncio
-import html
 import json
 import re
 import uuid
 from collections.abc import AsyncGenerator
 from datetime import datetime
-from pathlib import Path
 from urllib.parse import quote
 
 import aiosqlite
@@ -1422,241 +1420,25 @@ def _render_notes_pdf(
     target_language: str,
     student: dict,
 ) -> Response:
-    import io as _io
-
-    content_text = normalize_ai_output(content_text)
+    from app.services.pdf_builder import EmptyPdfError, build_notes_pdf
 
     try:
-        from reportlab.lib.colors import HexColor, white
-        from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
-        from reportlab.lib.pagesizes import A4
-        from reportlab.lib.styles import ParagraphStyle
-        from reportlab.lib.units import mm
-        from reportlab.pdfbase import pdfmetrics
-        from reportlab.pdfbase.ttfonts import TTFont
-        from reportlab.platypus import (
-            HRFlowable,
-            Paragraph,
-            SimpleDocTemplate,
-            Spacer,
-            Table,
-            TableStyle,
+        pdf_bytes = build_notes_pdf(
+            title=title,
+            content_text=content_text,
+            content_type=content_type,
+            target_language=target_language,
+            student=student,
+            lang_display=_lang_name(target_language),
         )
     except ImportError as exc:
         raise HTTPException(
             status_code=500, detail="PDF library not available."
         ) from exc
-
-    app_root = Path(__file__).resolve().parents[3]
-    fonts_dir = app_root / "data" / "fonts"
-
-    _SCRIPT_FONTS = {
-        "si": "NotoSansSinhala-Regular.ttf",
-        "ta": "NotoSansTamil-Regular.ttf",
-        "ar": "NotoSansArabic-Regular.ttf",
-        "fa": "NotoSansArabic-Regular.ttf",
-        "ur": "NotoSansArabic-Regular.ttf",
-        "am": "NotoSansEthiopic-Regular.ttf",
-        "ti": "NotoSansEthiopic-Regular.ttf",
-        "hi": "NotoSansDevanagari-Regular.ttf",
-        "mr": "NotoSansDevanagari-Regular.ttf",
-        "ne": "NotoSansDevanagari-Regular.ttf",
-        "bn": "NotoSansBengali-Regular.ttf",
-        "my": "NotoSansMyanmar-Regular.ttf",
-        "th": "NotoSansThai-Regular.ttf",
-        "kn": "NotoSansKannada-Regular.ttf",
-    }
-
-    def _try_register(font_name: str, font_path: Path) -> bool:
-        try:
-            if (
-                font_path.exists()
-                and font_name not in pdfmetrics.getRegisteredFontNames()
-            ):
-                pdfmetrics.registerFont(TTFont(font_name, str(font_path)))
-            return font_path.exists()
-        except Exception:
-            logger.warning("Could not register PDF font: {}", font_path)
-            return False
-
-    base_font = "Helvetica"
-    bold_font = "Helvetica-Bold"
-    if _try_register("NotoSans", fonts_dir / "NotoSans-Regular.ttf"):
-        base_font = "NotoSans"
-    if _try_register("NotoSans-Bold", fonts_dir / "NotoSans-Bold.ttf"):
-        bold_font = "NotoSans-Bold"
-
-    script_file = _SCRIPT_FONTS.get(target_language)
-    if script_file:
-        script_font_name = f"NotoScript-{target_language}"
-        if _try_register(script_font_name, fonts_dir / script_file):
-            base_font = script_font_name
-
-    is_rtl = target_language in {"ar", "fa", "ur", "he"}
-    text_align = TA_RIGHT if is_rtl else TA_LEFT
-
-    lang_display = _lang_name(target_language)
-    student_name = sanitize_display_name(student.get("name"))
-    grade = str(student.get("grade_level") or "").strip()
-    subtitle_parts = [f"Student: {student_name}"]
-    if grade:
-        subtitle_parts.append(f"Grade {grade}")
-    subtitle_parts.append(f"Language: {lang_display}")
-    subtitle = " | ".join(subtitle_parts)
-
-    buffer = _io.BytesIO()
-    doc = SimpleDocTemplate(
-        buffer,
-        pagesize=A4,
-        leftMargin=22 * mm,
-        rightMargin=22 * mm,
-        topMargin=20 * mm,
-        bottomMargin=20 * mm,
-        title=f"LearnLocal Notes - {student_name}",
-        author="LearnLocal",
-    )
-
-    header_table = Table(
-        [
-            [
-                Paragraph(
-                    "LearnLocal",
-                    ParagraphStyle(
-                        "hl", fontName=bold_font, fontSize=10, textColor=white
-                    ),
-                ),
-                Paragraph(
-                    "Study Notes" if content_type == "notes" else "Class Transcript",
-                    ParagraphStyle(
-                        "hr",
-                        fontName=base_font,
-                        fontSize=10,
-                        textColor=white,
-                        alignment=TA_RIGHT,
-                    ),
-                ),
-            ]
-        ],
-        colWidths=[83 * mm, 83 * mm],
-    )
-    header_table.setStyle(
-        TableStyle(
-            [
-                ("BACKGROUND", (0, 0), (-1, -1), HexColor("#2a8dbf")),
-                ("TOPPADDING", (0, 0), (-1, -1), 6),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-                ("LEFTPADDING", (0, 0), (0, -1), 8),
-                ("RIGHTPADDING", (-1, 0), (-1, -1), 8),
-            ]
-        )
-    )
-
-    title_style = ParagraphStyle(
-        "title",
-        fontName=bold_font,
-        fontSize=22,
-        leading=28,
-        textColor=HexColor("#202124"),
-        spaceAfter=5,
-        alignment=text_align,
-    )
-    subtitle_style = ParagraphStyle(
-        "subtitle",
-        fontName=base_font,
-        fontSize=10,
-        leading=15,
-        textColor=HexColor("#5f6368"),
-        spaceAfter=14,
-        alignment=text_align,
-    )
-    body_style = ParagraphStyle(
-        "body",
-        fontName=base_font,
-        fontSize=11,
-        leading=19,
-        textColor=HexColor("#202124"),
-        spaceAfter=6,
-        alignment=text_align,
-    )
-    heading_style = ParagraphStyle(
-        "heading",
-        fontName=bold_font,
-        fontSize=13,
-        leading=18,
-        textColor=HexColor("#202124"),
-        spaceBefore=10,
-        spaceAfter=4,
-        alignment=text_align,
-    )
-    bullet_style = ParagraphStyle(
-        "bullet",
-        fontName=base_font,
-        fontSize=11,
-        leading=18,
-        textColor=HexColor("#202124"),
-        leftIndent=14,
-        spaceAfter=3,
-        alignment=text_align,
-    )
-    footer_style = ParagraphStyle(
-        "footer",
-        fontName=base_font,
-        fontSize=8,
-        textColor=HexColor("#9aa0a6"),
-        alignment=TA_CENTER,
-    )
-
-    story = [
-        header_table,
-        Spacer(1, 6 * mm),
-        Paragraph(html.escape(title), title_style),
-        Paragraph(html.escape(subtitle), subtitle_style),
-        HRFlowable(
-            width="100%", thickness=1, color=HexColor("#dadce0"), spaceAfter=6 * mm
-        ),
-    ]
-
-    if content_type == "notes":
-        for line in content_text.splitlines():
-            line = line.rstrip()
-            if not line:
-                story.append(Spacer(1, 3 * mm))
-            elif line.startswith("## "):
-                story.append(Paragraph(html.escape(line[3:]), heading_style))
-            elif line.startswith("# "):
-                story.append(Paragraph(html.escape(line[2:]), heading_style))
-            elif line.startswith(("- ", "* ")):
-                story.append(
-                    Paragraph(f"&#8226; {html.escape(line[2:])}", bullet_style)
-                )
-            else:
-                story.append(Paragraph(html.escape(line), body_style))
-    else:
-        for para in content_text.split("\n\n"):
-            para = para.strip()
-            if para:
-                story.append(Paragraph(html.escape(para), body_style))
-
-    story.extend(
-        [
-            Spacer(1, 8 * mm),
-            HRFlowable(
-                width="100%",
-                thickness=1,
-                color=HexColor("#dadce0"),
-                spaceBefore=4 * mm,
-                spaceAfter=3 * mm,
-            ),
-            Paragraph("Generated by LearnLocal", footer_style),
-        ]
-    )
-
-    doc.build(story)
-    pdf_bytes = buffer.getvalue()
-    if not pdf_bytes:
+    except EmptyPdfError as exc:
         raise HTTPException(
             status_code=500, detail="PDF could not be generated. Please try again."
-        )
+        ) from exc
 
     safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", title).strip("._") or "LearnLocal_notes"
     filename = f"{safe}.pdf"

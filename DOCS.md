@@ -115,6 +115,8 @@ learnlocal/app/
                        the WAL pragma and foreign-key enforcement.
     model_client.py    The routing brain: offline / auto / online across
                        Ollama, Gemini, 26B, Groq. See "Routing" below.
+    pdf_builder.py     Shared ReportLab PDF builders (feature1/translate/
+                       teacher/students keep their URLs and filenames).
     model_scheduler.py Six named lanes (semaphore each), so a quiz build
                        can never starve a live translation.
     context_prep.py    Trims chat history to the context budget.
