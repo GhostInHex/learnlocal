@@ -703,6 +703,14 @@ export function getLiveClassNotes(sessionId, targetLanguage) {
   return request(`/api/live-class/${sessionId}/notes?target_language=${encodeURIComponent(targetLanguage)}`)
 }
 
+export function getLiveTranslationStatus() {
+  return request('/api/translate/status')
+}
+
+export function warmupLiveTranslation() {
+  return request('/api/translate/warmup', { method: 'POST' })
+}
+
 // Daily Practice, Fluency Coach & Hint Ladder (P1, W2, W5)
 export function getDailyPractice(studentId) {
   return request(`/api/practice/daily/${encodeURIComponent(studentId)}`)

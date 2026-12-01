@@ -3,6 +3,7 @@ import { Radio, StopCircle, Pause, Play, Copy, Users, CheckCircle, DownloadSimpl
 import {
   startLiveClass, pauseLiveClass, resumeLiveClass, endLiveClass,
   getLiveClassStreamToken, saveBlobAsPdf, getLiveConfusionStats, reExplainLiveClass,
+  getLiveTranslationStatus, warmupLiveTranslation,
 } from '../api/client'
 import {
   LIVE_AUDIO_SAMPLE_RATE, startAudioCapture, stopAudioCapture, drainPcmToWavBlob,
@@ -41,6 +42,9 @@ export default function LiveClassTeacherPanel({ onEnd }) {
   const [reExplaining, setReExplaining] = useState(false)
   const [manualText, setManualText] = useState('')
   const [asrWarn, setAsrWarn] = useState(false)
+  const [asrStatus, setAsrStatus] = useState('unknown')
+  const [asrDetail, setAsrDetail] = useState('')
+  const [retryingAsr, setRetryingAsr] = useState(false)
   const [sendingManual, setSendingManual] = useState(false)
 
   useEffect(() => {
@@ -57,13 +61,48 @@ export default function LiveClassTeacherPanel({ onEnd }) {
   useEffect(() => {
     if (phase !== 'recording' || !sessionId) return undefined
     let ok = true
+    const readSpeech = (st) => (st && st.speech) || st || {}
+    const applySpeech = (speech) => {
+      if (speech.ready) { setAsrStatus('ready'); setAsrDetail(''); return true }
+      if (speech.loading) {
+        setAsrStatus('preparing')
+        setAsrDetail(speech.model ? ('Getting ' + speech.model + ' ready...') : 'Getting voice transcription ready...')
+        return false
+      }
+      setAsrStatus('unavailable')
+      setAsrDetail(speech.error ? String(speech.error).slice(0, 160) : '')
+      return false
+    }
+    warmupLiveTranslation().catch(() => {})
+    getLiveTranslationStatus().then((st) => { if (ok) applySpeech(readSpeech(st)) }).catch(() => {})
+    const asrPoll = setInterval(async () => {
+      try {
+        const st = await getLiveTranslationStatus()
+        if (!ok) return
+        if (applySpeech(readSpeech(st))) clearInterval(asrPoll)
+      } catch (_) {}
+    }, 10000)
     const sid2 = setInterval(() => {
       fetch('/api/live-class/' + sessionId + '/participant-stats', {
         headers: { Authorization: 'Bearer ' + (localStorage.getItem('teacher_token') || '') },
       }).then(r => (r.ok ? r.json() : null)).then(d => { if (ok && d && (typeof d.participant_count === 'number')) setStats({ participant_count: d.participant_count, languages: d.languages || {} }) }).catch(() => {})
     }, 5000)
-    return () => { ok = false; clearInterval(sid2) }
+    return () => { ok = false; clearInterval(sid2); clearInterval(asrPoll) }
   }, [phase, sessionId])
+
+  async function retryAsrWarmup() {
+    if (retryingAsr) return
+    setRetryingAsr(true)
+    try { await warmupLiveTranslation() } catch (_) {}
+    try {
+      const st = await getLiveTranslationStatus()
+      const speech = (st && st.speech) || st || {}
+      if (speech.ready) { setAsrStatus('ready'); setAsrDetail('') }
+      else if (speech.loading) { setAsrStatus('preparing'); setAsrDetail('Still getting voice transcription ready...') }
+      else { setAsrStatus('unavailable'); setAsrDetail(speech.error ? String(speech.error).slice(0, 160) : '') }
+    } catch (_) {}
+    setRetryingAsr(false)
+  }
 
   async function handleReExplain() {
     if (!sessionId) return
@@ -561,6 +600,18 @@ export default function LiveClassTeacherPanel({ onEnd }) {
 
       {micError && (
         <div style={{ background: 'var(--fail-wash)', color: 'var(--fail-text)', borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: '0.88rem', lineHeight: 1.5 }}>{micError}</div>
+      )}
+
+      {asrStatus === 'preparing' && (
+        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: '0.88rem', lineHeight: 1.5 }}>
+          {asrDetail || 'Getting voice transcription ready (one-time setup)...'} Type below meanwhile - your words still reach every student.
+        </div>
+      )}
+      {asrStatus === 'unavailable' && (
+        <div style={{ background: 'var(--fail-wash)', color: 'var(--fail-text)', borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: '0.88rem', lineHeight: 1.5 }}>
+          <div>Voice transcription is not set up on this computer yet - typing still works for every student.{asrDetail ? (' Setup note: ' + asrDetail) : ''}</div>
+          <button type='button' onClick={retryAsrWarmup} disabled={retryingAsr} style={{ marginTop: 8, minHeight: 32, padding: '4px 12px', border: '1px solid currentColor', borderRadius: 8, background: 'transparent', color: 'inherit', fontWeight: 600, cursor: 'pointer', fontSize: '0.84rem' }}>{retryingAsr ? 'Retrying...' : 'Retry voice setup'}</button>
+        </div>
       )}
 
       {/* Live Confusion Meter (W3) */}
