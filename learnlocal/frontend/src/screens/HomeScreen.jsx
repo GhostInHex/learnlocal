@@ -11,9 +11,9 @@ const GRADES = ['Pre-K', 'K', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '
 const FALLBACK_LANGUAGES = [{ code: 'en', name: 'English', flag: 'GB' }]
 
 const inputStyle = {
-  minHeight: 46,
+  minHeight: 44,
   border: '1px solid var(--border)',
-  borderRadius: 12,
+  borderRadius: 'var(--radius-frame)',
   padding: '10px 12px',
   background: 'var(--surface)',
   color: 'var(--text)',
@@ -32,7 +32,7 @@ const secretInputProps = {
 function Field({ label, hint, children, status }) {
   return (
     <label style={{ display: 'grid', gap: 5 }}>
-      <span style={{ color: 'var(--text-muted)', fontSize: '0.84rem', fontWeight: 600 }}>{label}</span>
+      <span style={{ color: 'var(--text-muted)', fontSize: '0.84rem', fontWeight: 500 }}>{label}</span>
       {children}
       {(hint || status) && (
         <span style={{ color: status?.tone || 'var(--text-muted)', fontSize: '0.78rem', minHeight: 18 }}>
@@ -250,7 +250,7 @@ export default function HomeScreen() {
               <CheckCircle size={56} weight="fill" style={{ color: 'var(--success)' }} />
             </div>
             <div>
-              <h2 style={{ margin: '0 0 8px', fontSize: '1.5rem', fontWeight: 800 }}>All done, welcome back</h2>
+              <h2 style={{ margin: '0 0 8px', fontSize: '1.5rem', fontWeight: 500 }}>All done, welcome back</h2>
               <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text-muted)' }}>Your learning profile is back. Sign in with the details you used before.</p>
             </div>
             <button
@@ -263,7 +263,7 @@ export default function HomeScreen() {
                 setTab('signin')
               }}
               type="button"
-              style={{ minHeight: 48, border: 'none', borderRadius: 12, background: 'var(--accent)', color: 'var(--text-inverse)', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 8, fontSize: '1rem' }}
+              style={{ minHeight: 44, border: 'none', borderRadius: 'var(--radius-frame)', background: 'var(--accent)', color: 'var(--text-inverse)', fontWeight: 500, cursor: 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 8, fontSize: '1rem' }}
             >
               <LockKey size={18} weight="duotone" />
               Continue to sign in
@@ -277,7 +277,7 @@ export default function HomeScreen() {
   const usernameStatus = usernameState.status === 'ok'
     ? { text: usernameState.message, tone: 'var(--success)' }
     : usernameState.status === 'taken'
-      ? { text: usernameState.message, tone: 'var(--warning)' }
+      ? { text: usernameState.message, tone: 'var(--warn-text)' }
       : usernameState.message
         ? { text: usernameState.message, tone: 'var(--text-muted)' }
         : null
@@ -287,11 +287,11 @@ export default function HomeScreen() {
     <main className="auth-layout">
       <aside className="auth-brand">
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <img src="/icons/icon.svg" alt="LearnLocal" style={{ width: 46, height: 46, display: 'block', objectFit: 'contain' }} />
-          <span style={{ fontWeight: 800, fontSize: '1.15rem', letterSpacing: '0.01em' }}>LearnLocal</span>
+          <img src="/icons/icon.svg" alt="LearnLocal" style={{ width: 46, height: 44, display: 'block', objectFit: 'contain' }} />
+          <span style={{ fontWeight: 500, fontSize: '1.15rem', letterSpacing: '0.01em' }}>LearnLocal</span>
         </div>
         <div className="auth-brand-extras">
-          <h1 style={{ margin: '0 0 14px', fontSize: '2.1rem', lineHeight: 1.15, fontWeight: 700 }}>
+          <h1 style={{ margin: '0 0 14px', fontSize: '2.1rem', lineHeight: 1.15, fontWeight: 500 }}>
             Learning that works, even without the internet.
           </h1>
           <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.98rem', lineHeight: 1.6, maxWidth: 420 }}>
@@ -306,7 +306,7 @@ export default function HomeScreen() {
       </aside>
       <div className="auth-main">
       <section style={{ width: '100%', maxWidth: 440, display: 'grid', gap: 18 }}>
-        <div style={{ border: '1px solid var(--border)', borderRadius: 16, overflow: 'hidden', background: 'var(--surface)', boxShadow: 'var(--shadow)' }}>
+        <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-frame)', overflow: 'hidden', background: 'var(--surface)', boxShadow: 'var(--shadow)' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', borderBottom: '1px solid var(--border)' }}>
             {[
               ['signin', 'Sign In', UserCircle],
@@ -317,13 +317,13 @@ export default function HomeScreen() {
                 key={key}
                 onClick={() => { setTab(key); setError('') }}
                 style={{
-                  minHeight: 46,
+                  minHeight: 44,
                   border: 'none',
                   background: 'transparent',
                   color: tab === key ? 'var(--text)' : 'var(--text-muted)',
                   borderBottom: tab === key ? '2px solid var(--accent)' : '2px solid transparent',
                   marginBottom: -1,
-                  fontWeight: 700,
+                  fontWeight: 500,
                   cursor: 'pointer',
                   display: 'inline-flex',
                   justifyContent: 'center',
@@ -339,7 +339,7 @@ export default function HomeScreen() {
 
           <form onSubmit={tab === 'signin' ? submitSignin : submitSignup} style={{ padding: 18, display: 'grid', gap: 13 }}>
             {sessionMessage && (
-              <div style={{ border: '1px solid var(--warning)', background: 'var(--surface-soft)', color: 'var(--text)', borderRadius: 10, padding: '9px 11px', fontSize: '0.84rem', display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div style={{ border: '1px solid var(--warn-text)', background: 'var(--surface-soft)', color: 'var(--text)', borderRadius: 'var(--radius-frame)', padding: '9px 11px', fontSize: '0.84rem', display: 'flex', gap: 8, alignItems: 'center' }}>
                 <WarningCircle size={17} /> {sessionMessage}
               </div>
             )}
@@ -350,11 +350,11 @@ export default function HomeScreen() {
                   <input style={inputStyle} placeholder="Type your username" value={signin.username} onChange={(e) => setSignin((f) => ({ ...f, username: e.target.value }))} autoComplete="username" />
                 </Field>
                 <Field label="Teacher password or student PIN">
-                  <div style={{ display: 'flex', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', border: '1px solid var(--border)', borderRadius: 'var(--radius-frame)', overflow: 'hidden' }}>
                     <input
                       {...secretInputProps}
                       name="learnlocal_signin_secret"
-                      style={{ ...inputStyle, border: 'none', borderRadius: 0, WebkitTextSecurity: showSecret ? 'none' : 'disc' }}
+                      style={{ ...inputStyle, border: 'none', borderRadius: 'var(--radius-frame)', WebkitTextSecurity: showSecret ? 'none' : 'disc' }}
                       placeholder="Your password or 4 number PIN"
                       value={signin.password}
                       onChange={(e) => setSignin((f) => ({ ...f, password: e.target.value }))}
@@ -400,12 +400,12 @@ export default function HomeScreen() {
               </>
             )}
 
-            {error && <div style={{ color: 'var(--warning)', fontSize: '0.84rem' }}>{error}</div>}
+            {error && <div style={{ color: 'var(--warn-text)', fontSize: '0.84rem' }}>{error}</div>}
 
             <button
               type="submit"
               disabled={busy}
-              style={{ minHeight: 48, border: 'none', borderRadius: 12, background: 'var(--accent)', color: 'var(--text-inverse)', fontWeight: 800, cursor: busy ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
+              style={{ minHeight: 44, border: 'none', borderRadius: 'var(--radius-frame)', background: 'var(--accent)', color: 'var(--text-inverse)', fontWeight: 500, cursor: busy ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
             >
               {tab === 'signin' ? <LockKey size={18} weight="duotone" /> : <UserPlus size={18} weight="duotone" />}
               {busy ? 'Just a moment...' : tab === 'signin' ? 'Sign In' : 'Create my account'}
@@ -427,7 +427,7 @@ export default function HomeScreen() {
                     input.onchange = (e) => handleImportFileSelect(e.target.files?.[0] || null)
                     input.click()
                   }}
-                  style={{ minHeight: 48, border: '1px solid var(--accent)', borderRadius: 12, background: 'var(--surface)', color: 'var(--accent)', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
+                  style={{ minHeight: 44, border: '1px solid var(--accent)', borderRadius: 'var(--radius-frame)', background: 'var(--surface)', color: 'var(--accent)', fontWeight: 500, cursor: 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
                 >
                   <FileZip size={18} weight="duotone" />
                   Bring in a saved profile
@@ -438,7 +438,7 @@ export default function HomeScreen() {
         </div>
 
         {demo?.demo_mode && demo.demo_teacher && demo.demo_student && (
-          <div style={{ border: '1px solid var(--accent)', background: 'var(--accent-soft)', borderRadius: 16, padding: 18, display: 'grid', gap: 12 }}>
+          <div style={{ border: '1px solid var(--accent)', background: 'var(--accent-soft)', borderRadius: 'var(--radius-frame)', padding: 18, display: 'grid', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <Sparkle size={18} weight="fill" style={{ color: 'var(--accent)' }} />
               <strong style={{ fontSize: '1rem' }}>Try the demo</strong>
@@ -455,7 +455,7 @@ export default function HomeScreen() {
                 type="button"
                 onClick={exploreAsTeacher}
                 disabled={busy}
-                style={{ minHeight: 46, border: 'none', borderRadius: 12, background: 'var(--accent)', color: 'var(--text-inverse)', fontWeight: 700, cursor: busy ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
+                style={{ minHeight: 44, border: 'none', borderRadius: 'var(--radius-frame)', background: 'var(--accent)', color: 'var(--text-inverse)', fontWeight: 500, cursor: busy ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
               >
                 <UserCircle size={17} weight="duotone" />
                 Explore as Teacher
@@ -464,7 +464,7 @@ export default function HomeScreen() {
                 type="button"
                 onClick={exploreAsStudent}
                 disabled={busy}
-                style={{ minHeight: 46, border: '1px solid var(--accent)', borderRadius: 12, background: 'var(--surface)', color: 'var(--accent)', fontWeight: 700, cursor: busy ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
+                style={{ minHeight: 44, border: '1px solid var(--accent)', borderRadius: 'var(--radius-frame)', background: 'var(--surface)', color: 'var(--accent)', fontWeight: 500, cursor: busy ? 'default' : 'pointer', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
               >
                 <Student size={17} weight="duotone" />
                 Explore as Student
@@ -483,12 +483,12 @@ export default function HomeScreen() {
             padding: 16,
           }}>
             <div style={{
-              background: 'var(--surface)', padding: 24, borderRadius: 16,
+              background: 'var(--surface)', padding: 24, borderRadius: 'var(--radius-frame)',
               maxWidth: 420, width: '100%', display: 'grid', gap: 16,
               boxShadow: 'var(--elev-overlay)',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ background: 'var(--accent-wash)', color: 'var(--accent)', padding: 8, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ background: 'var(--accent-wash)', color: 'var(--accent)', padding: 8, borderRadius: 'var(--radius-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <FileZip size={20} weight="duotone" />
                 </div>
                 <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Enter your student PIN</h3>
@@ -503,12 +503,12 @@ export default function HomeScreen() {
                 onChange={(e) => setImportPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                 style={{
                   minHeight: 44, padding: '10px 12px', border: '2px solid var(--border)',
-                  borderRadius: 12, background: 'var(--surface)', color: 'var(--text)', width: '100%', boxSizing: 'border-box',
-                  fontSize: '1rem', fontWeight: 600, textAlign: 'center', letterSpacing: '4px',
+                  borderRadius: 'var(--radius-frame)', background: 'var(--surface)', color: 'var(--text)', width: '100%', boxSizing: 'border-box',
+                  fontSize: '1rem', fontWeight: 500, textAlign: 'center', letterSpacing: '4px',
                 }}
               />
               {error && (
-                <div style={{ background: 'var(--accent-soft)', color: 'var(--warning)', padding: 12, borderRadius: 8, display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: '0.85rem' }}>
+                <div style={{ background: 'var(--accent-soft)', color: 'var(--warn-text)', padding: 12, borderRadius: 'var(--radius-soft)', display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: '0.85rem' }}>
                   <WarningCircle size={16} weight="fill" style={{ flexShrink: 0, marginTop: 2 }} />
                   <span>{error}</span>
                 </div>
@@ -518,8 +518,8 @@ export default function HomeScreen() {
                   onClick={() => { setImportModal(false); setImportFile(null); setImportPin(''); setError('') }}
                   disabled={busy}
                   style={{
-                    minHeight: 42, border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface)',
-                    color: 'var(--text)', flex: 1, fontWeight: 600, cursor: busy ? 'default' : 'pointer',
+                    minHeight: 44, border: '1px solid var(--border)', borderRadius: 'var(--radius-frame)', background: 'var(--surface)',
+                    color: 'var(--text)', flex: 1, fontWeight: 500, cursor: busy ? 'default' : 'pointer',
                     opacity: busy ? 0.6 : 1, transition: 'all 0.2s'
                   }}
                 >
@@ -529,8 +529,8 @@ export default function HomeScreen() {
                   onClick={submitImport}
                   disabled={busy || !importPin}
                   style={{
-                    minHeight: 42, border: 'none', borderRadius: 12, background: 'var(--accent)',
-                    color: 'var(--text-inverse)', flex: 1, fontWeight: 600, cursor: (busy || !importPin) ? 'default' : 'pointer',
+                    minHeight: 44, border: 'none', borderRadius: 'var(--radius-frame)', background: 'var(--accent)',
+                    color: 'var(--text-inverse)', flex: 1, fontWeight: 500, cursor: (busy || !importPin) ? 'default' : 'pointer',
                     opacity: (busy || !importPin) ? 0.6 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
                   }}
                 >

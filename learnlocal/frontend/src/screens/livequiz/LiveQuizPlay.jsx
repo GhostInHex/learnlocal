@@ -52,10 +52,10 @@ function CountdownRing({ seconds, total }) {
         justifyContent: 'center',
         gap: 4,
       }}>
-        <div style={{ fontSize: '2.2rem', fontWeight: 900, color, textShadow: `0 0 12px ${color}40` }}>
+        <div style={{ fontSize: '2.2rem', fontWeight: 500, color, textShadow: `0 0 12px ${color}40` }}>
           {seconds}
         </div>
-        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        <div style={{ fontSize: 'var(--type-label-sm)', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
           seconds left
         </div>
       </div>
@@ -251,7 +251,7 @@ export default function LiveQuizPlay() {
         <div style={{
           background: 'var(--surface)',
           border: '1px solid var(--border)',
-          borderRadius: 20,
+          borderRadius: 'var(--radius-frame)',
           padding: '40px 32px',
           textAlign: 'center',
           maxWidth: 400,
@@ -261,7 +261,7 @@ export default function LiveQuizPlay() {
             width: 72,
             height: 72,
             margin: '0 auto 24px',
-            borderRadius: 16,
+            borderRadius: 'var(--radius-frame)',
             background: 'var(--accent-soft)',
             display: 'flex',
             alignItems: 'center',
@@ -272,7 +272,7 @@ export default function LiveQuizPlay() {
           <h2 style={{
             color: 'var(--text)',
             fontSize: '1.5rem',
-            fontWeight: 800,
+            fontWeight: 500,
             margin: '0 0 12px',
           }}>
             Time to Head Back
@@ -281,7 +281,7 @@ export default function LiveQuizPlay() {
             color: 'var(--text-muted)',
             fontSize: '0.95rem',
             lineHeight: 1.6,
-            margin: '0 0 28px',
+            margin: '0 0 32px',
           }}>
             Your teacher has ended your turn in this quiz. You are welcome to join the next game with a new code.
           </p>
@@ -289,11 +289,11 @@ export default function LiveQuizPlay() {
             onClick={() => navigate('/login')}
             style={{
               border: 'none',
-              borderRadius: 12,
-              padding: '10px 16px',
+              borderRadius: 'var(--radius-frame)',
+              padding: '12px 16px',
               background: 'var(--accent)',
               color: 'var(--text-inverse)',
-              fontWeight: 700,
+              fontWeight: 500,
               fontSize: '0.9rem',
               cursor: 'pointer',
               transition: 'all 0.2s',
@@ -333,9 +333,9 @@ export default function LiveQuizPlay() {
             position: 'absolute', top: 20, left: 20,
             display: 'flex', alignItems: 'center', gap: 6,
             background: 'var(--surface)', border: '1px solid var(--border)',
-            borderRadius: 10, padding: '8px 14px',
+            borderRadius: 'var(--radius-frame)', padding: '8px 16px',
             color: 'var(--text-muted)', cursor: 'pointer',
-            fontSize: '0.85rem', fontWeight: 600,
+            fontSize: '0.85rem', fontWeight: 500,
           }}
         >
           <ArrowLeft size={15} weight="bold" />
@@ -350,14 +350,14 @@ export default function LiveQuizPlay() {
               justifyContent: 'center',
               width: 80,
               height: 80,
-              borderRadius: 20,
+              borderRadius: 'var(--radius-frame)',
               background: 'var(--accent-soft)',
               marginBottom: 24,
               boxShadow: `0 8px 24px var(--accent)20`,
             }}>
               <GameController size={40} weight="fill" color="var(--accent)" />
             </div>
-            <h1 style={{ color: 'var(--text)', fontSize: '2.2rem', fontWeight: 900, margin: '0 0 12px', letterSpacing: '-0.02em' }}>
+            <h1 style={{ color: 'var(--text)', fontSize: '2.2rem', fontWeight: 500, margin: '0 0 12px', letterSpacing: '-0.02em' }}>
               You Are In - Get Ready!
             </h1>
             <p style={{ color: 'var(--text-muted)', margin: '0', fontSize: '1rem', lineHeight: 1.6 }}>
@@ -368,23 +368,23 @@ export default function LiveQuizPlay() {
           <div style={{
             background: 'var(--surface)',
             border: '2px solid var(--accent)',
-            borderRadius: 20,
-            padding: '28px 24px',
+            borderRadius: 'var(--radius-frame)',
+            padding: '32px 24px',
             display: 'inline-block',
             boxShadow: `0 8px 24px var(--accent)20`,
             marginBottom: 28,
           }}>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginBottom: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginBottom: 10, fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
               Playing as
             </div>
-            <div style={{ color: 'var(--accent)', fontSize: '1.9rem', fontWeight: 900, letterSpacing: '0.02em' }}>
+            <div style={{ color: 'var(--accent)', fontSize: '1.9rem', fontWeight: 500, letterSpacing: '0.02em' }}>
               {participant?.nickname || '…'}
             </div>
           </div>
 
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'center', marginTop: 16 }}>
             <div style={{
-              width: 10, height: 10, borderRadius: '50%',
+              width: 10, height: 10, borderRadius: 'var(--radius-full)',
               background: connected ? 'var(--success)' : 'var(--accent)',
               animation: 'pulse 1.5s infinite',
             }} />
@@ -430,7 +430,7 @@ export default function LiveQuizPlay() {
         <div style={{
           background: 'var(--surface)',
           borderBottom: '1px solid var(--border)',
-          padding: '12px 20px',
+          padding: '12px 24px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -441,20 +441,20 @@ export default function LiveQuizPlay() {
               display: 'flex', alignItems: 'center', gap: 6,
               background: 'transparent', border: 'none',
               color: 'var(--text-muted)', cursor: 'pointer',
-              fontSize: '0.85rem', fontWeight: 600, padding: '4px 8px',
+              fontSize: '0.85rem', fontWeight: 500, padding: '4px 8px',
             }}
           >
             <ArrowLeft size={15} weight="bold" />
           </button>
-          <span style={{ color: 'var(--text)', fontSize: '0.85rem', fontWeight: 600 }}>
+          <span style={{ color: 'var(--text)', fontSize: '0.85rem', fontWeight: 500 }}>
             {participant?.nickname}
           </span>
           <span style={{
             background: 'var(--accent)',
             color: 'var(--text-inverse)',
-            borderRadius: 20,
-            padding: '4px 14px',
-            fontWeight: 800,
+            borderRadius: 'var(--radius-frame)',
+            padding: '4px 16px',
+            fontWeight: 500,
             fontSize: '0.88rem',
             display: 'inline-flex',
             alignItems: 'center',
@@ -470,7 +470,7 @@ export default function LiveQuizPlay() {
           flex: 1,
           display: 'flex',
           flexDirection: 'column',
-          padding: '32px 28px',
+          padding: '32px 32px',
           gap: 32,
           maxWidth: 900,
           margin: '0 auto',
@@ -488,7 +488,7 @@ export default function LiveQuizPlay() {
                   display: 'grid', placeItems: 'center',
                   color: statusColor,
                   background: 'var(--surface)',
-                  borderRadius: 20,
+                  borderRadius: 'var(--radius-frame)',
                   boxShadow: `0 8px 20px ${statusColor}20`,
                 }}>
                   {statusIcon}
@@ -497,13 +497,13 @@ export default function LiveQuizPlay() {
             </div>
 
             <div style={{ flex: 1, paddingTop: 8 }}>
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginBottom: 14, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginBottom: 14, fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                 Question {(gameInfo?.current_question_index ?? 0) + 1} of {gameInfo?.question_count ?? '?'}
               </div>
               <h2 style={{
                 color: 'var(--text)',
                 fontSize: '1.65rem',
-                fontWeight: 800,
+                fontWeight: 500,
                 margin: 0,
                 lineHeight: 1.35,
                 letterSpacing: '-0.01em',
@@ -518,10 +518,10 @@ export default function LiveQuizPlay() {
             <div style={{
               background: 'var(--accent-soft)',
               border: `2px solid var(--accent)`,
-              borderRadius: 16,
-              padding: '14px 20px',
+              borderRadius: 'var(--radius-frame)',
+              padding: '16px 24px',
               color: 'var(--accent)',
-              fontWeight: 700,
+              fontWeight: 500,
               textAlign: 'center',
               fontSize: '0.95rem',
               display: 'inline-flex',
@@ -540,10 +540,10 @@ export default function LiveQuizPlay() {
             <div style={{
               background: myScore > 0 ? 'var(--hue-5-wash)' : 'var(--accent-wash)',
               border: `2px solid ${myScore > 0 ? 'var(--success)' : 'var(--accent)'}`,
-              borderRadius: 16,
-              padding: '14px 20px',
+              borderRadius: 'var(--radius-frame)',
+              padding: '16px 24px',
               color: myScore > 0 ? 'var(--success)' : 'var(--accent)',
-              fontWeight: 800,
+              fontWeight: 500,
               textAlign: 'center',
               display: 'inline-flex',
               alignItems: 'center',
@@ -582,10 +582,10 @@ export default function LiveQuizPlay() {
                   style={{
                     background: style.bg,
                     border: selectedBorder,
-                    borderRadius: 20,
-                    padding: '20px 16px',
+                    borderRadius: 'var(--radius-frame)',
+                    padding: '24px 16px',
                     color: 'var(--text-inverse)',
-                    fontWeight: 800,
+                    fontWeight: 500,
                     fontSize: '1.02rem',
                     cursor: answered || answerRevealed || timeLeft === 0 ? 'default' : 'pointer',
                     opacity,
@@ -594,7 +594,7 @@ export default function LiveQuizPlay() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: 14,
-                    minHeight: 92,
+                    minHeight: 44,
                     boxShadow: isMyChoice ? `0 12px 28px ${style.badge}50` : 'var(--shadow)',
                     transform: isMyChoice ? 'scale(1.01)' : 'scale(1)',
                     position: 'relative',
@@ -612,13 +612,13 @@ export default function LiveQuizPlay() {
                   }}
                 >
                   <span style={{
-                    fontWeight: 900,
+                    fontWeight: 500,
                     fontSize: '1.4rem',
                     minWidth: 40,
                     textAlign: 'center',
                     background: 'color-mix(in srgb, var(--text-inverse) 25%, transparent)',
-                    borderRadius: 12,
-                    padding: '6px 0',
+                    borderRadius: 'var(--radius-frame)',
+                    padding: '8px 0',
                     lineHeight: 1,
                   }}>
                     {style.label}
@@ -654,7 +654,7 @@ export default function LiveQuizPlay() {
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        padding: '32px 20px',
+        padding: '32px 24px',
         fontFamily: 'var(--font-sans)',
       }}>
         <div style={{ width: '100%', maxWidth: 480 }}>
@@ -665,9 +665,9 @@ export default function LiveQuizPlay() {
               style={{
                 display: 'flex', alignItems: 'center', gap: 8,
                 background: 'var(--surface)', border: '1px solid var(--border)',
-                borderRadius: 12, padding: '10px 16px',
+                borderRadius: 'var(--radius-frame)', padding: '12px 16px',
                 color: 'var(--text)', cursor: 'pointer',
-                fontSize: '0.9rem', fontWeight: 600,
+                fontSize: '0.9rem', fontWeight: 500,
                 transition: 'all 0.2s',
               }}
               onMouseEnter={(e) => {
@@ -689,7 +689,7 @@ export default function LiveQuizPlay() {
             <div style={{ marginBottom: 16, animation: 'bounce 0.6s ease' }}>
               <Trophy size={56} weight="fill" color="var(--accent)" />
             </div>
-            <h1 style={{ margin: '0 0 8px', fontSize: '2.4rem', fontWeight: 900, color: 'var(--text)', letterSpacing: '-0.02em' }}>
+            <h1 style={{ margin: '0 0 8px', fontSize: '2.4rem', fontWeight: 500, color: 'var(--text)', letterSpacing: '-0.02em' }}>
               Well Played, Everyone!
             </h1>
             <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.95rem', fontWeight: 500 }}>
@@ -702,33 +702,33 @@ export default function LiveQuizPlay() {
             <div style={{
               background: 'var(--accent-soft)',
               border: '2px solid var(--accent)',
-              borderRadius: 24,
-              padding: '28px 32px',
+              borderRadius: 'var(--radius-frame)',
+              padding: '32px 32px',
               marginBottom: 28,
               textAlign: 'center',
               boxShadow: `0 12px 32px var(--accent)25`,
               animation: 'slideUp 0.6s ease',
             }}>
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: 12, letterSpacing: '0.07em' }}>
+              <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', fontWeight: 500, textTransform: 'uppercase', marginBottom: 12, letterSpacing: '0.07em' }}>
                 How You Did
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, marginBottom: 16 }}>
                 <div style={{
                   width: 64,
                   height: 64,
-                  borderRadius: 16,
+                  borderRadius: 'var(--radius-frame)',
                   background: 'var(--accent)',
                   display: 'grid',
                   placeItems: 'center',
                   color: 'var(--text-inverse)',
                   flexShrink: 0,
-                  fontWeight: 900,
+                  fontWeight: 500,
                   fontSize: '1.6rem',
                 }}>
                   {myRank === 1 ? <Trophy size={32} weight="fill" color="var(--text-inverse)" /> : myRank === 2 ? <Medal size={32} weight="fill" color="var(--text-inverse)" /> : myRank === 3 ? <Medal size={32} weight="bold" color="var(--text-inverse)" /> : myRank}
                 </div>
                 <div>
-                  <div style={{ color: 'var(--text)', fontSize: '0.95rem', fontWeight: 600 }}>
+                  <div style={{ color: 'var(--text)', fontSize: '0.95rem', fontWeight: 500 }}>
                     #{myRank} {myRank === 1 ? 'Top Spot' : myRank === 2 ? 'Second Spot' : myRank === 3 ? 'Third Spot' : `Spot ${myRank}`}
                   </div>
                   <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: 4 }}>
@@ -738,25 +738,25 @@ export default function LiveQuizPlay() {
               </div>
               <div style={{
                 background: 'var(--surface-overlay)',
-                borderRadius: 16,
+                borderRadius: 'var(--radius-frame)',
                 padding: '16px',
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
                 gap: 12,
               }}>
                 <div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 700, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  <div style={{ color: 'var(--text-muted)', fontSize: 'var(--type-label-sm)', fontWeight: 500, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                     Your Points
                   </div>
-                  <div style={{ color: 'var(--text)', fontSize: '1.8rem', fontWeight: 900 }}>
+                  <div style={{ color: 'var(--text)', fontSize: '1.8rem', fontWeight: 500 }}>
                     {totalScore.toLocaleString()}
                   </div>
                 </div>
                 <div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 700, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  <div style={{ color: 'var(--text-muted)', fontSize: 'var(--type-label-sm)', fontWeight: 500, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                     Answered Well
                   </div>
-                  <div style={{ color: 'var(--text)', fontSize: '1.8rem', fontWeight: 900 }}>
+                  <div style={{ color: 'var(--text)', fontSize: '1.8rem', fontWeight: 500 }}>
                     {(results?.leaderboard?.find((p) => p.participant_id === participant?.participant_id)?.correct_count || 0)}/{totalQs}
                   </div>
                 </div>
@@ -768,15 +768,15 @@ export default function LiveQuizPlay() {
           <div style={{
             background: 'var(--surface)',
             border: '1px solid var(--border)',
-            borderRadius: 20,
+            borderRadius: 'var(--radius-frame)',
             overflow: 'hidden',
             boxShadow: 'var(--shadow)',
           }}>
             <div style={{
-              padding: '16px 20px',
+              padding: '16px 24px',
               borderBottom: '1px solid var(--border)',
               color: 'var(--text-muted)',
-              fontWeight: 700,
+              fontWeight: 500,
               fontSize: '0.85rem',
               letterSpacing: '0.06em',
               textTransform: 'uppercase',
@@ -793,7 +793,7 @@ export default function LiveQuizPlay() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: 14,
-                    padding: '16px 20px',
+                    padding: '16px 24px',
                     borderBottom: i < leaderboard.length - 1 ? '1px solid var(--border)' : 'none',
                     background: isMe ? 'var(--accent-soft)' : 'transparent',
                     transition: 'background 0.2s',
@@ -802,11 +802,11 @@ export default function LiveQuizPlay() {
                   <div style={{
                     width: 36,
                     height: 36,
-                    borderRadius: 12,
+                    borderRadius: 'var(--radius-frame)',
                     background: i === 0 ? 'var(--accent)' : i === 1 ? 'var(--hue-2-mark)' : i === 2 ? 'var(--hue-5-mark)' : 'var(--surface-soft)',
                     display: 'grid',
                     placeItems: 'center',
-                    fontWeight: 900,
+                    fontWeight: 500,
                     fontSize: '1rem',
                     color: i < 3 ? 'var(--text-inverse)' : 'var(--text-muted)',
                     flexShrink: 0,
@@ -822,10 +822,10 @@ export default function LiveQuizPlay() {
                     </div>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
-                    <div style={{ color: 'var(--accent)', fontWeight: 800, fontSize: '0.95rem' }}>
+                    <div style={{ color: 'var(--accent)', fontWeight: 500, fontSize: '0.95rem' }}>
                       {p.total_score.toLocaleString()}
                     </div>
-                    <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
+                    <div style={{ color: 'var(--text-muted)', fontSize: 'var(--type-label-sm)' }}>
                       points
                     </div>
                   </div>

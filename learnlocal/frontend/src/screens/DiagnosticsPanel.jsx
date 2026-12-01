@@ -40,7 +40,7 @@ export default function DiagnosticsPanel() {
         <section style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <div>
             <h1 style={{ margin: 0, fontSize: isMobile ? '1.2rem' : '1.32rem', color: 'var(--color-text)' }}>System Health Check</h1>
-            <p style={{ margin: '5px 0 0', color: 'var(--color-text-muted)', fontSize: isMobile ? '0.85rem' : '0.9rem' }}>
+            <p style={{ margin: '4px 0 0', color: 'var(--color-text-muted)', fontSize: isMobile ? '0.85rem' : '0.9rem' }}>
               How the local services are running, what is cached, and whether offline files are ready.
             </p>
           </div>
@@ -48,12 +48,12 @@ export default function DiagnosticsPanel() {
             {readiness.map(([label, ok]) => (
               <span key={label} style={{
                 border: '1px solid var(--border)',
-                borderRadius: 8,
+                borderRadius: 'var(--radius-soft)',
                 padding: isMobile ? '8px 10px' : '7px 10px',
                 background: ok ? 'var(--hue-5-wash)' : 'var(--warn-wash)',
                 color: 'var(--color-text)',
                 fontSize: '0.82rem',
-                fontWeight: 700,
+                fontWeight: 500,
                 textAlign: 'center',
               }}>
                 {label}: {ok ? 'Ready' : 'Needs attention'}
@@ -86,7 +86,7 @@ export default function DiagnosticsPanel() {
           {isMobile ? (
             <div style={{ display: 'grid', gap: 10 }}>
               {recent.slice(0, 12).map(event => (
-                <div key={event.trace_id} style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 12, background: 'var(--surface)' }}>
+                <div key={event.trace_id} style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-frame)', padding: 12, background: 'var(--surface)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
                     <strong style={{ color: 'var(--color-text)' }}>{event.feature}</strong>
                     <span style={{ color: 'var(--color-text-muted)', fontSize: '0.8rem' }}>{event.status}</span>
@@ -140,7 +140,7 @@ export default function DiagnosticsPanel() {
           <div style={{ display: 'grid', gap: 8 }}>
             {jobs.slice(0, 12).map(job => (
               <div key={job.id} style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr auto', gap: 10, alignItems: isMobile ? 'start' : 'center', borderTop: '1px solid var(--border)', paddingTop: 8 }}>
-                <span style={{ color: 'var(--color-text)', fontWeight: 700 }}>{job.name}</span>
+                <span style={{ color: 'var(--color-text)', fontWeight: 500 }}>{job.name}</span>
                 <span style={{ color: 'var(--color-text-muted)', fontSize: '0.82rem' }}>{job.status} | {job.progress}%</span>
               </div>
             ))}
@@ -155,22 +155,22 @@ export default function DiagnosticsPanel() {
 function MetricTile({ label, value }) {
   return (
     <div style={panelStyle}>
-      <div style={{ color: 'var(--color-text-muted)', fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase' }}>{label}</div>
-      <div style={{ marginTop: 6, color: 'var(--color-text)', fontSize: '1.35rem', fontWeight: 800, wordBreak: 'break-word' }}>{value}</div>
+      <div style={{ color: 'var(--color-text-muted)', fontSize: '0.78rem', fontWeight: 500, textTransform: 'uppercase' }}>{label}</div>
+      <div style={{ marginTop: 6, color: 'var(--color-text)', fontSize: '1.35rem', fontWeight: 500, wordBreak: 'break-word' }}>{value}</div>
     </div>
   )
 }
 
 const panelStyle = {
   border: '1px solid var(--border)',
-  borderRadius: 8,
+  borderRadius: 'var(--radius-soft)',
   background: 'var(--surface)',
   padding: 14,
   boxShadow: 'var(--shadow-soft)',
   minWidth: 0,
 }
 
-const titleStyle = { margin: '0 0 10px', color: 'var(--color-text)', fontSize: '1rem' }
-const rowStyle = { display: 'flex', justifyContent: 'space-between', gap: 12, color: 'var(--color-text-muted)', fontSize: '0.86rem', padding: '5px 0' }
+const titleStyle = { margin: '0 0 12px', color: 'var(--color-text)', fontSize: '1rem' }
+const rowStyle = { display: 'flex', justifyContent: 'space-between', gap: 12, color: 'var(--color-text-muted)', fontSize: '0.86rem', padding: '4px 0' }
 const thStyle = { textAlign: 'left', padding: '9px 8px', borderBottom: '1px solid var(--border)', color: 'var(--color-text-muted)', fontSize: '0.78rem' }
 const tdStyle = { padding: '9px 8px', borderBottom: '1px solid var(--border)', color: 'var(--color-text)', fontSize: '0.82rem', verticalAlign: 'top' }

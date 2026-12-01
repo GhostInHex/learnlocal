@@ -63,9 +63,9 @@ export default function LiveQuizCodeEntry() {
           position: 'absolute', top: 20, left: 20,
           display: 'flex', alignItems: 'center', gap: 6,
           background: 'var(--surface)', border: '1px solid var(--border)',
-          borderRadius: 10, padding: '8px 14px',
+          borderRadius: 'var(--radius-frame)', padding: '8px 16px',
           color: 'var(--text-muted)', cursor: 'pointer',
-          fontSize: '0.85rem', fontWeight: 600,
+          fontSize: '0.85rem', fontWeight: 500,
         }}
       >
         <ArrowLeft size={15} weight="bold" />
@@ -80,7 +80,7 @@ export default function LiveQuizCodeEntry() {
             justifyContent: 'center',
             width: 80,
             height: 80,
-            borderRadius: 24,
+            borderRadius: 'var(--radius-frame)',
             background: 'var(--accent)',
             marginBottom: 22,
             boxShadow: 'var(--shadow)',
@@ -91,15 +91,15 @@ export default function LiveQuizCodeEntry() {
           <h1 style={{
             color: 'var(--text)',
             fontSize: '2.2rem',
-            fontWeight: 900,
-            margin: '0 0 10px',
+            fontWeight: 500,
+            margin: '0 0 12px',
             letterSpacing: '-0.03em',
           }}>
             Jump Into a Quiz
           </h1>
           <p style={{
             color: 'var(--text-muted)',
-            margin: '0 0 36px',
+            margin: '0 0 40px',
             fontSize: '1rem',
             lineHeight: 1.5,
           }}>
@@ -123,7 +123,7 @@ export default function LiveQuizCodeEntry() {
               style={{
                 width: '100%',
                 height: 90,
-                borderRadius: 20,
+                borderRadius: 'var(--radius-frame)',
                 border: error
                   ? '2px solid var(--accent)'
                   : code.length === 6
@@ -132,7 +132,7 @@ export default function LiveQuizCodeEntry() {
                 background: 'var(--surface)',
                 color: 'var(--text)',
                 fontSize: '3rem',
-                fontWeight: 900,
+                fontWeight: 500,
                 textAlign: 'center',
                 letterSpacing: '0.25em',
                 outline: 'none',
@@ -156,7 +156,7 @@ export default function LiveQuizCodeEntry() {
                   style={{
                     width: 6,
                     height: 6,
-                    borderRadius: '50%',
+                    borderRadius: 'var(--radius-full)',
                     background: i < code.length ? 'var(--success)' : 'var(--border)',
                     transition: 'background 0.15s',
                   }}
@@ -169,10 +169,10 @@ export default function LiveQuizCodeEntry() {
             <div style={{
               background: 'var(--accent-soft)',
               border: '1px solid var(--border)',
-              borderRadius: 12,
+              borderRadius: 'var(--radius-frame)',
               padding: '12px 16px',
               color: 'var(--accent)',
-              fontWeight: 600,
+              fontWeight: 500,
               fontSize: '0.9rem',
               display: 'inline-flex',
               alignItems: 'center',
@@ -188,14 +188,14 @@ export default function LiveQuizCodeEntry() {
             id="enter-code-btn"
             disabled={loading || code.length < 6}
             style={{
-              height: 58,
-              borderRadius: 16,
+              height: 44,
+              borderRadius: 'var(--radius-frame)',
               border: 'none',
               background: code.length === 6 && !loading
                 ? 'var(--accent)'
                 : 'var(--surface)',
               color: code.length === 6 ? 'var(--text-inverse)' : 'var(--text-muted)',
-              fontWeight: 800,
+              fontWeight: 500,
               fontSize: '1.1rem',
               cursor: loading || code.length < 6 ? 'default' : 'pointer',
               transition: 'all 0.25s',

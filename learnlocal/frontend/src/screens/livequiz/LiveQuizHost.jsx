@@ -34,12 +34,12 @@ function AnswerBar({ choice, count, total, isCorrect, label, color }) {
         justifyContent: 'flex-end',
         position: 'relative',
         background: 'var(--surface-soft)',
-        borderRadius: '12px 12px 0 0',
+        borderRadius: '10px 10px 0 0',
         overflow: 'hidden',
       }}>
         <div style={{
           width: '100%',
-          borderRadius: '12px 12px 0 0',
+          borderRadius: '10px 10px 0 0',
           background: color,
           height: `${Math.max(pct, 2)}%`,
           transition: 'height 0.6s cubic-bezier(.22,1,.36,1)',
@@ -53,7 +53,7 @@ function AnswerBar({ choice, count, total, isCorrect, label, color }) {
             right: 0,
             textAlign: 'center',
             color: color,
-            fontWeight: 900,
+            fontWeight: 500,
             fontSize: '1.4rem',
             textShadow: '0 1px 2px var(--elev-overlay)',
           }}>
@@ -63,10 +63,10 @@ function AnswerBar({ choice, count, total, isCorrect, label, color }) {
       </div>
       <div style={{
         background: color,
-        borderRadius: 12,
+        borderRadius: 'var(--radius-frame)',
         padding: '8px 12px',
         color: 'var(--text-inverse)',
-        fontWeight: 800,
+        fontWeight: 500,
         fontSize: '0.9rem',
         display: 'flex',
         alignItems: 'center',
@@ -270,9 +270,9 @@ export default function LiveQuizHost() {
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                   background: 'var(--surface)', border: '1px solid var(--border)',
-                  borderRadius: 12, padding: '10px 16px',
+                  borderRadius: 'var(--radius-frame)', padding: '12px 16px',
                   color: 'var(--text)', cursor: 'pointer',
-                  fontSize: '0.9rem', fontWeight: 600,
+                  fontSize: '0.9rem', fontWeight: 500,
                   transition: 'all 0.2s ease',
                 }}
                 onMouseEnter={(e) => {
@@ -288,10 +288,10 @@ export default function LiveQuizHost() {
                 My Dashboard
               </button>
               <div>
-                <h1 style={{ margin: '0 0 8px', fontSize: '2rem', fontWeight: 900, display: 'inline-flex', alignItems: 'center', gap: 12, color: 'var(--text)' }}>
+                <h1 style={{ margin: '0 0 8px', fontSize: '2rem', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 12, color: 'var(--text)' }}>
                   <span style={{
                     width: 48, height: 48,
-                    borderRadius: 14,
+                    borderRadius: 'var(--radius-frame)',
                     background: 'var(--accent-soft)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
@@ -304,13 +304,13 @@ export default function LiveQuizHost() {
                 </div>
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: connected ? 'var(--hue-5-wash)' : 'var(--accent-wash)', borderRadius: 12, padding: '10px 16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: connected ? 'var(--hue-5-wash)' : 'var(--accent-wash)', borderRadius: 'var(--radius-frame)', padding: '12px 16px' }}>
               <div style={{
-                width: 10, height: 10, borderRadius: '50%',
+                width: 10, height: 10, borderRadius: 'var(--radius-full)',
                 background: connected ? 'var(--success)' : 'var(--accent)',
                 animation: connected ? 'pulse 2s infinite' : 'none',
               }} />
-              <span style={{ color: connected ? 'var(--success)' : 'var(--accent)', fontSize: '0.9rem', fontWeight: 600 }}>
+              <span style={{ color: connected ? 'var(--success)' : 'var(--accent)', fontSize: '0.9rem', fontWeight: 500 }}>
                 {connected ? 'Connected and Live' : 'Reconnecting for you…'}
               </span>
             </div>
@@ -321,26 +321,26 @@ export default function LiveQuizHost() {
             <div style={{
               background: 'var(--surface)',
               border: '1px solid var(--border)',
-              borderRadius: 24,
+              borderRadius: 'var(--radius-frame)',
               padding: 32,
               boxShadow: 'var(--shadow)',
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-                <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 500, color: 'var(--text)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                   Who Is Here
                 </h2>
                 <span style={{
                   background: 'var(--accent)',
                   color: 'var(--text-inverse)',
-                  borderRadius: 999,
-                  padding: '6px 14px',
-                  fontWeight: 900,
+                  borderRadius: 'var(--radius-full)',
+                  padding: '8px 16px',
+                  fontWeight: 500,
                   fontSize: '1.15rem',
                 }}>
                   {participantCount}
                 </span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 14, minHeight: 100 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 14, minHeight: 44 }}>
                 {participants.map((p, idx) => (
                   <div
                     key={p.id}
@@ -348,9 +348,9 @@ export default function LiveQuizHost() {
                       background: 'var(--accent-soft)',
                       border: '2px solid var(--accent)',
                       color: 'var(--accent)',
-                      borderRadius: 16,
-                      padding: '12px 14px',
-                      fontWeight: 700,
+                      borderRadius: 'var(--radius-frame)',
+                      padding: '12px 16px',
+                      fontWeight: 500,
                       fontSize: '0.9rem',
                       animation: `slideIn 0.3s ease ${idx * 0.05}s both`,
                       display: 'flex',
@@ -364,13 +364,13 @@ export default function LiveQuizHost() {
                       <div style={{
                         width: 36,
                         height: 36,
-                        borderRadius: 8,
+                        borderRadius: 'var(--radius-soft)',
                         background: 'var(--accent)',
                         color: 'var(--text-inverse)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontWeight: 900,
+                        fontWeight: 500,
                         fontSize: '0.9rem',
                         flexShrink: 0,
                       }}>
@@ -383,10 +383,10 @@ export default function LiveQuizHost() {
                       style={{
                         background: 'transparent',
                         border: '1px solid var(--accent)',
-                        borderRadius: 8,
+                        borderRadius: 'var(--radius-soft)',
                         color: 'var(--accent)',
                         cursor: 'pointer',
-                        padding: '6px',
+                        padding: '8px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -408,7 +408,7 @@ export default function LiveQuizHost() {
                   </div>
                 ))}
                 {participants.length === 0 && (
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.95rem', padding: '20px 0', gridColumn: '1 / -1', textAlign: 'center' }}>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.95rem', padding: '24px 0', gridColumn: '1 / -1', textAlign: 'center' }}>
                     No one has joined yet - share the big code on the right to invite your class.
                   </div>
                 )}
@@ -420,18 +420,18 @@ export default function LiveQuizHost() {
               <div style={{
                 background: 'var(--surface)',
                 border: '2px solid var(--accent)',
-                borderRadius: 24,
-                padding: '32px 28px',
+                borderRadius: 'var(--radius-frame)',
+                padding: '32px 32px',
                 textAlign: 'center',
                 boxShadow: `0 8px 24px var(--accent)20`,
               }}>
-                <div style={{ fontSize: '0.8rem', color: 'var(--accent)', marginBottom: 16, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '0.8rem', color: 'var(--accent)', marginBottom: 16, fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                   Join Code for Students
                 </div>
 
                 <div style={{
                   fontSize: '4.5rem',
-                  fontWeight: 900,
+                  fontWeight: 500,
                   letterSpacing: '0.2em',
                   color: 'var(--accent)',
                   lineHeight: 1,
@@ -444,7 +444,7 @@ export default function LiveQuizHost() {
                 <div style={{
                   background: 'var(--accent-soft)',
                   border: '1px solid var(--accent)',
-                  borderRadius: 14,
+                  borderRadius: 'var(--radius-frame)',
                   padding: '12px 16px',
                   fontSize: '0.88rem',
                   color: 'var(--text)',
@@ -460,12 +460,12 @@ export default function LiveQuizHost() {
                 onClick={handleNext}
                 disabled={actionLoading}
                 style={{
-                  height: 56,
-                  borderRadius: 16,
+                  height: 44,
+                  borderRadius: 'var(--radius-frame)',
                   border: 'none',
                   background: 'var(--accent)',
                   color: 'var(--text-inverse)',
-                  fontWeight: 900,
+                  fontWeight: 500,
                   fontSize: '1.05rem',
                   cursor: actionLoading ? 'default' : 'pointer',
                   boxShadow: `0 8px 20px var(--accent)40`,
@@ -524,9 +524,9 @@ export default function LiveQuizHost() {
             style={{
               display: 'flex', alignItems: 'center', gap: 8,
               background: 'transparent', border: '1px solid var(--border)',
-              borderRadius: 12, padding: '8px 14px',
+              borderRadius: 'var(--radius-frame)', padding: '8px 16px',
               color: 'var(--text)', cursor: 'pointer',
-              fontSize: '0.9rem', fontWeight: 600,
+              fontSize: '0.9rem', fontWeight: 500,
               transition: 'all 0.2s',
             }}
             onMouseEnter={(e) => {
@@ -545,7 +545,7 @@ export default function LiveQuizHost() {
           </button>
 
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text)' }}>
+            <div style={{ fontWeight: 500, fontSize: '1.05rem', color: 'var(--text)' }}>
               {gameInfo?.quiz_title || 'Class Quiz'}
             </div>
             <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', fontWeight: 500 }}>
@@ -556,10 +556,10 @@ export default function LiveQuizHost() {
           <div style={{
             background: 'var(--accent-soft)',
             color: 'var(--accent)',
-            borderRadius: 12,
-            padding: '10px 16px',
+            borderRadius: 'var(--radius-frame)',
+            padding: '12px 16px',
             fontSize: '0.9rem',
-            fontWeight: 700,
+            fontWeight: 500,
             display: 'inline-flex',
             alignItems: 'center',
             gap: 8,
@@ -575,15 +575,15 @@ export default function LiveQuizHost() {
           <div style={{
             background: 'var(--surface)',
             border: '1px solid var(--border)',
-            borderRadius: 24,
-            padding: '36px 40px',
+            borderRadius: 'var(--radius-frame)',
+            padding: '40px 40px',
             textAlign: 'center',
             boxShadow: 'var(--shadow)',
           }}>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', fontWeight: 700, textTransform: 'uppercase', marginBottom: 14, letterSpacing: '0.07em' }}>
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', fontWeight: 500, textTransform: 'uppercase', marginBottom: 14, letterSpacing: '0.07em' }}>
               Question {currentQIndex + 1} of {totalQ}
             </div>
-            <h2 style={{ margin: 0, fontSize: '1.8rem', fontWeight: 800, lineHeight: 1.4, color: 'var(--text)' }}>
+            <h2 style={{ margin: 0, fontSize: '1.8rem', fontWeight: 500, lineHeight: 1.4, color: 'var(--text)' }}>
               {currentQ?.body || 'Bringing up the question…'}
             </h2>
           </div>
@@ -593,11 +593,11 @@ export default function LiveQuizHost() {
             <div style={{
               background: 'var(--surface)',
               border: '1px solid var(--border)',
-              borderRadius: 24,
-              padding: '28px 32px',
+              borderRadius: 'var(--radius-frame)',
+              padding: '32px 32px',
               boxShadow: 'var(--shadow)',
             }}>
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: 24, fontWeight: 800, textAlign: 'center', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: 24, fontWeight: 500, textAlign: 'center', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
                 How the Class Answered
               </div>
               <div style={{ display: 'flex', gap: 18, alignItems: 'flex-end', height: 220 }}>
@@ -618,19 +618,19 @@ export default function LiveQuizHost() {
             <div style={{
               background: 'var(--surface)',
               border: '1px solid var(--border)',
-              borderRadius: 24,
+              borderRadius: 'var(--radius-frame)',
               padding: 32,
               textAlign: 'center',
             }}>
               <div style={{ marginBottom: 16 }}><HourglassHigh size={52} weight="fill" color="var(--accent)" /></div>
-              <div style={{ color: 'var(--text-muted)', fontSize: '1.05rem', fontWeight: 600, marginBottom: 20 }}>
+              <div style={{ color: 'var(--text-muted)', fontSize: '1.05rem', fontWeight: 500, marginBottom: 20 }}>
                 Waiting for your class to choose… take your time, everyone.
               </div>
               <div style={{
                 marginTop: 20,
                 height: 8,
                 background: 'var(--border)',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-soft)',
                 overflow: 'hidden',
               }}>
                 <div style={{
@@ -638,10 +638,10 @@ export default function LiveQuizHost() {
                   background: 'var(--accent)',
                   width: participantCount > 0 ? `${(answerCount / participantCount) * 100}%` : '0%',
                   transition: 'width 0.5s ease',
-                  borderRadius: 6,
+                  borderRadius: 'var(--radius-soft)',
                 }} />
               </div>
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 12, fontWeight: 600 }}>
+              <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 12, fontWeight: 500 }}>
                 {answerCount} of {participantCount} answers in
               </div>
             </div>
@@ -655,8 +655,8 @@ export default function LiveQuizHost() {
                 style={{
                   background: `${CHOICE_COLORS[i]}20`,
                   border: `2px solid ${CHOICE_COLORS[i]}55`,
-                  borderRadius: 18,
-                  padding: '16px 20px',
+                  borderRadius: 'var(--radius-frame)',
+                  padding: '16px 24px',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 14,
@@ -667,21 +667,21 @@ export default function LiveQuizHost() {
               >
                 <span style={{
                   background: CHOICE_COLORS[i],
-                  borderRadius: 10,
+                  borderRadius: 'var(--radius-frame)',
                   width: 32,
                   height: 32,
                   display: 'grid',
                   placeItems: 'center',
-                  fontWeight: 900,
+                  fontWeight: 500,
                   fontSize: '0.95rem',
                   color: 'var(--text-inverse)',
                   flexShrink: 0,
                 }}>
                   {CHOICE_LABELS[i]}
                 </span>
-                <span style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text)' }}>{choice.text}</span>
+                <span style={{ fontWeight: 500, fontSize: '0.95rem', color: 'var(--text)' }}>{choice.text}</span>
                 {isRevealed && choice.is_correct && (
-                  <span style={{ marginLeft: 'auto', color: CHOICE_COLORS[i], fontWeight: 900 }}><CheckCircle size={20} weight="fill" /></span>
+                  <span style={{ marginLeft: 'auto', color: CHOICE_COLORS[i], fontWeight: 500 }}><CheckCircle size={20} weight="fill" /></span>
                 )}
               </div>
             ))}
@@ -695,13 +695,13 @@ export default function LiveQuizHost() {
                 onClick={handleReveal}
                 disabled={actionLoading}
                 style={{
-                  height: 56,
-                  padding: '0 36px',
-                  borderRadius: 16,
+                  height: 44,
+                  padding: '0 40px',
+                  borderRadius: 'var(--radius-frame)',
                   border: 'none',
                   background: 'var(--accent)',
                   color: 'var(--text-inverse)',
-                  fontWeight: 900,
+                  fontWeight: 500,
                   fontSize: '1rem',
                   cursor: actionLoading ? 'default' : 'pointer',
                   display: 'inline-flex',
@@ -726,13 +726,13 @@ export default function LiveQuizHost() {
                 onClick={handleNext}
                 disabled={actionLoading}
                 style={{
-                  height: 56,
-                  padding: '0 36px',
-                  borderRadius: 16,
+                  height: 44,
+                  padding: '0 40px',
+                  borderRadius: 'var(--radius-frame)',
                   border: 'none',
                   background: 'var(--accent)',
                   color: 'var(--text-inverse)',
-                  fontWeight: 900,
+                  fontWeight: 500,
                   fontSize: '1rem',
                   cursor: actionLoading ? 'default' : 'pointer',
                   display: 'inline-flex',
@@ -773,7 +773,7 @@ export default function LiveQuizHost() {
         <div style={{ maxWidth: 640, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 32 }}>
             <div style={{ marginBottom: 12 }}><Trophy size={48} weight="fill" /></div>
-            <h1 style={{ margin: '0 0 6px', fontSize: '2rem', fontWeight: 800 }}>
+            <h1 style={{ margin: '0 0 8px', fontSize: '2rem', fontWeight: 500 }}>
               That's a Wrap - Well Done, Class!
             </h1>
             <div style={{ color: 'var(--text-muted)' }}>
@@ -784,7 +784,7 @@ export default function LiveQuizHost() {
           <div style={{
               background: 'var(--surface)',
               border: '1px solid var(--border)',
-            borderRadius: 20,
+            borderRadius: 'var(--radius-frame)',
             overflow: 'hidden',
             boxShadow: 'var(--shadow)',
           }}>
@@ -792,7 +792,7 @@ export default function LiveQuizHost() {
               padding: '16px 24px',
               borderBottom: '1px solid var(--border)',
               color: 'var(--text-muted)',
-              fontWeight: 700,
+              fontWeight: 500,
               fontSize: '0.8rem',
               letterSpacing: '0.05em',
             }}>
@@ -818,20 +818,20 @@ export default function LiveQuizHost() {
                 <div style={{
                   width: 38,
                   height: 38,
-                  borderRadius: 10,
+                  borderRadius: 'var(--radius-frame)',
                   background: i === 0 ? 'var(--accent)' : i === 1 ? 'var(--surface-soft)' : i === 2 ? 'var(--surface-soft)' : 'var(--surface)',
                   border: '1px solid var(--border)',
                   display: 'grid',
                   placeItems: 'center',
-                  fontWeight: 900,
+                  fontWeight: 500,
                   fontSize: i < 3 ? '1.2rem' : '0.95rem',
                 }}>
                   {i < 3 ? <Medal size={20} weight={i === 0 ? 'fill' : 'bold'} /> : i + 1}
                 </div>
-                <div style={{ flex: 1, fontWeight: 700, fontSize: '1rem' }}>
+                <div style={{ flex: 1, fontWeight: 500, fontSize: '1rem' }}>
                   {p.nickname}
                 </div>
-                <div style={{ color: 'var(--success)', fontWeight: 800, fontSize: '1.1rem' }}>
+                <div style={{ color: 'var(--success)', fontWeight: 500, fontSize: '1.1rem' }}>
                   {p.total_score.toLocaleString()}
                 </div>
                 <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem', width: 44, textAlign: 'right' }}>
@@ -846,12 +846,12 @@ export default function LiveQuizHost() {
               onClick={() => navigate('/teacher')}
               style={{
                 height: 48,
-                padding: '0 28px',
-                borderRadius: 12,
+                padding: '0 32px',
+                borderRadius: 'var(--radius-frame)',
                 border: '1px solid var(--border)',
                 background: 'var(--surface)',
                 color: 'var(--text)',
-                fontWeight: 700,
+                fontWeight: 500,
                 cursor: 'pointer',
                 fontSize: '0.95rem',
                 display: 'inline-flex',
