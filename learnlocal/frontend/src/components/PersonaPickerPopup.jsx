@@ -128,7 +128,7 @@ function PersonaCard({ persona, fallbackIconKey, onSelect }) {
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         flexShrink: 0,
       }}>
-        <PersonaAvatarIcon iconKey={persona.icon || fallbackIconKey} size={24} color="#fff" />
+        <PersonaAvatarIcon iconKey={persona.icon || fallbackIconKey} size={24} color="var(--text-inverse)" />
       </div>
       <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text)' }}>
         {persona.name}
