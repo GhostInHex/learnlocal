@@ -1,11 +1,20 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { createTeacherQuiz, listTeacherQuizzes, listStudents, createLiveGame } from '../api/client'
-import { CheckCircle, ClipboardText, HourglassHigh, RocketLaunch } from '@phosphor-icons/react'
+import { createTeacherQuiz, listTeacherQuizzes, listStudents, createLiveGame, generateTeacherQuiz, uploadMaterial } from '../api/client'
+import { CheckCircle, ClipboardText, HourglassHigh, RocketLaunch, Sparkle, Lightning } from '@phosphor-icons/react'
 import SubjectComboInput from '../components/SubjectComboInput'
 
 const BLANK_QUESTION = { question: '', options: ['', '', '', ''], correct_answer: '', explanation: '' }
+
+const AI_TABS = [
+  { key: 'paste', label: 'Paste text' },
+  { key: 'upload', label: 'Upload file' },
+  { key: 'topic', label: 'Topic only' },
+]
+const NUM_OPTIONS = [3, 5, 8, 10]
+const DIFFICULTIES = ['Easy', 'Medium', 'Hard']
+const ACCEPT = '.pdf,.txt,application/pdf,text/plain'
 
 function QuestionForm({ q, idx, onChange, onRemove }) {
   function updateOption(oi, val) {
@@ -136,6 +145,7 @@ export default function TeacherQuizBuilder({ embedded = false }) {
   const [showPreview, setShowPreview] = useState(false)
   const [quizSearch, setQuizSearch] = useState('')
   const [launchingId, setLaunchingId] = useState(null)
+  const [ai, setAi] = useState({ tab: 'paste', text: '', file: null, fileTitle: '', topic: '', numQuestions: 5, difficulty: 'Medium', pending: false, error: '', notice: '' })
 
   const { data: students } = useQuery({ queryKey: ['students'], queryFn: listStudents })
   const { data: quizzes, isLoading } = useQuery({
@@ -184,12 +194,66 @@ export default function TeacherQuizBuilder({ embedded = false }) {
     setQuestions(qs => qs.filter((_, i) => i !== idx))
   }
 
+  async function handleGenerateQuiz() {
+    if (ai.tab === 'paste' && !ai.text.trim()) { setAi(a => ({ ...a, error: 'Paste some text first, even one line works.' })); return }
+    if (ai.tab === 'upload' && !ai.file) { setAi(a => ({ ...a, error: 'Choose a file first.' })); return }
+    if (ai.tab === 'topic' && !ai.topic.trim()) { setAi(a => ({ ...a, error: 'Type a topic first.' })); return }
+
+    setAi(a => ({ ...a, pending: true, error: '', notice: '' }))
+    try {
+      const base = { num_questions: ai.numQuestions, difficulty: ai.difficulty.toLowerCase(), options_count: 4, ...(title.trim() ? { title: title.trim() } : {}), ...(subject.trim() ? { subject: subject.trim() } : {}) }
+      let body
+      if (ai.tab === 'paste') {
+        body = { ...base, text: ai.text.trim() }
+      } else if (ai.tab === 'topic') {
+        body = { ...base, topic: ai.topic.trim() }
+      } else {
+        const uploaded = await uploadMaterial({ file: ai.file, title: ai.fileTitle.trim() || title.trim() || ai.file.name, subject: subject.trim() || undefined })
+        const materialId = uploaded.id || uploaded.material_id || uploaded._id
+        if (!materialId) throw new Error('Upload did not return a material id.')
+        body = { ...base, material_id: materialId }
+      }
+
+      const res = await generateTeacherQuiz(body)
+      const returned = Array.isArray(res.questions) ? res.questions : []
+      if (!returned.length) throw new Error('The AI returned no questions. Try again or paste more text.')
+
+      const mapped = returned.map(q => {
+        const opts = Array.isArray(q.options) ? q.options.map(o => String(o)) : []
+        // Pad to 4 slots without dropping a correct answer that sits beyond slot 4.
+        const correct = q.correct_answer || ''
+        const ci = opts.findIndex(o => o.toLowerCase() === correct.toLowerCase())
+        let options
+        if (ci >= 4) {
+          // Move correct into slot 4 range so it's always visible/selectable.
+          const safe = [opts[0] || '', opts[1] || '', opts[2] || '', opts[3] || '', ...opts.slice(4)]
+          options = safe
+        } else {
+          options = [opts[0] || '', opts[1] || '', opts[2] || '', opts[3] || ''].concat(opts.slice(4))
+        }
+        return { question: q.question || '', options, correct_answer: correct, explanation: q.explanation || '' }
+      })
+
+      setQuestions(mapped)
+      if (res.title) setTitle(res.title)
+      if (res.subject) setSubject(res.subject)
+      setShowPreview(true)
+      setAi(a => ({ ...a, pending: false, notice: 'AI quiz ready — review then Save and Assign Quiz.' }))
+      if (typeof document !== 'undefined') {
+        const el = document.querySelector('form')
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    } catch (err) {
+      setAi(a => ({ ...a, pending: false, error: err.message || 'AI generation failed. Try again.' }))
+    }
+  }
+
   function handleSubmit(e) {
     e.preventDefault()
     if (!title.trim()) { setError('Your quiz needs a title.'); return }
     if (!subject.trim()) { setError('Please add a subject. Pick one from the list, or press Add to confirm a new subject.'); return }
 
-    const valid = questions.filter(q => q.question.trim() && q.correct_answer && q.options.filter(o => o.trim()).length >= 2)
+    const valid = questions.filter(q => q.question.trim() && q.correct_answer && q.options.filter(o => o.trim()).length >= 2 && q.options.some(o => o === q.correct_answer))
     if (valid.length === 0) {
       setError('Add at least one finished question. Each one needs the question itself, two or more choices, and a correct answer selected.')
       return
@@ -252,6 +316,147 @@ export default function TeacherQuizBuilder({ embedded = false }) {
                 style={{ padding: '6px 16px', background: 'transparent', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', color: 'var(--color-text-muted)', cursor: 'pointer', fontSize: '0.85rem' }}
               >
                 {showPreview ? 'Hide preview' : 'Show preview'}
+              </button>
+            </div>
+
+            <div style={{ border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: 16, backgroundColor: 'var(--color-surface-2)', marginBottom: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                <Sparkle size={18} color="var(--color-primary)" />
+                <span style={{ fontWeight: 700, fontSize: '0.95rem' }}>Generate quiz with AI</span>
+                <Lightning size={16} color="var(--color-primary)" />
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+                {AI_TABS.map(t => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    onClick={() => setAi(a => ({ ...a, tab: t.key, error: '' }))}
+                    style={{
+                      padding: '6px 14px', borderRadius: 'var(--radius-md)', fontSize: '0.85rem', cursor: 'pointer',
+                      border: '1px solid var(--color-border)',
+                      background: ai.tab === t.key ? 'var(--color-primary)' : 'var(--color-surface)',
+                      color: ai.tab === t.key ? 'var(--text-inverse)' : 'var(--color-text-muted)',
+                      fontWeight: ai.tab === t.key ? 600 : 400,
+                    }}
+                  >{t.label}</button>
+                ))}
+              </div>
+
+              {ai.tab === 'paste' && (
+                <div>
+                  <textarea
+                    value={ai.text}
+                    onChange={e => setAi(a => ({ ...a, text: e.target.value }))}
+                    placeholder="Paste any text — even one line works."
+                    rows={5}
+                    disabled={ai.pending}
+                    style={{ ...inputStyle, resize: 'vertical', fontSize: '0.9rem' }}
+                  />
+                  <div style={{ fontSize: '0.8rem', color: 'var(--color-text-hint)', marginTop: 4 }}>{ai.text.length} characters</div>
+                </div>
+              )}
+
+              {ai.tab === 'upload' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <label htmlFor="ai-file-input" style={{ display: 'block', border: '2px dashed var(--color-border)', borderRadius: 'var(--radius-md)', padding: '20px 16px', textAlign: 'center', cursor: 'pointer', background: 'var(--color-surface)' }}>
+                    {ai.file ? (
+                      <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--color-primary)' }}>{ai.file.name}</span>
+                    ) : (
+                      <span style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>Choose a file (PDF or TXT)</span>
+                    )}
+                  </label>
+                  <input
+                    id="ai-file-input"
+                    type="file"
+                    accept={ACCEPT}
+                    disabled={ai.pending}
+                    style={{ display: 'none' }}
+                    onChange={e => { const f = e.target.files?.[0] || null; setAi(a => ({ ...a, file: f, fileTitle: f && !a.fileTitle ? f.name.replace(/\.[^.]+$/, '') : a.fileTitle })); e.target.value = '' }}
+                  />
+                  <input
+                    value={ai.fileTitle}
+                    onChange={e => setAi(a => ({ ...a, fileTitle: e.target.value }))}
+                    placeholder="File title (optional)"
+                    disabled={ai.pending}
+                    style={{ ...inputStyle, fontSize: '0.9rem' }}
+                  />
+                </div>
+              )}
+
+              {ai.tab === 'topic' && (
+                <input
+                  value={ai.topic}
+                  onChange={e => setAi(a => ({ ...a, topic: e.target.value }))}
+                  placeholder="e.g. Water cycle"
+                  disabled={ai.pending}
+                  style={{ ...inputStyle, fontSize: '0.9rem' }}
+                />
+              )}
+
+              <div style={{ display: 'flex', gap: 16, marginTop: 14, flexWrap: 'wrap' }}>
+                <div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginBottom: 6 }}>Num questions</div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    {NUM_OPTIONS.map(n => (
+                      <button
+                        key={n}
+                        type="button"
+                        disabled={ai.pending}
+                        onClick={() => setAi(a => ({ ...a, numQuestions: n }))}
+                        style={{
+                          padding: '5px 12px', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem', cursor: 'pointer',
+                          border: '1px solid var(--color-border)',
+                          background: ai.numQuestions === n ? 'var(--color-primary)' : 'var(--color-surface)',
+                          color: ai.numQuestions === n ? 'var(--text-inverse)' : 'var(--color-text-muted)',
+                          fontWeight: ai.numQuestions === n ? 600 : 400,
+                        }}
+                      >{n}</button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginBottom: 6 }}>Difficulty</div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    {DIFFICULTIES.map(d => (
+                      <button
+                        key={d}
+                        type="button"
+                        disabled={ai.pending}
+                        onClick={() => setAi(a => ({ ...a, difficulty: d }))}
+                        style={{
+                          padding: '5px 12px', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem', cursor: 'pointer',
+                          border: '1px solid var(--color-border)',
+                          background: ai.difficulty === d ? 'var(--color-primary)' : 'var(--color-surface)',
+                          color: ai.difficulty === d ? 'var(--text-inverse)' : 'var(--color-text-muted)',
+                          fontWeight: ai.difficulty === d ? 600 : 400,
+                        }}
+                      >{d}</button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginBottom: 6 }}>Options</div>
+                  <div style={{ fontSize: '0.9rem', color: 'var(--color-text)' }}>4</div>
+                </div>
+              </div>
+
+              {ai.error && <p style={{ color: 'var(--color-danger)', margin: '12px 0 0', fontSize: '0.9rem' }}>{ai.error}</p>}
+              {ai.notice && <p style={{ color: 'var(--color-success)', margin: '12px 0 0', fontSize: '0.9rem' }}>{ai.notice}</p>}
+
+              <button
+                type="button"
+                onClick={handleGenerateQuiz}
+                disabled={ai.pending}
+                style={{
+                  width: '100%', marginTop: 14, padding: '12px', minHeight: 48,
+                  background: ai.pending ? 'var(--color-primary-dim)' : 'var(--color-primary)',
+                  color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)',
+                  fontSize: '1rem', fontWeight: 600, cursor: ai.pending ? 'default' : 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                }}
+              >
+                {ai.pending ? 'Generating… AI is creating your quiz, may take a few seconds.' : <> <Sparkle size={18} /> Generate quiz</>}
               </button>
             </div>
 

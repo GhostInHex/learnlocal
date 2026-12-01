@@ -324,6 +324,8 @@ export function listTeacherQuizzes() {
   return request('/api/teacher/quiz')
 }
 
+export function generateTeacherQuiz(body) { return request('/api/teacher/quiz/generate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }) }
+
 export function listStudentQuizzes(studentId) {
   return request(`/api/student/quiz?student_id=${encodeURIComponent(studentId)}`)
 }
