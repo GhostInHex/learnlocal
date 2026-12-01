@@ -21,3 +21,10 @@ ignore = [
   "S110",
   "S112",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# EXE001/EXE002: tools/ scripts carry a shebang for direct ./run.sh use.
+# They are invoked via `python file.py` in CI and docs, so the exec bit is
+# not required for the gate. Ignore both directions so checkouts without
+# +x on Windows never fail.
+"tools/whackiest/*.py" = ["EXE001", "EXE002"]

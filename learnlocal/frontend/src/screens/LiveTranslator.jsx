@@ -14,6 +14,10 @@ import FormattedText, { normalizeOutputText } from '../components/FormattedText'
 import Spinner from '../components/Spinner'
 import { reportLiveConfusion, saveBlobAsPdf } from '../api/client'
 import LanguageSelect from '../components/LanguageSelect'
+import {
+  LIVE_AUDIO_SAMPLE_RATE, startAudioCapture as startSharedCapture, stopAudioCapture as stopSharedCapture,
+  drainPcmToWavBlob as drainSharedPcm,
+} from '../utils/audioCapture'
 
 const C = {
   primary: 'var(--accent)',
@@ -28,46 +32,6 @@ const C = {
   green: 'var(--success)',
 }
 
-const LIVE_AUDIO_SAMPLE_RATE = 16000
-const WORDS_PER_TRANSLATION_CHUNK = 20
-
-// ── WAV conversion helpers ─────────────────────────────────────
-function buildWavBuffer(samples, sampleRate) {
-  const buffer = new ArrayBuffer(44 + samples.length * 2)
-  const view = new DataView(buffer)
-  const writeStr = (offset, str) =>
-    [...str].forEach((c, i) => view.setUint8(offset + i, c.charCodeAt(0)))
-  writeStr(0, 'RIFF')
-  view.setUint32(4, 36 + samples.length * 2, true)
-  writeStr(8, 'WAVE')
-  writeStr(12, 'fmt ')
-  view.setUint32(16, 16, true)
-  view.setUint16(20, 1, true)
-  view.setUint16(22, 1, true)
-  view.setUint32(24, sampleRate, true)
-  view.setUint32(28, sampleRate * 2, true)
-  view.setUint16(32, 2, true)
-  view.setUint16(34, 16, true)
-  writeStr(36, 'data')
-  view.setUint32(40, samples.length * 2, true)
-  new Int16Array(buffer, 44).set(samples)
-  return buffer
-}
-
-function resampleFloat32Samples(samples, sourceRate, targetRate) {
-  if (!sourceRate || sourceRate === targetRate || samples.length <= 1) return samples
-  const targetLength = Math.max(1, Math.round(samples.length * targetRate / sourceRate))
-  const resampled = new Float32Array(targetLength)
-  const ratio = (samples.length - 1) / Math.max(1, targetLength - 1)
-  for (let i = 0; i < targetLength; i++) {
-    const position = i * ratio
-    const left = Math.floor(position)
-    const right = Math.min(left + 1, samples.length - 1)
-    const weight = position - left
-    resampled[i] = samples[left] * (1 - weight) + samples[right] * weight
-  }
-  return resampled
-}
 
 // ── Markdown renderer (subset) ─────────────────────────────────
 function renderMarkdown(text) {
@@ -229,7 +193,6 @@ export default function LiveTranslator() {
   const [languages, setLanguages] = useState([])
   const [chunks, setChunks] = useState([])
   const [isProcessingChunk, setIsProcessingChunk] = useState(false)
-  const [isProcessingTranslation, setIsProcessingTranslation] = useState(false)
   const [notesText, setNotesText] = useState('')
   const [transcriptText, setTranscriptText] = useState('')
   const [detectedTeacherLanguage, setDetectedTeacherLanguage] = useState('en')
@@ -299,28 +262,20 @@ export default function LiveTranslator() {
       setLiveError(err?.message || 'Your message did not send. Please try again in a moment.')
     }
   }
-  const recorderRef = useRef(null)
   const streamRef = useRef(null)
   const audioCaptureRef = useRef(null)
   const pcmChunksRef = useRef([])
-  const sampleRateRef = useRef(44100)
+  const sampleRateRef = useRef(LIVE_AUDIO_SAMPLE_RATE)
   const chunksRef = useRef([])
-  const chunkQueueRef = useRef([])
-  const processingQueueRef = useRef(false)
-  const queueWaitersRef = useRef([])
+  const inFlightRef = useRef(0)
+  const chunkWaitersRef = useRef([])
   const chunkIndexRef = useRef(0)
   const leftPanelRef = useRef(null)
   const rightPanelRef = useRef(null)
   const chunkCountRef = useRef(0)
   const finalizingRef = useRef(false)
   const rawTranscriptPartsRef = useRef([])
-  const pendingWordsRef = useRef([])
-  const translationQueueRef = useRef([])
-  const processingTranslationRef = useRef(false)
-  const translationWaitersRef = useRef([])
-  const translationIndexRef = useRef(0)
-  const stopTranslationDoneRef = useRef(0)
-  const stopTranslationTotalRef = useRef(0)
+  const pcmTimerRef = useRef(null)
 
   useEffect(() => {
     const onResize = () => setViewportWidth(window.innerWidth)
@@ -366,194 +321,40 @@ export default function LiveTranslator() {
     }
   }
 
-  function resolveQueueWaiters() {
-    const waiters = queueWaitersRef.current
-    queueWaitersRef.current = []
+  function resolveChunkWaiters() {
+    const waiters = chunkWaitersRef.current
+    chunkWaitersRef.current = []
     waiters.forEach(resolve => resolve())
   }
 
   function enqueueChunk(item) {
-    chunkQueueRef.current.push(item)
-    processChunkQueue()
-  }
-
-  async function processChunkQueue() {
-    if (processingQueueRef.current) return
-    processingQueueRef.current = true
+    inFlightRef.current += 1
     setIsProcessingChunk(true)
-    while (chunkQueueRef.current.length > 0) {
-      const item = chunkQueueRef.current.shift()
-      await sendChunk(item.wavBlob, item.idx, item.sessionId, item.targetLanguage, item.lessonLanguage)
-    }
-    processingQueueRef.current = false
-    setIsProcessingChunk(false)
-    resolveQueueWaiters()
+    sendChunk(item.wavBlob, item.idx, item.sessionId, item.targetLanguage, item.lessonLanguage).finally(() => {
+      inFlightRef.current = Math.max(0, inFlightRef.current - 1)
+      if (inFlightRef.current === 0) {
+        setIsProcessingChunk(false)
+        resolveChunkWaiters()
+      }
+    })
   }
 
   async function waitForQueuedChunks() {
-    if (!processingQueueRef.current && chunkQueueRef.current.length === 0) return
-    await new Promise(resolve => queueWaitersRef.current.push(resolve))
-  }
-
-  function resolveTranslationWaiters() {
-    const waiters = translationWaitersRef.current
-    translationWaitersRef.current = []
-    waiters.forEach(resolve => resolve())
-  }
-
-  function wordsFromTranscript(text) {
-    return String(text || '').trim().split(/\s+/).filter(Boolean)
-  }
-
-  function enqueueTranslation(item) {
-    translationQueueRef.current.push(item)
-    processTranslationQueue()
-  }
-
-  function updateStopTranslationProgress() {
-    const total = stopTranslationTotalRef.current
-    if (!finalizingRef.current || total <= 0) return
-    stopTranslationDoneRef.current = Math.min(total, stopTranslationDoneRef.current + 1)
-    const done = stopTranslationDoneRef.current
-    const progress = Math.round((done / total) * 100)
-    setTranslationProgress(progress)
-    setTranslationStatusText(`Turning ${done} of ${total} remaining parts into your language`)
-  }
-
-  async function processTranslationQueue() {
-    if (processingTranslationRef.current) return
-    processingTranslationRef.current = true
-    setIsProcessingTranslation(true)
-    while (translationQueueRef.current.length > 0) {
-      const item = translationQueueRef.current.shift()
-      await sendTextChunk(item)
-      updateStopTranslationProgress()
-    }
-    processingTranslationRef.current = false
-    setIsProcessingTranslation(false)
-    resolveTranslationWaiters()
-  }
-
-  async function waitForTranslationQueue() {
-    if (!processingTranslationRef.current && translationQueueRef.current.length === 0) return
-    await new Promise(resolve => translationWaitersRef.current.push(resolve))
-  }
-
-  function queueTranscriptWords(text, timestamp, detectedLanguage, sid) {
-    const words = wordsFromTranscript(text)
-    if (words.length === 0) return
-    pendingWordsRef.current.push(...words)
-    while (pendingWordsRef.current.length >= WORDS_PER_TRANSLATION_CHUNK) {
-      queueTranslationWords(
-        pendingWordsRef.current.splice(0, WORDS_PER_TRANSLATION_CHUNK),
-        timestamp,
-        detectedLanguage,
-        sid,
-      )
-    }
-  }
-
-  function queueTranslationWords(words, timestamp, detectedLanguage, sid) {
-    if (!words.length) return
-    const index = translationIndexRef.current++
-    const original = words.join(' ')
-    const chunk = {
-      index,
-      original,
-      translated: '',
-      timestamp: timestamp || new Date().toTimeString().slice(0, 5),
-      detected_language: detectedLanguage || lessonLanguage || 'en',
-      session_id: sid || sessionIdRef.current || sessionId,
-    }
-    setChunkAt(index, chunk)
-    enqueueTranslation(chunk)
-  }
-
-  function flushPendingTranscriptWords() {
-    if (pendingWordsRef.current.length === 0) return
-    const words = pendingWordsRef.current.splice(0, pendingWordsRef.current.length)
-    queueTranslationWords(words, new Date().toTimeString().slice(0, 5), detectedTeacherLanguage)
+    if (inFlightRef.current === 0) return
+    await new Promise(resolve => chunkWaitersRef.current.push(resolve))
   }
 
   async function startAudioCapture(micStream) {
-    const AudioContextCtor = window.AudioContext || window.webkitAudioContext
-    let audioCtx
-    try {
-      audioCtx = new AudioContextCtor({ sampleRate: LIVE_AUDIO_SAMPLE_RATE })
-    } catch (_) {
-      audioCtx = new AudioContextCtor()
-    }
-    if (audioCtx.state === 'suspended') {
-      await audioCtx.resume()
-    }
-
-    const source = audioCtx.createMediaStreamSource(micStream)
-    const processor = audioCtx.createScriptProcessor(4096, 1, 1)
-    const silentGain = audioCtx.createGain()
-    silentGain.gain.value = 0
-    pcmChunksRef.current = []
-    sampleRateRef.current = audioCtx.sampleRate
-
-    processor.onaudioprocess = (event) => {
-      const input = event.inputBuffer.getChannelData(0)
-      pcmChunksRef.current.push(new Float32Array(input))
-    }
-
-    source.connect(processor)
-    processor.connect(silentGain)
-    silentGain.connect(audioCtx.destination)
-    audioCaptureRef.current = { audioCtx, source, processor, silentGain }
+    audioCaptureRef.current = await startSharedCapture(micStream, pcmChunksRef, sampleRateRef)
   }
 
   async function stopAudioCapture() {
-    const capture = audioCaptureRef.current
+    await stopSharedCapture(audioCaptureRef.current, pcmChunksRef)
     audioCaptureRef.current = null
-    if (!capture) return
-    try { capture.processor.onaudioprocess = null } catch (_) {}
-    try { capture.source.disconnect() } catch (_) {}
-    try { capture.processor.disconnect() } catch (_) {}
-    try { capture.silentGain.disconnect() } catch (_) {}
-    try { await capture.audioCtx.close() } catch (_) {}
-    pcmChunksRef.current = []
   }
 
   function drainPcmToWavBlob() {
-    const pcmChunks = pcmChunksRef.current
-    pcmChunksRef.current = []
-    const totalSamples = pcmChunks.reduce((sum, chunk) => sum + chunk.length, 0)
-    if (totalSamples === 0) return null
-
-    const sourceSamples = new Float32Array(totalSamples)
-    let offset = 0
-    for (const chunk of pcmChunks) {
-      sourceSamples.set(chunk, offset)
-      offset += chunk.length
-    }
-
-    const audioSamples = resampleFloat32Samples(
-      sourceSamples,
-      sampleRateRef.current,
-      LIVE_AUDIO_SAMPLE_RATE,
-    )
-    let energy = 0
-    let voicedSamples = 0
-    for (let i = 0; i < audioSamples.length; i++) {
-      const abs = Math.abs(audioSamples[i])
-      energy += abs * abs
-      if (abs > 0.012) voicedSamples += 1
-    }
-    const rms = Math.sqrt(energy / Math.max(1, audioSamples.length))
-    const voicedRatio = voicedSamples / Math.max(1, audioSamples.length)
-    if (rms < 0.006 || voicedRatio < 0.015) {
-      return null
-    }
-    const samples = new Int16Array(audioSamples.length)
-    for (let i = 0; i < audioSamples.length; i++) {
-      const value = Math.max(-1, Math.min(1, audioSamples[i]))
-      samples[i] = value < 0 ? value * 32768 : value * 32767
-    }
-
-    return new Blob([buildWavBuffer(samples, LIVE_AUDIO_SAMPLE_RATE)], { type: 'audio/wav' })
+    return drainSharedPcm(pcmChunksRef, sampleRateRef)
   }
 
   // ── Poll for active teacher-led sessions ──────────────────────
@@ -988,20 +789,11 @@ export default function LiveTranslator() {
     sessionIdRef.current = session_id
     chunkIndexRef.current = 0
     chunkCountRef.current = 0
-    chunkQueueRef.current = []
-    processingQueueRef.current = false
-    queueWaitersRef.current = []
+    inFlightRef.current = 0
+    chunkWaitersRef.current = []
     rawTranscriptPartsRef.current = []
-    pendingWordsRef.current = []
-    translationQueueRef.current = []
-    processingTranslationRef.current = false
-    translationWaitersRef.current = []
-    translationIndexRef.current = 0
-    stopTranslationDoneRef.current = 0
-    stopTranslationTotalRef.current = 0
     finalizingRef.current = false
     setIsProcessingChunk(false)
-    setIsProcessingTranslation(false)
     setTranslationProgress(0)
     setTranslationStatusText('')
     setOriginalTranscriptText('')
@@ -1013,10 +805,9 @@ export default function LiveTranslator() {
     setDetectedTeacherLanguage('en')
 
     streamRef.current = micStream
-    const recorder = new MediaRecorder(micStream, { mimeType: 'audio/webm' })
-    recorderRef.current = recorder
-
-    recorder.ondataavailable = (e) => {
+    recorderRef.current = null
+    if (pcmTimerRef.current) clearInterval(pcmTimerRef.current)
+    pcmTimerRef.current = setInterval(() => {
       const wavBlob = drainPcmToWavBlob()
       if (wavBlob && wavBlob.size > 44) {
         const idx = chunkIndexRef.current++
@@ -1027,11 +818,8 @@ export default function LiveTranslator() {
           targetLanguage,
           lessonLanguage,
         })
-      } else if (e.data && e.data.size > 0) {
-        console.warn('[Chunk] recorder tick had no PCM samples to send')
       }
-    }
-    recorder.start(5000)
+    }, 2500)
     setPhase('recording')
   }
 
@@ -1082,7 +870,6 @@ export default function LiveTranslator() {
                 detected_language: event.detected_language,
               })
               chunkCommitter = createChunkCommitter(idx)
-              setIsProcessingTranslation(true)
             } else if (event.type === 'translated_token') {
               if (!chunkCommitter) chunkCommitter = createChunkCommitter(idx)
               chunkCommitter.append(event.content || '')
@@ -1097,7 +884,6 @@ export default function LiveTranslator() {
             } else if (event.type === 'done') {
               doneReceived = true
               chunkCountRef.current++
-              setIsProcessingTranslation(false)
               // Scroll panels to bottom
               scrollPanelsToChunk(idx)
             }
@@ -1109,42 +895,6 @@ export default function LiveTranslator() {
       }
     } catch (err) {
       console.error('[Chunk] processing issue', idx, err)
-    } finally {
-      setIsProcessingTranslation(false)
-    }
-  }
-
-  async function sendTextChunk(chunk) {
-    try {
-      const response = await fetch('/api/translate/text-chunk', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          session_id: chunk.session_id || sessionIdRef.current || sessionId,
-          student_id: studentId,
-          target_language: targetLanguage,
-          index: chunk.index,
-          original: chunk.original,
-          timestamp: chunk.timestamp,
-          detected_language: chunk.detected_language || detectedTeacherLanguage || 'en',
-        }),
-      })
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      const translatedChunk = await response.json()
-      if (translatedChunk.model_switched) {
-        window.dispatchEvent(new CustomEvent('learnlocal:model-switch', {
-          detail: {
-            type: 'model_switch',
-            message: 'Connection paused. Continuing on this device for you.',
-            color: 'var(--warn-mark)',
-          },
-        }))
-      }
-      setChunkAt(translatedChunk.index, cleanChunkOutput(translatedChunk))
-      scrollPanelsToChunk(translatedChunk.index)
-    } catch (err) {
-      console.error('[Translation] text chunk issue', chunk.index, err)
-      setChunkAt(chunk.index, { ...chunk, translated: chunk.original })
     }
   }
 
@@ -1164,13 +914,7 @@ export default function LiveTranslator() {
     setTranslationProgress(0)
     setTranslationStatusText('Wrapping up and writing down everything')
 
-    const recorder = recorderRef.current
-    if (recorder && recorder.state !== 'inactive') {
-      await new Promise(resolve => {
-        recorder.addEventListener('stop', resolve, { once: true })
-        recorder.stop()
-      })
-    }
+    if (pcmTimerRef.current) { clearInterval(pcmTimerRef.current); pcmTimerRef.current = null }
     recorderRef.current = null
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(t => t.stop())
@@ -1178,17 +922,6 @@ export default function LiveTranslator() {
     }
     await stopAudioCapture()
     await waitForQueuedChunks()
-
-    flushPendingTranscriptWords()
-
-    const remainingTranslations = translationQueueRef.current.length + (processingTranslationRef.current ? 1 : 0)
-    stopTranslationDoneRef.current = 0
-    stopTranslationTotalRef.current = remainingTranslations
-    if (remainingTranslations > 0) {
-      setTranslationStatusText(`Turning 0 of ${remainingTranslations} remaining parts into your language`)
-      setTranslationProgress(0)
-      await waitForTranslationQueue()
-    }
 
     setTranslationProgress(100)
     setTranslationStatusText('Making your study notes')
@@ -1830,7 +1563,7 @@ export default function LiveTranslator() {
                   </div>
                 </div>
               ))}
-              {(isProcessingChunk || isProcessingTranslation) && !isFinalizing && <TypingDots />}
+              {isProcessingChunk && !isFinalizing && <TypingDots />}
             </div>
           </div>}
 
