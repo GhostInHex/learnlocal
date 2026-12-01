@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useOutletContext } from 'react-router-dom'
-import { CalendarDots, Clock, Sparkle, X } from '@phosphor-icons/react'
-import { getStudentSchedule } from '../api/client'
+import { ArrowSquareOut, BellSimple, CalendarDots, ClipboardText, Clock, FileText, Play, Sparkle, X } from '@phosphor-icons/react'
+import { getStudentSchedule, listMaterials, listStudentQuizzes } from '../api/client'
 import Spinner from '../components/Spinner'
+import MaterialViewer from '../components/MaterialViewer'
+import { QuizFlow } from './CoursePage'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December']
@@ -81,12 +83,33 @@ function EventDetailModal({ event, onClose }) {
   )
 }
 
+function isNew(iso) {
+  return iso && Date.now() - new Date(iso).getTime() < 1000 * 60 * 60 * 24 * 2
+}
+
 export default function CalendarPage() {
-  useOutletContext()
+  const { studentId } = useOutletContext()
   const [current, setCurrent] = useState(() => { const d=new Date(); return { year:d.getFullYear(), month:d.getMonth() } })
   const [selected, setSelected] = useState(null)
+  const [activeQuiz, setActiveQuiz] = useState(null)
+  const [viewingMaterial, setViewingMaterial] = useState(null)
 
   const { data: events=[], isLoading } = useQuery({ queryKey:['student-schedule'], queryFn:getStudentSchedule, refetchInterval:60000 })
+  const { data: quizzes = [], isLoading: qLoading } = useQuery({
+    queryKey: ['student-quizzes', studentId],
+    queryFn: () => listStudentQuizzes(studentId),
+    enabled: !!studentId,
+  })
+  const { data: materials = [], isLoading: mLoading } = useQuery({ queryKey: ['materials'], queryFn: listMaterials })
+
+  const notes = useMemo(
+    () =>
+      [
+        ...quizzes.map((item) => ({ id: `q-${item.id}`, icon: ClipboardText, kind: 'Assignment', title: item.title, meta: item.subject || 'General', timestamp: item.created_at, resource: item })),
+        ...materials.map((item) => ({ id: `m-${item.id}`, icon: FileText, kind: 'Material', title: item.title, meta: item.subject || 'General', timestamp: item.created_at, resource: item })),
+      ].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)),
+    [quizzes, materials]
+  )
 
   const calDays = useMemo(() => getCalendarDays(current.year, current.month), [current])
   const today = new Date()
@@ -106,9 +129,30 @@ export default function CalendarPage() {
     setCurrent(c => c.month===11 ? {year:c.year+1,month:0} : {year:c.year,month:c.month+1})
   }
 
+  if (activeQuiz) {
+    return (
+      <section style={{ display: 'grid', gap: 12 }}>
+        {viewingMaterial && <MaterialViewer material={viewingMaterial} onClose={() => setViewingMaterial(null)} />}
+        <div className="surface-card" style={{ overflow: 'hidden' }}>
+          <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <button
+              onClick={() => setActiveQuiz(null)}
+              style={{ background: 'none', border: '1px solid var(--border)', color: 'var(--text-muted)', borderRadius: 'var(--radius-md)', padding: '6px 12px', cursor: 'pointer', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            >
+              <X size={14} /> Back to My Week
+            </button>
+            <span style={{ fontWeight: 700, minWidth: 0 }}>{activeQuiz.title}</span>
+          </div>
+          <QuizFlow quiz={activeQuiz} studentId={studentId} onDone={() => setActiveQuiz(null)} />
+        </div>
+      </section>
+    )
+  }
+
   return (
     <section style={{ display:'grid', gap:12 }}>
       {selected && <EventDetailModal event={selected} onClose={() => setSelected(null)} />}
+      {viewingMaterial && <MaterialViewer material={viewingMaterial} onClose={() => setViewingMaterial(null)} />}
 
       <div className="surface-card" style={{ padding:16 }}>
         <h1 style={{ margin:0, display:'inline-flex', alignItems:'center', gap:8, fontSize:'1.2rem' }}>
@@ -210,6 +254,54 @@ export default function CalendarPage() {
             </div>
           </button>
         ))}
+      </div>
+
+      {/* Class News (merged from News & Notes) */}
+      <div className="surface-card" style={{ padding:16 }}>
+        <div style={{ fontWeight:700, marginBottom:4, fontSize:'0.95rem' }}>Class News</div>
+        <div style={{ color:'var(--text-muted)', fontSize:'0.82rem', marginBottom:10 }}>Fresh tasks and readings from your teacher, alongside your week.</div>
+        {qLoading || mLoading ? (
+          <div style={{ color:'var(--text-muted)', fontSize:'0.88rem' }}>Loading your updates…</div>
+        ) : notes.length === 0 ? (
+          <div style={{ color:'var(--text-muted)', textAlign:'center', padding:'12px 0', fontSize:'0.9rem' }}>
+            <BellSimple size={24} weight="duotone" style={{ display:'block', margin:'0 auto 8px' }} />
+            All quiet for now - new updates will show up here.
+          </div>
+        ) : (
+          <div style={{ display:'grid', gap:8 }}>
+            {notes.slice(0, 8).map((note) => {
+              const Icon = note.icon
+              return (
+                <article key={note.id} style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap', padding:'10px 2px', borderBottom:'1px solid var(--border)' }}>
+                  <span className="icon-only" style={{ width:34, height:34, flexShrink:0 }}>
+                    <Icon size={18} weight="duotone" />
+                  </span>
+                  <div style={{ flex:'1 1 160px', minWidth:0 }}>
+                    <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
+                      <span style={{ fontWeight:700 }}>{note.title}</span>
+                      <span style={{ color:'var(--text-muted)', fontSize:'0.76rem' }}>{note.kind}</span>
+                      {isNew(note.timestamp) && (
+                        <span style={{ background:'rgba(79, 188, 153, 0.16)', color:'var(--success)', fontSize:'0.7rem', padding:'2px 8px', borderRadius:999 }}>New</span>
+                      )}
+                    </div>
+                    <div style={{ color:'var(--text-muted)', fontSize:'0.78rem' }}>{note.meta}</div>
+                  </div>
+                  {note.kind === 'Assignment' ? (
+                    <button type="button" onClick={() => setActiveQuiz(note.resource)} className="pill-button primary" style={{ minHeight:36, fontWeight:700, flexShrink:0 }}>
+                      <Play size={14} weight="bold" />
+                      <span>Start</span>
+                    </button>
+                  ) : (
+                    <button type="button" onClick={() => setViewingMaterial(note.resource)} className="pill-button" style={{ minHeight:36, fontWeight:700, flexShrink:0 }}>
+                      <ArrowSquareOut size={14} weight="bold" />
+                      <span>Read</span>
+                    </button>
+                  )}
+                </article>
+              )
+            })}
+          </div>
+        )}
       </div>
     </section>
   )
