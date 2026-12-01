@@ -210,6 +210,7 @@ _LANGUAGE_ALIASES: dict[str, str] = {
     "kiswahili": "sw",
     "russian": "ru",
     "kannada": "kn",
+    "zh-tw": "zh-tw",
 }
 
 _SCRIPT_CHECKS: dict[str, tuple[str, list[str]]] = {
@@ -262,7 +263,9 @@ def normalize_language_code(language: str | None) -> str:
         return _LANGUAGE_ALIASES[lowered]
     if lowered == "zh-tw":
         return "zh-tw"
-    return lowered
+    if lowered == "zh tw":
+        return "zh-tw"
+    return lowered.replace("_", "-")
 
 
 def language_display_name(language: str | None) -> str:

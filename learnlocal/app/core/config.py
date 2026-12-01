@@ -80,6 +80,20 @@ class Settings(BaseSettings):
     ELEVENLABS_VOICE_ID: str = "21m00Tcm4TlvDq8ikWAM"
     ELEVENLABS_MODEL_ID: str = "eleven_multilingual_v2"
     ELEVENLABS_CACHE_DIR: str = "./data/voices/elevenlabs_cache"
+    ELEVENLABS_VOICES_BY_LANGUAGE: dict[str, str] = {
+        "en": "21m00Tcm4TlvDq8ikWAM",
+        "hi": "21m00Tcm4TlvDq8ikWAM",
+        "kn": "21m00Tcm4TlvDq8ikWAM",
+        "ta": "21m00Tcm4TlvDq8ikWAM",
+        "bn": "21m00Tcm4TlvDq8ikWAM",
+        "mr": "21m00Tcm4TlvDq8ikWAM",
+        "ml": "21m00Tcm4TlvDq8ikWAM",
+        "te": "21m00Tcm4TlvDq8ikWAM",
+        "gu": "21m00Tcm4TlvDq8ikWAM",
+        "pa": "21m00Tcm4TlvDq8ikWAM",
+        "ur": "21m00Tcm4TlvDq8ikWAM",
+        "ar": "21m00Tcm4TlvDq8ikWAM",
+    }
 
     # AWS S3 & Offline Sync Hub (optional cloud sync — falls back to local folder/USB hub)
     AWS_ACCESS_KEY_ID: str = ""
