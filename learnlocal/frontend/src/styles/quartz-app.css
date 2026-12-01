@@ -11,6 +11,7 @@ body,
 
 body {
   font-family: var(--font-sans);
+  font: var(--type-body);
   background-color: var(--surface-canvas);
   color: var(--text-1);
   line-height: 1.5;
@@ -19,17 +20,14 @@ body {
 }
 
 h1,
-h2 {
+h2,
+h3,
+h4 {
   font-family: var(--font-sans);
   letter-spacing: var(--tracking-heading, -0.015em);
   line-height: 1.15;
 }
 
-/*
- * Quiet micro-interactions (Taste pass): one behaviour everywhere.
- * Linked cards lift 2px, buttons step on hover and settle on press.
- * No tilt, no bounce, nothing decorative.
- */
 button,
 a {
   -webkit-tap-highlight-color: transparent;
@@ -39,11 +37,11 @@ button:not(:disabled),
 a.surface-card,
 button.surface-card {
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease,
-    transform 0.12s ease,
-    box-shadow 0.15s ease;
+    background-color var(--dur-base) var(--ease-step),
+    border-color var(--dur-base) var(--ease-step),
+    color var(--dur-base) var(--ease-step),
+    transform var(--dur-press) var(--ease-step),
+    box-shadow var(--dur-base) var(--ease-step);
 }
 
 button:not(:disabled):active {
@@ -56,7 +54,7 @@ button.surface-card:hover {
 }
 
 .pill-button:hover {
-  border-color: var(--accent);
+  border-color: var(--border-strong);
 }
 
 .pill-button.primary:hover {
@@ -65,20 +63,19 @@ button.surface-card:hover {
 
 .icon-only {
   transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
+    border-color var(--dur-base) var(--ease-step),
+    background-color var(--dur-base) var(--ease-step);
 }
 
 button.icon-only:hover {
-  border-color: var(--accent);
+  border-color: var(--border-strong);
 }
 
 ::selection {
-  background: var(--accent-soft);
-  color: var(--text);
+  background: var(--surface-selected);
+  color: var(--text-1);
 }
 
-/* OpenDyslexic font files (place files under public/fonts/opendyslexic-0.92/) */
 @font-face {
   font-family: 'OpenDyslexic';
   src: url('/fonts/opendyslexic-0.92/OpenDyslexic-Regular.otf') format('opentype');
@@ -108,36 +105,41 @@ button.icon-only:hover {
   font-display: swap;
 }
 
-/* When the UI font is set to OpenDyslexia, prefer that font for the whole app */
 :root[data-font='opendyslexia'] body {
   font-family: var(--font-dyslexic);
 }
 
 :root[data-font='opendyslexia'] h1,
-:root[data-font='opendyslexia'] h2 {
+:root[data-font='opendyslexia'] h2,
+:root[data-font='opendyslexia'] h3,
+:root[data-font='opendyslexia'] h4 {
   font-family: var(--font-dyslexic);
 }
 
 :root[data-font='geist'] body,
 :root[data-font='geist'] h1,
-:root[data-font='geist'] h2 {
+:root[data-font='geist'] h2,
+:root[data-font='geist'] h3,
+:root[data-font='geist'] h4 {
   font-family: var(--font-sans);
 }
 
 .app-shell {
   min-height: 100vh;
-  color: var(--text);
-  background-color: var(--bg);
+  color: var(--text-1);
+  background-color: var(--surface-canvas);
 }
 
 .page-shell {
   min-height: 100vh;
-  color: var(--text);
-  background-color: var(--bg);
+  color: var(--text-1);
+  background-color: var(--surface-canvas);
 }
 
 a {
-  color: inherit;
+  color: var(--text-1);
+  text-decoration-thickness: 0.5px;
+  text-underline-offset: 3px;
 }
 
 button,
@@ -145,25 +147,44 @@ input,
 select,
 textarea {
   font: inherit;
-  color: var(--text);
+  color: var(--text-1);
 }
 
 input,
 select,
 textarea {
-  background: var(--surface);
-  border-color: var(--border);
+  background: var(--surface-card);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-soft);
+  min-height: var(--control);
+}
+
+@media (hover: none) or (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    min-height: var(--control-lg);
+  }
+
+  button,
+  a {
+    min-height: var(--control-lg);
+  }
+
+  .pill-button {
+    min-height: var(--control-lg);
+  }
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: var(--text-muted);
+  color: var(--text-3);
   opacity: 1;
 }
 
 option {
-  color: var(--text);
-  background: var(--surface);
+  color: var(--text-1);
+  background: var(--surface-page);
 }
 
 button:focus-visible,
@@ -171,100 +192,128 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: var(--focus-width) solid var(--border-focus);
+  outline-offset: var(--focus-offset);
+  box-shadow: var(--focus-halo);
+  border-radius: var(--radius-soft);
 }
 
 .surface-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
+  background: var(--surface-page);
+  border: 1px solid var(--line-frame);
+  border-radius: var(--radius-frame);
+  box-shadow: var(--elev-control);
+  padding: var(--space-4);
 }
 
 .tid-banner {
-  border: 1px solid var(--border);
-  background: var(--accent-soft);
-  border-radius: var(--radius-md);
-  padding: 10px 12px;
-  color: var(--text);
-  font-size: 0.86rem;
+  border: 1px solid var(--line-frame);
+  background: var(--surface-selected);
+  border-radius: var(--radius-soft);
+  padding: var(--space-3);
+  color: var(--text-1);
+  font: var(--type-body-sm);
 }
 
 .icon-only {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
+  width: var(--control);
+  height: var(--control);
+  min-width: var(--control);
+  min-height: var(--control);
+  border-radius: var(--radius-soft);
+  border: 1px solid var(--line-frame);
+  background: var(--surface-page);
+  color: var(--text-1);
 }
 
 .icon-only svg {
-  width: 30px;
-  height: 30px;
+  width: 20px;
+  height: 20px;
 }
 
 button svg,
 a svg,
-.pill-button svg,
-h1 svg,
-h2 svg,
-h3 svg {
-  transform: scale(1.2);
-  transform-origin: center;
-  stroke-width: 2.25;
+.pill-button svg {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  vertical-align: -0.125em;
 }
 
 .pill-button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  padding: 8px 14px;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control);
+  border-radius: var(--radius-soft);
+  border: 1px solid var(--line-control);
+  background: var(--surface-page);
+  color: var(--text-1);
+  padding: 0 var(--space-3);
+  font: var(--type-button);
   cursor: pointer;
   text-decoration: none;
 }
 
+.pill-button:hover {
+  background: var(--surface-hover);
+  border-color: var(--line-control-hover);
+}
+
 .pill-button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--button-primary);
+  border-color: var(--button-primary);
+  color: var(--text-inverse);
 }
 
 .pill-button.primary:hover {
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
+  background: var(--button-primary-hover);
+  border-color: var(--button-primary-hover);
+}
+
+.table,
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.table th,
+.table td,
+table th,
+table td {
+  border-bottom: 1px solid var(--line-row);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  font: var(--type-body);
 }
 
 .quick-exit {
   position: fixed;
-  right: 14px;
-  bottom: 12px;
-  z-index: 1200;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  z-index: var(--z-toast);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background: var(--accent);
-  color: var(--accent-contrast);
-  border: 1px solid var(--text-inverse);
-  border-radius: 999px;
+  gap: var(--space-2);
+  min-height: var(--control-lg);
+  background: var(--surface-inverse);
+  color: var(--text-inverse);
+  border: 1px solid var(--line-frame);
+  border-radius: var(--radius-soft);
   text-decoration: none;
-  padding: 8px 12px;
+  padding: 0 var(--space-3);
+  font: var(--type-button);
   font-weight: 600;
-  font-size: 0.82rem;
 }
 
 .student-sidebar-scroll {
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: var(--color-primary-dim) transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 .student-sidebar-scroll::-webkit-scrollbar {
@@ -276,14 +325,14 @@ h3 svg {
 }
 
 .student-sidebar-scroll::-webkit-scrollbar-thumb {
-  background: var(--color-primary-dim);
+  background: var(--scrollbar-thumb);
   border: 3px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background-clip: padding-box;
 }
 
 .student-sidebar-scroll::-webkit-scrollbar-thumb:hover {
-  background: var(--color-primary);
+  background: var(--line-control-hover);
   background-clip: padding-box;
 }
 
@@ -291,27 +340,25 @@ h3 svg {
   .quick-exit {
     right: 10px;
     bottom: 10px;
-    padding: 8px 10px;
   }
 }
 
-/* ---- Auth (sign-in) split layout ---- */
 .auth-layout {
   min-height: 100vh;
   display: grid;
   grid-template-columns: minmax(0, 42%) minmax(0, 58%);
-  background: var(--bg);
-  color: var(--text);
+  background: var(--surface-canvas);
+  color: var(--text-1);
 }
 
 .auth-brand {
-  background: var(--accent-soft);
-  border-right: 1px solid var(--border);
+  background: var(--surface-card);
+  border-right: 1px solid var(--line-frame);
   padding: 36px 40px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 32px;
+  gap: var(--space-8);
 }
 
 .auth-main {
@@ -319,6 +366,7 @@ h3 svg {
   align-items: center;
   justify-content: center;
   padding: 36px 22px;
+  background: var(--surface-page);
 }
 
 @media (max-width: 860px) {
@@ -328,7 +376,7 @@ h3 svg {
 
   .auth-brand {
     border-right: none;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--line-frame);
     padding: 22px;
     gap: 14px;
   }
@@ -353,11 +401,10 @@ h3 svg {
   }
 }
 
-/* ---- Product tour ---- */
 .product-tour {
   position: fixed;
   inset: 0;
-  z-index: 3000;
+  z-index: var(--z-modal);
 }
 
 .product-tour-backdrop {
@@ -368,15 +415,15 @@ h3 svg {
 
 .product-tour-spotlight {
   position: fixed;
-  border-radius: 14px;
-  border: 2px solid var(--accent);
+  border-radius: var(--radius-frame);
+  border: 2px solid var(--border-focus);
   box-shadow: 0 0 0 9999px var(--surface-overlay);
   pointer-events: none;
   transition:
-    top 0.45s ease,
-    left 0.45s ease,
-    width 0.45s ease,
-    height 0.45s ease;
+    top var(--dur-slow) var(--ease-step),
+    left var(--dur-slow) var(--ease-step),
+    width var(--dur-slow) var(--ease-step),
+    height var(--dur-slow) var(--ease-step);
 }
 
 .product-tour-tooltip {
@@ -384,47 +431,44 @@ h3 svg {
   width: 320px;
   max-width: calc(100vw - 24px);
   box-sizing: border-box;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
-  padding: 18px;
-  z-index: 3001;
+  background: var(--surface-page);
+  color: var(--text-1);
+  border: 1px solid var(--line-frame);
+  border-radius: var(--radius-frame);
+  box-shadow: var(--elev-overlay);
+  padding: var(--space-4);
+  z-index: var(--z-toast);
   outline: none;
   transition:
-    top 0.45s ease,
-    left 0.45s ease;
+    top var(--dur-slow) var(--ease-step),
+    left var(--dur-slow) var(--ease-step);
 }
 
 .product-tour-count {
-  font-size: 0.72rem;
+  font: var(--type-label-sm);
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--accent);
-  margin-bottom: 6px;
+  color: var(--text-2);
+  margin-bottom: var(--space-1);
 }
 
 .product-tour-title {
-  margin: 0 0 8px;
-  font-family: var(--font-sans);
-  font-size: 1.15rem;
-  line-height: 1.2;
+  margin: 0 0 var(--space-2);
+  font: var(--type-heading);
 }
 
 .product-tour-content {
   margin: 0;
-  font-size: 0.92rem;
-  line-height: 1.55;
-  color: var(--text-muted);
+  font: var(--type-body);
+  color: var(--text-2);
 }
 
 .product-tour-progress {
   height: 5px;
-  border-radius: 999px;
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface-card);
+  border: 1px solid var(--line-frame);
   overflow: hidden;
   margin: 14px 0 12px;
 }
@@ -432,46 +476,49 @@ h3 svg {
 .product-tour-progress span {
   display: block;
   height: 100%;
-  background: var(--accent);
-  border-radius: 999px;
-  transition: width 0.3s ease;
+  background: var(--surface-inverse);
+  border-radius: var(--radius-full);
+  transition: width var(--dur-slow) var(--ease-step);
 }
 
 .product-tour-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .product-tour-nav {
   display: inline-flex;
-  gap: 8px;
+  gap: var(--space-2);
   margin-left: auto;
 }
 
 .product-tour-skip {
   border: none;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text-2);
+  font: var(--type-button);
   font-weight: 600;
   cursor: pointer;
-  padding: 8px 6px;
+  min-height: var(--control-lg);
+  padding: 0 var(--space-1);
 }
 
 .product-tour-btn {
-  min-height: 40px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--text);
+  min-height: var(--control-lg);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-soft);
+  background: var(--surface-page);
+  color: var(--text-1);
+  font: var(--type-button);
   font-weight: 700;
-  padding: 8px 16px;
+  padding: 0 var(--space-4);
   cursor: pointer;
 }
 
 .product-tour-btn.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--button-primary);
+  border-color: var(--button-primary);
+  color: var(--text-inverse);
 }

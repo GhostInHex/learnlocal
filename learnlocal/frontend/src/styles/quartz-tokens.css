@@ -1,4 +1,8 @@
-/* LearnLocal Quartz tokens — cold fog theme, Geist + OpenDyslexic only. */
+/*
+ * LearnLocal Quartz tokens. Values from https://design.how/systems/quartz.
+ * Geist replaces Quartz Sans. OpenDyslexic is dyslexia mode only.
+ * Legacy aliases at the end keep older screens working on Quartz roles.
+ */
 .quartz,
 :root {
   --ink-c: 20% 0.024 262;
@@ -7,55 +11,78 @@
   --canvas-c: 99.1% 0.002 250;
   --text-on-field-c: 20% 0.024 262;
   --shadow-alpha: 0.2;
-  --hue-1-mark: oklch(86% 0.12 195);
-  --hue-1-field: oklch(92% 0.09 195);
-  --hue-1-wash: oklch(96.5% 0.04 195);
-  --hue-1-line: oklch(60% 0.1 195);
-  --hue-1-tint: oklch(89% 0.05 195);
-  --hue-1-label: oklch(38% 0.062 195);
-  --hue-2-mark: oklch(82% 0.08 320);
-  --hue-2-field: oklch(90% 0.06 320);
-  --hue-2-wash: oklch(96% 0.03 320);
-  --hue-2-line: oklch(58% 0.075 320);
-  --hue-2-tint: oklch(89% 0.05 320);
-  --hue-2-label: oklch(38% 0.062 320);
-  --hue-3-mark: oklch(72% 0.1 250);
-  --hue-3-field: oklch(82% 0.06 250);
-  --hue-3-wash: oklch(94.5% 0.02 250);
-  --hue-3-line: oklch(52% 0.15 250);
-  --hue-3-tint: oklch(89% 0.05 250);
-  --hue-3-label: oklch(38% 0.062 250);
-  --hue-4-mark: oklch(72% 0.11 290);
-  --hue-4-field: oklch(83% 0.065 290);
-  --hue-4-wash: oklch(95% 0.025 290);
-  --hue-4-line: oklch(54% 0.15 290);
-  --hue-4-tint: oklch(89% 0.05 290);
-  --hue-4-label: oklch(38% 0.062 290);
-  --hue-5-mark: oklch(75% 0.1 160);
-  --hue-5-field: oklch(90% 0.07 160);
-  --hue-5-wash: oklch(96% 0.035 160);
-  --hue-5-line: oklch(52% 0.09 160);
-  --hue-5-tint: oklch(89% 0.05 160);
-  --hue-5-label: oklch(38% 0.062 160);
-  --warn-mark: oklch(80% 0.152 68);
-  --warn-field: oklch(89% 0.056 68);
-  --warn-wash: oklch(96% 0.028 68);
-  --warn-line: oklch(62% 0.132 68);
-  --fail-mark: oklch(65.2% 0.219 26);
-  --fail-field: oklch(82% 0.055 26);
-  --fail-wash: oklch(94.5% 0.027 26);
-  --fail-line: oklch(60% 0.236 26);
-  --warn-text: oklch(49% 0.1 68);
-  --fail-text: oklch(51% 0.18 26);
+  --line-frame-alpha: 0.14;
+  --thumb-lift: 0%;
+  --thumb-ring-alpha: 0;
+
+  --hue-1-mark: #5de9e9;
+  --hue-1-field: #99f8f7;
+  --hue-1-wash: #d6fdfc;
+  --hue-1-line: #0f9293;
+  --hue-1-tint: #b5e6e5;
+  --hue-1-label: #074c4d;
+  --hue-2-mark: #dcb4e5;
+  --hue-2-field: #f0d2f7;
+  --hue-2-wash: #fbecff;
+  --hue-2-line: #8e6c96;
+  --hue-2-tint: #ead1f0;
+  --hue-2-label: #513757;
+  --hue-3-mark: #73a9e1;
+  --hue-3-field: #a7c8ea;
+  --hue-3-wash: #e3eefa;
+  --hue-3-line: #006bb9;
+  --hue-3-tint: #c3defb;
+  --hue-3-label: #274562;
+  --hue-4-mark: #a498e5;
+  --hue-4-field: #c6c1ef;
+  --hue-4-wash: #eeecff;
+  --hue-4-line: #705bbe;
+  --hue-4-tint: #dad6fa;
+  --hue-4-label: #423c61;
+  --hue-5-mark: #72c298;
+  --hue-5-field: #b6edce;
+  --hue-5-wash: #dffaea;
+  --hue-5-line: #327957;
+  --hue-5-tint: #bfe6d0;
+  --hue-5-label: #204c37;
+  --warn-mark: #fda93f;
+  --warn-field: #f4d5b4;
+  --warn-wash: #ffefde;
+  --warn-line: #b97410;
+  --warn-text: #855412;
+  --fail-mark: #f94341;
+  --fail-field: #e6b7b2;
+  --fail-wash: #ffe6e3;
+  --fail-line: #ec1627;
+  --fail-text: #b72728;
+  --warn-label: var(--warn-text);
+  --fail-label: var(--fail-text);
+
   --font-sans: 'Geist Variable', 'Geist', system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --font-dyslexic: 'OpenDyslexic', 'Geist Variable', system-ui, sans-serif;
+  --font-body: var(--font-sans);
+  --font-display: var(--font-sans);
+  --font-geist: var(--font-sans);
+
+  --weight-body: 340;
+  --weight-medium: 400;
+  --weight-strong: 500;
+  --weight-regular: var(--weight-medium);
+  --weight-semibold: var(--weight-strong);
+
+  --tracking-display: -0.025em;
+  --tracking-heading: -0.015em;
+  --tracking-body: -0.01em;
+  --tracking-text: 0em;
+
   --type-display-xl: 400 80px/80px var(--font-sans);
   --type-display-lg: 400 60px/66px var(--font-sans);
   --type-display: 400 40px/44px var(--font-sans);
   --type-heading-lg: 400 32px/36px var(--font-sans);
   --type-heading: 400 24px/28px var(--font-sans);
   --type-heading-sm: 400 20px/24px var(--font-sans);
+  --type-heading-xs: 400 16px/20px var(--font-sans);
   --type-body-lg: 340 16px/22px var(--font-sans);
   --type-body: 340 14px/20px var(--font-sans);
   --type-body-sm: 380 13px/18px var(--font-sans);
@@ -63,6 +90,14 @@
   --type-label: 400 14px/16px var(--font-sans);
   --type-label-sm: 400 12px/16px var(--font-sans);
   --type-code: 400 13px/20px var(--font-mono);
+  --type-code-sm: 400 12px/16px var(--font-mono);
+  --type-code-display: 400 32px/36px var(--font-mono);
+  --type-code-touch: 400 16px/22px var(--font-mono);
+  --type-tag: var(--type-code-sm);
+  --type-stat: 400 32px/36px var(--font-sans);
+  --type-stat-lg: 400 40px/44px var(--font-sans);
+  --type-stat-xl: 400 48px/52px var(--font-sans);
+
   --space-0-5: 2px;
   --space-1: 4px;
   --space-2: 8px;
@@ -75,19 +110,47 @@
   --space-15: 60px;
   --space-20: 80px;
   --space-30: 120px;
+
+  --container: 1120px;
+  --container-max: var(--container);
+  --sidebar: 248px;
+  --sidebar-w: var(--sidebar);
+  --gutter: 24px;
+
   --radius-0: 0px;
   --radius-inner: 4px;
   --radius-soft: 6px;
   --radius-frame: 10px;
   --radius-full: 999px;
+  --radius-sm: var(--radius-inner);
+  --radius-md: var(--radius-soft);
+  --radius-lg: var(--radius-frame);
+
+  --control-xs: 24px;
+  --control-sm: 28px;
+  --control: 32px;
+  --control-lg: 44px;
+
   --line-hair: 1px;
   --line-focus: 2px;
   --focus-offset: 2px;
+  --focus-width: 2px;
+
   --dur-press: 60ms;
-  --dur-fast: 120ms;
-  --dur-base: 160ms;
-  --dur-slow: 180ms;
+  --dur-fast: 0.12s;
+  --dur-base: 0.16s;
+  --dur-slow: 0.18s;
   --ease-step: cubic-bezier(0.2, 0, 0, 1);
+
+  --z-raised: 10;
+  --z-above: 20;
+  --z-cover: 30;
+  --z-drop: 40;
+  --z-overlay: 50;
+  --z-base: var(--z-raised);
+  --z-sticky: var(--z-above);
+  --z-modal: var(--z-overlay);
+  --z-toast: var(--z-overlay);
 }
 
 .quartz,
@@ -99,12 +162,15 @@
   --surface-canvas: oklch(var(--canvas-c));
   --surface-page: var(--paper);
   --surface-card: oklch(var(--grey-c));
+  --surface-frame: var(--surface-card);
   --surface-raised: var(--paper);
   --surface-hover: oklch(var(--ink-c) / 0.05);
   --surface-selected: oklch(var(--ink-c) / 0.09);
   --surface-pressed: oklch(var(--ink-c) / 0.08);
   --surface-inverse: var(--ink);
   --surface-overlay: oklch(var(--ink-c) / 0.24);
+  --surface-tile: oklch(var(--ink-c) / 0.08);
+  --surface-thumb: var(--paper);
   --text-1: var(--ink);
   --text-2: oklch(var(--ink-c) / 0.8);
   --text-3: oklch(var(--ink-c) / 0.66);
@@ -116,9 +182,16 @@
   --border-strong: oklch(var(--ink-c) / 0.12);
   --border-control: oklch(var(--ink-c) / 0.5);
   --border-focus: var(--ink);
-  --line-frame: oklch(var(--ink-c) / 0.14);
+  --line-frame: oklch(var(--ink-c) / var(--line-frame-alpha));
   --line-row: oklch(var(--ink-c) / 0.08);
   --line-control: oklch(var(--ink-c) / 0.16);
+  --line-control-hover: oklch(var(--ink-c) / 0.32);
+  --scrollbar-thumb: oklch(var(--ink-c) / 0.2);
+  --focus-halo: 0 0 0 3px oklch(var(--ink-c) / 0.08);
+  --elev-control: 0 1px 2px -1px oklch(var(--text-on-field-c) / calc(var(--shadow-alpha) * 0.6));
+  --elev-none: 0 0 0 0 transparent;
+  --elev-thumb: 0 0 0 1px oklch(var(--ink-c) / var(--thumb-ring-alpha)), 0 1px 2px oklch(var(--text-on-field-c) / calc(var(--shadow-alpha) * 0.5));
+  --elev-overlay: 0 0 0 1px var(--line-frame), 0 12px 24px -12px oklch(var(--text-on-field-c) / var(--shadow-alpha));
   --accent-mark: var(--ink);
   --accent-field: var(--surface-card);
   --accent-wash: var(--surface-selected);
@@ -128,6 +201,8 @@
   --button-primary: var(--ink);
   --button-primary-hover: oklch(var(--ink-c) / 0.86);
   --button-secondary: oklch(var(--grey-c));
+  --button-ghost: transparent;
+  --button-ghost-hover: oklch(var(--ink-c) / 0.06);
 }
 
 .quartz[data-theme='dark'],
@@ -137,34 +212,51 @@
   --paper-c: 18.5% 0.016 262;
   --grey-c: 23.5% 0.018 262;
   --canvas-c: 15% 0.014 262;
-  --hue-1-wash: oklch(31% 0.06 195);
-  --hue-2-wash: oklch(31% 0.05 320);
-  --hue-3-wash: oklch(31% 0.08 250);
-  --hue-4-wash: oklch(31% 0.09 290);
-  --hue-5-wash: oklch(31% 0.055 160);
-  --warn-text: oklch(80% 0.13 68);
-  --fail-text: oklch(76% 0.14 26);
-  --warn-wash: oklch(31% 0.055 68);
-  --fail-wash: oklch(29% 0.06 26);
+  --hue-1-wash: #003939;
+  --hue-2-wash: #3c2840;
+  --hue-3-wash: #073257;
+  --hue-4-wash: #31265a;
+  --hue-5-wash: #123927;
+  --hue-1-tint: #0a3535;
+  --hue-1-label: #aee3e3;
+  --hue-2-tint: #38263c;
+  --hue-2-label: #e8ccef;
+  --hue-3-tint: #1c2f44;
+  --hue-3-label: #bddbfb;
+  --hue-4-tint: #2d2a43;
+  --hue-4-label: #d6d2fa;
+  --hue-5-tint: #173526;
+  --hue-5-label: #b9e3cb;
+  --hue-1-line: var(--hue-1-mark);
+  --hue-2-line: var(--hue-2-mark);
+  --hue-3-line: var(--hue-3-mark);
+  --hue-4-line: var(--hue-4-mark);
+  --hue-5-line: var(--hue-5-mark);
+  --warn-text: #f5ad5a;
+  --fail-text: #fe8b82;
+  --warn-wash: #422a0e;
+  --fail-wash: #451e1b;
+  --warn-line: var(--warn-mark);
+  --fail-line: var(--fail-mark);
   --button-ghost: oklch(var(--ink-c) / 0.1);
   --button-ghost-hover: oklch(var(--ink-c) / 0.16);
   --surface-pressed: oklch(var(--ink-c) / 0.28);
   --shadow-alpha: 0.6;
+  --line-frame-alpha: 0.2;
+  --thumb-lift: 20%;
+  --thumb-ring-alpha: 0.16;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .quartz {
-    --dur-base: 0ms;
-    --dur-slow: 0ms;
+    --dur-base: 0s;
+    --dur-slow: 0s;
   }
 }
 
-/* Legacy aliases (moved from app.css): keep old names working on Quartz roles. */
 /*
- * LearnLocal design tokens — Quartz (cold fog) theme.
- * Quartz-only: Geist for UI, OpenDyslexic for dyslexia mode.
- * Legacy variable names are kept as aliases so components keep working;
- * values come from Quartz roles. Light and dark share the same roles.
+ * Legacy aliases keep old names working on Quartz roles.
+ * Light and dark share the same roles.
  */
 :root,
 :root[data-theme='light'] {
@@ -183,6 +275,8 @@
   --warning: var(--warn-mark);
   --danger: var(--fail-mark);
   --shadow: var(--elev-overlay);
+  --shadow-soft: var(--elev-control);
+  --dot-gap: 24px;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-soft);
@@ -195,12 +289,6 @@
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-text-hint: var(--text-3);
-  --radius-sm: var(--radius-inner);
-  --radius-md: var(--radius-soft);
-  --radius-lg: var(--radius-frame);
-  --font-body: var(--font-sans);
-  --font-display: var(--font-sans);
-  --font-geist: var(--font-sans);
 }
 
 :root[data-theme='dark'] {
@@ -219,6 +307,8 @@
   --warning: var(--warn-mark);
   --danger: var(--fail-mark);
   --shadow: var(--elev-overlay);
+  --shadow-soft: var(--elev-control);
+  --dot-gap: 24px;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-soft);
@@ -231,10 +321,4 @@
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-text-hint: var(--text-3);
-  --radius-sm: var(--radius-inner);
-  --radius-md: var(--radius-soft);
-  --radius-lg: var(--radius-frame);
-  --font-body: var(--font-sans);
-  --font-display: var(--font-sans);
-  --font-geist: var(--font-sans);
 }
