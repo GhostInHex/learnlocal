@@ -212,35 +212,43 @@ LearnLocal is licensed under the Creative Commons Attribution 4.0 International 
 <!-- whackiest:start -->
 # Learnlocal
 
-> PROBLEM STATEMENT — UnlockED: Unlocking Educational Potential, Empowering Futures
+> PROBLEM STATEMENT — UnlockED: Unlocking Educational Potential, Empowering Futures > **Track:** UnlockED — Unlocking Educational Potential, Empowering Futures > 
 
 - **Category:** web-app
 - **Tech:** Python, Electron, Vite, React
 
 ## Features
 
-- .pre-commit-config.yaml
-- DOCS.md
-- LICENSE
-- PROBLEM_STATEMENT.md
-- README.md
-- pyproject.toml
-- render.yaml
-- run-electron.bat
+- .pre commit config (`.pre-commit-config.yaml`)
+- DOCS (`DOCS.md`)
+- LICENSE (`LICENSE`)
+- PROBLEM STATEMENT (`PROBLEM_STATEMENT.md`)
+- README (`README.md`)
+- pyproject (`pyproject.toml`)
+- render (`render.yaml`)
+- run electron.bat (`run-electron.bat`)
 
 ## Architecture
 
-_Auto-detected section — expand with project specifics._
+- `tools/`: `tools/whackiest/classifier.py`, `tools/whackiest/commit_hook.py`
+- `desktop/`: `desktop/.gitignore`, `desktop/README.md`
+- `learnlocal/`
 
 ## Install
 
 ```bash
 git clone <repo-url>
-cd <repo-dir>
-# follow per-package install steps
+cd learnlocal
+
+npm install
+npm start
 ```
 
 ## Usage
 
-_Auto-detected section — expand with project specifics._
+```bash
+npm start
+```
+
+PROBLEM STATEMENT — UnlockED: Unlocking Educational Potential, Empowering Futures > **Track:** UnlockED — Unlocking Educational Potential, Empowering Futures > **Problem chosen:** 2 Low-Bandwidth Adaptive Learning for Ru
 <!-- whackiest:end -->
