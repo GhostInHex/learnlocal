@@ -20,7 +20,9 @@ import {
   getHealth,
   getSessionMessages,
   getStudent,
+  getPersonaVoiceMode,
   startPersonaCall,
+  startPersonaSession,
   startSession,
   submitQuiz,
   uploadImage,
@@ -520,12 +522,39 @@ export default function StudentSession() {
     setPendingAnswer(null)
   }
 
-  async function handlePersonaSelect(persona) {
+  async function handlePersonaSelect(persona, chosenMode) {
     setShowPersonaPicker(false)
     setPersonaLoading(true)
     try {
-      const data = await startPersonaCall(persona.id, student?.name || 'Student')
-      setPersonaCallData({ ...data, persona })
+      let mode = 'bey'
+      if (chosenMode) {
+        mode = chosenMode
+      } else {
+        try {
+          const saved = await getPersonaVoiceMode()
+          if (saved?.mode) mode = saved.mode
+        } catch (_) {}
+      }
+      const session = await startPersonaSession(persona.id, mode, conversationLanguage || 'en')
+      let callUrl = ''
+      if (session.mode === 'bey' || session.mode === 'both') {
+        try {
+          const data = await startPersonaCall(persona.id, student?.name || 'Student')
+          callUrl = data.call_url || ''
+        } catch (err) {
+          if (session.mode === 'bey') throw err
+        }
+      }
+      const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant' && !m.isStreaming && m.content?.trim())?.content || ''
+      setPersonaCallData({
+        call_url: callUrl,
+        persona,
+        mode: session.mode,
+        greeting: session.greeting || '',
+        elevenlabs_voice_id: session.elevenlabs_voice_id || null,
+        lastAssistantMessage: lastAssistant,
+        language: conversationLanguage || 'en',
+      })
     } catch (err) {
       setUiMessage(err.message || 'Your companion is not reachable just now - please try again in a moment.')
     } finally {

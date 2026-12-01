@@ -6,18 +6,27 @@ Each persona uses BEY's default LLM backend.
 
 Flow:
   GET  /api/persona/list   — list the 6 available personas
+  GET  /api/persona/start  — return mode and optional ElevenLabs voice id
   POST /api/persona/call   — return the hosted agent URL (no login required)
 """
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
-from loguru import logger
-from pydantic import BaseModel
+from typing import Literal
 
+from fastapi import APIRouter, Depends, HTTPException, Query
+from loguru import logger
+from pydantic import BaseModel, Field
+
+from app.api.routes.auth import get_current_teacher
 from app.core.config import settings
+from app.services import tts_client
 
 router = APIRouter(prefix="/api/persona", tags=["persona"])
+
+PersonaMode = Literal["bey", "elevenlabs", "both"]
+PERSONA_MODES: tuple[str, ...] = ("bey", "elevenlabs", "both")
+
 
 # ── Pre-created BEY agent IDs (created once, reused forever) ──────────────────
 # Agents were created via POST /v1/agents with Gemini 2.0 Flash as the LLM backend.
@@ -87,6 +96,32 @@ PERSONAS: list[dict[str, str]] = [
 
 _PERSONA_BY_ID = {p["id"]: p for p in PERSONAS}
 
+_PERSONA_GREETINGS: dict[str, str] = {
+    "amina": "Salaam, I am Amina. I will walk through this with you, one step at a time and never rushed.",
+    "sara": "Hello, I am Sara. Let us break this into clear steps together, one at a time.",
+    "yuruo": "Hello, I am Yuruo. I am curious what you are thinking, and I will help you explore it.",
+    "zaid": "Hello, I am Zaid. We will go step by step and keep the foundations clear.",
+    "awais": "Hello, I am Awais. Every small win counts, and we will celebrate each one together.",
+    "jerome": "Hello, I am Jerome. Let us get straight to the point and work through this clearly.",
+}
+
+
+def persona_greeting(persona_id: str) -> str:
+    """Return the in-page greeting for a persona, with a named fallback."""
+    if persona_id in _PERSONA_GREETINGS:
+        return _PERSONA_GREETINGS[persona_id]
+    persona = _PERSONA_BY_ID.get(persona_id)
+    name = persona["name"] if persona else "companion"
+    style = persona["style"] if persona else "Here to help you learn."
+    return f"Hello, I am {name}. {style}"
+
+
+def normalize_persona_mode(mode: str | None) -> str:
+    """Normalize the client mode value, defaulting to bey mode."""
+    if mode in PERSONA_MODES:
+        return str(mode)
+    return "bey"
+
 
 # ── Request/Response models ────────────────────────────────────────────────────
 
@@ -102,6 +137,21 @@ class StartCallResponse(BaseModel):
     persona: dict
 
 
+class PersonaStartResponse(BaseModel):
+    persona_id: str
+    mode: str
+    greeting: str
+    elevenlabs_voice_id: str | None = None
+
+
+class PersonaVoiceModeRequest(BaseModel):
+    mode: PersonaMode = Field(default="bey")
+
+
+class PersonaVoiceModeResponse(BaseModel):
+    mode: str
+
+
 # ── Routes ────────────────────────────────────────────────────────────────────
 
 
@@ -113,6 +163,64 @@ async def list_personas() -> dict:
         for p in PERSONAS
     ]
     return {"personas": safe}
+
+
+@router.get("/start", response_model=PersonaStartResponse)
+async def start_persona_session(
+    persona_id: str = Query(...),
+    mode: str = Query(default="bey"),
+    language: str = Query(default="en"),
+) -> PersonaStartResponse:
+    """
+    Return the session mode, greeting, and optional ElevenLabs voice id.
+
+    ``mode`` is one of bey, elevenlabs, or both. The default is bey, which
+    keeps the Beyond Presence new tab path unchanged.
+    """
+    persona = _PERSONA_BY_ID.get(persona_id)
+    if not persona:
+        raise HTTPException(
+            status_code=404, detail=f"Persona '{persona_id}' not found."
+        )
+    resolved_mode = normalize_persona_mode(mode)
+    elevenlabs_voice_id: str | None = None
+    if resolved_mode in ("elevenlabs", "both"):
+        try:
+            elevenlabs_voice_id = tts_client.resolve_voice(language).elevenlabs_voice_id
+        except Exception as exc:
+            logger.warning("Could not resolve ElevenLabs voice: {}", exc)
+            elevenlabs_voice_id = settings.ELEVENLABS_VOICE_ID or None
+    logger.info(
+        "Persona start: persona={} mode={} language={}",
+        persona_id,
+        resolved_mode,
+        language,
+    )
+    return PersonaStartResponse(
+        persona_id=persona_id,
+        mode=resolved_mode,
+        greeting=persona_greeting(persona_id),
+        elevenlabs_voice_id=elevenlabs_voice_id,
+    )
+
+
+@router.get("/voice-mode", response_model=PersonaVoiceModeResponse)
+async def get_persona_voice_mode() -> PersonaVoiceModeResponse:
+    """Return the persisted persona voice mode for the classroom."""
+    from app.services.persona_settings import get_persona_voice_mode as _get
+
+    return PersonaVoiceModeResponse(mode=_get())
+
+
+@router.post("/voice-mode", response_model=PersonaVoiceModeResponse)
+async def set_persona_voice_mode(
+    body: PersonaVoiceModeRequest,
+    _teacher: dict = Depends(get_current_teacher),
+) -> PersonaVoiceModeResponse:
+    """Persist the persona voice mode for the classroom."""
+    from app.services.persona_settings import set_persona_voice_mode as _set
+
+    return PersonaVoiceModeResponse(mode=_set(body.mode))
 
 
 @router.post("/call", response_model=StartCallResponse)
