@@ -83,49 +83,59 @@ def _registry_entry(
     )
 
 
-VOICE_REGISTRY: dict[str, VoiceRecord] = {
-    "en": _registry_entry("en", "en_US-lessac-medium", "", ("elevenlabs", "piper")),
-    "hi": _registry_entry("hi", "hi_IN-pratham-medium", "", ("elevenlabs", "piper")),
-    "kn": _registry_entry(
-        "kn", "", "facebook/mms-tts-kan", ("elevenlabs", "mms", "piper")
-    ),
-    "ta": _registry_entry(
-        "ta", "", "facebook/mms-tts-tam", ("elevenlabs", "mms", "piper")
-    ),
-    "bn": _registry_entry(
-        "bn", "", "facebook/mms-tts-ben", ("elevenlabs", "mms", "piper")
-    ),
-    "mr": _registry_entry(
-        "mr", "", "facebook/mms-tts-mar", ("elevenlabs", "mms", "piper")
-    ),
-    "ml": _registry_entry(
-        "ml", "", "facebook/mms-tts-mal", ("elevenlabs", "mms", "piper")
-    ),
-    "te": _registry_entry(
-        "te", "", "facebook/mms-tts-tel", ("elevenlabs", "mms", "piper")
-    ),
-    "gu": _registry_entry(
-        "gu", "", "facebook/mms-tts-guj", ("elevenlabs", "mms", "piper")
-    ),
-    "pa": _registry_entry(
-        "pa", "", "facebook/mms-tts-pan", ("elevenlabs", "mms", "piper")
-    ),
-    "ur": _registry_entry(
-        "ur", "", "facebook/mms-tts-urd-script_arabic", ("elevenlabs", "mms", "piper")
-    ),
-    "ar": _registry_entry("ar", "ar_JO-kareem-medium", "", ("elevenlabs", "piper")),
-}
+def build_voice_registry() -> dict[str, VoiceRecord]:
+    """Build the voice registry from live settings on every call."""
+    registry: dict[str, VoiceRecord] = {
+        "en": _registry_entry("en", "en_US-lessac-medium", "", ("elevenlabs", "piper")),
+        "hi": _registry_entry("hi", "hi_IN-pratham-medium", "", ("elevenlabs", "piper")),
+        "kn": _registry_entry(
+            "kn", "", "facebook/mms-tts-kan", ("elevenlabs", "mms", "piper")
+        ),
+        "ta": _registry_entry(
+            "ta", "", "facebook/mms-tts-tam", ("elevenlabs", "mms", "piper")
+        ),
+        "bn": _registry_entry(
+            "bn", "", "facebook/mms-tts-ben", ("elevenlabs", "mms", "piper")
+        ),
+        "mr": _registry_entry(
+            "mr", "", "facebook/mms-tts-mar", ("elevenlabs", "mms", "piper")
+        ),
+        "ml": _registry_entry(
+            "ml", "", "facebook/mms-tts-mal", ("elevenlabs", "mms", "piper")
+        ),
+        "te": _registry_entry(
+            "te", "", "facebook/mms-tts-tel", ("elevenlabs", "mms", "piper")
+        ),
+        "gu": _registry_entry(
+            "gu", "", "facebook/mms-tts-guj", ("elevenlabs", "mms", "piper")
+        ),
+        "pa": _registry_entry(
+            "pa", "", "facebook/mms-tts-pan", ("elevenlabs", "mms", "piper")
+        ),
+        "ur": _registry_entry(
+            "ur", "", "facebook/mms-tts-urd-script_arabic", ("elevenlabs", "mms", "piper")
+        ),
+        "ar": _registry_entry("ar", "ar_JO-kareem-medium", "", ("elevenlabs", "piper")),
+    }
 
-for _lang, (_engine, _voice) in VOICE_MAP.items():
-    if _lang in VOICE_REGISTRY:
-        continue
-    _norm = normalize_language_code(_lang)
-    VOICE_REGISTRY[_norm] = _registry_entry(
-        _norm,
-        _voice if _engine == "piper" else "",
-        _voice if _engine == "mms" else "",
-        (_engine,),
-    )
+    for _lang, (_engine, _voice) in VOICE_MAP.items():
+        if _lang in registry:
+            continue
+        _norm = normalize_language_code(_lang)
+        registry[_norm] = _registry_entry(
+            _norm,
+            _voice if _engine == "piper" else "",
+            _voice if _engine == "mms" else "",
+            (_engine,),
+        )
+    return registry
+
+
+def _get_registry() -> dict[str, VoiceRecord]:
+    return build_voice_registry()
+
+
+VOICE_REGISTRY: dict[str, VoiceRecord] = _get_registry()
 
 TWELVE_LANGUAGES: tuple[str, ...] = (
     "en",
@@ -146,10 +156,11 @@ TWELVE_LANGUAGES: tuple[str, ...] = (
 def resolve_voice(language: str) -> VoiceRecord:
     """Return the registry record for a language, falling back to English."""
     code = normalize_language_code(language)
-    record = VOICE_REGISTRY.get(code)
+    registry = _get_registry()
+    record = registry.get(code)
     if record is not None:
         return record
-    return VOICE_REGISTRY["en"]
+    return registry["en"]
 
 
 _executor = concurrent.futures.ThreadPoolExecutor(
@@ -181,8 +192,9 @@ def get_tts_status() -> dict:
     el_cache_dir = Path(settings.ELEVENLABS_CACHE_DIR)
     el_cached = len(list(el_cache_dir.glob("*.wav"))) if el_cache_dir.exists() else 0
     languages: dict[str, dict] = {}
+    registry = _get_registry()
     for code in TWELVE_LANGUAGES:
-        record = VOICE_REGISTRY[code]
+        record = registry[code]
         languages[code] = {
             "engine": record.engine_priority[0],
             "elevenlabs_voice_id": record.elevenlabs_voice_id,
@@ -435,6 +447,32 @@ async def _elevenlabs_speak_or_cache(text: str, language: str) -> bytes:
         return b""
 
     voice_id = record.elevenlabs_voice_id or "21m00Tcm4TlvDq8ikWAM"
+    model_id = settings.ELEVENLABS_MODEL_ID or "eleven_multilingual_v2"
+
+    try:
+        from app.services.elevenlabs_client import get_elevenlabs_client
+
+        el_client = get_elevenlabs_client()
+        if el_client is not None:
+            audio_chunks = await asyncio.to_thread(
+                lambda: list(
+                    el_client.text_to_speech.convert(
+                        voice_id,
+                        text=text[:2000],
+                        model_id=model_id,
+                        language_code=code,
+                        output_format="pcm_22050",
+                    )
+                )
+            )
+            pcm_bytes = b"".join(audio_chunks)
+            if pcm_bytes:
+                wav_bytes = raw_pcm_to_wav(pcm_bytes, sample_rate=22050)
+                cache_file.write_bytes(wav_bytes)
+                return wav_bytes
+    except Exception as exc:
+        logger.debug("ElevenLabs SDK unavailable (offline fallback to Piper/MMS): {}", exc)
+
     url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=pcm_22050"
     headers = {
         "xi-api-key": settings.ELEVENLABS_API_KEY,
@@ -442,7 +480,7 @@ async def _elevenlabs_speak_or_cache(text: str, language: str) -> bytes:
     }
     payload = {
         "text": text[:2000],
-        "model_id": settings.ELEVENLABS_MODEL_ID or "eleven_multilingual_v2",
+        "model_id": model_id,
         "language_code": code,
     }
     try:
