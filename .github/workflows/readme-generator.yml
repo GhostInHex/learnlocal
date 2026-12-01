@@ -1,0 +1,36 @@
+name: whackiest-readme
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.py'
+      - '**.ts'
+      - '**.tsx'
+      - '**/package.json'
+      - '**/requirements.txt'
+      - 'PROBLEM_STATEMENT.md'
+      - 'HACKATHON_BRIEF.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  readme:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Generate README
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          HACKATHON_BRIEF: ${{ vars.HACKATHON_BRIEF }}
+        run: python tools/whackiest/readme_gen/generate.py .
+      - uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: 'scribble: update auto README [skip ci]'
+          file_pattern: README.md
