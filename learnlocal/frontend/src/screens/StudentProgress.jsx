@@ -10,10 +10,10 @@ import Spinner from '../components/Spinner'
 const BASE = window.location.origin
 
 const MASTERY_COLORS = {
-  red:   { bar: '#FF9800', bg: '#3a1a1a' },
+  red:   { bar: 'var(--warn-mark)', bg: 'var(--warn-wash)' },
   amber: { bar: 'var(--color-warning)', bg: 'var(--color-surface-2)' },
-  green: { bar: '#639922', bg: '#1a2e0a' },
-  grey:  { bar: '#AAAAAA', bg: '#2a2a2a' },
+  green: { bar: 'var(--hue-5-mark)', bg: 'var(--hue-5-wash)' },
+  grey:  { bar: 'var(--text-3)', bg: 'var(--surface-card)' },
 }
 
 function masteryColor(val) {
@@ -256,7 +256,7 @@ export default function StudentProgress() {
             padding: '8px 16px',
             minHeight: 40,
             background: 'var(--color-primary)',
-            color: '#fff',
+            color: 'var(--text-inverse)',
             border: 'none',
             borderRadius: 'var(--radius-md)',
             fontSize: '0.9rem',
@@ -355,7 +355,7 @@ export default function StudentProgress() {
               type="button"
               onClick={handleDownloadCard}
               disabled={cardBusy}
-              style={{ padding: '8px 20px', minHeight: 40, background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-md)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer', opacity: cardBusy ? 0.7 : 1 }}
+              style={{ padding: '8px 20px', minHeight: 40, background: 'var(--color-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer', opacity: cardBusy ? 0.7 : 1 }}
             >
               {cardBusy ? 'Preparing…' : 'Download Report Card (PDF)'}
             </button>
@@ -392,7 +392,7 @@ export default function StudentProgress() {
               style={{
                 padding: '8px 20px', minHeight: 40,
                 background: streaming ? 'var(--color-danger)' : 'var(--color-primary)',
-                color: '#fff', border: 'none', borderRadius: 'var(--radius-md)',
+                color: 'var(--text-inverse)', border: 'none', borderRadius: 'var(--radius-md)',
                 fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer',
               }}
             >
@@ -421,10 +421,10 @@ export default function StudentProgress() {
 
       {/* Export Modal */}
       {exportOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.52)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16 }}>
-          <div style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, boxShadow: '0 18px 48px rgba(0,0,0,0.28)', display: 'grid', gap: 16 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16 }}>
+          <div style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ background: 'rgba(181,84,44,0.12)', color: 'var(--color-primary)', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
+              <div style={{ background: 'var(--accent-wash)', color: 'var(--color-primary)', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
                 <DownloadSimple size={20} weight="duotone" />
               </div>
               <div>
@@ -441,10 +441,10 @@ export default function StudentProgress() {
               placeholder="0000"
               style={{ border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '10px 14px', fontSize: '1rem', fontWeight: 700, letterSpacing: 4, textAlign: 'center', background: 'var(--color-surface-2)', color: 'var(--color-text)' }}
             />
-            {exportError && <div style={{ background: '#FFF3E0', color: '#FF9800', borderRadius: 10, padding: 10, fontSize: '0.85rem' }}>{exportError}</div>}
+            {exportError && <div style={{ background: 'var(--warn-wash)', color: 'var(--warn-text)', borderRadius: 10, padding: 10, fontSize: '0.85rem' }}>{exportError}</div>}
             <div style={{ display: 'flex', gap: 10 }}>
               <button type="button" onClick={() => { setExportOpen(false); setExportPin(''); setExportError('') }} style={{ flex: 1, minHeight: 44, padding: '10px 14px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', background: 'var(--color-surface-2)', color: 'var(--color-text)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer' }}>Not now</button>
-              <button type="button" onClick={submitExport} disabled={exportBusy || !exportPin} style={{ flex: 1, minHeight: 44, padding: '10px 14px', borderRadius: 'var(--radius-md)', border: 'none', background: 'var(--color-primary)', color: '#fff', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: exportBusy || !exportPin ? 0.7 : 1 }}>
+              <button type="button" onClick={submitExport} disabled={exportBusy || !exportPin} style={{ flex: 1, minHeight: 44, padding: '10px 14px', borderRadius: 'var(--radius-md)', border: 'none', background: 'var(--color-primary)', color: 'var(--text-inverse)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: exportBusy || !exportPin ? 0.7 : 1 }}>
                 {exportBusy ? 'Saving...' : 'Download ZIP'}
               </button>
             </div>
@@ -454,10 +454,10 @@ export default function StudentProgress() {
 
       {/* Delete Confirmation Modal */}
       {deletePromptOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.52)', display: 'grid', placeItems: 'center', zIndex: 10000, padding: 16 }}>
-          <div style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, boxShadow: '0 18px 48px rgba(0,0,0,0.28)', display: 'grid', gap: 16 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 10000, padding: 16 }}>
+          <div style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ background: '#fef2f2', color: '#dc2626', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
+              <div style={{ background: 'var(--fail-wash)', color: 'var(--fail-text)', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
                 <WarningCircle size={20} weight="duotone" />
               </div>
               <div>
@@ -466,10 +466,10 @@ export default function StudentProgress() {
               </div>
             </div>
             <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>Your ZIP is saved on this device. Would you like to remove this learner's record here as well?</p>
-            {deletePromptError && <div style={{ background: '#FFF3E0', color: '#FF9800', borderRadius: 10, padding: 10, fontSize: '0.85rem' }}>{deletePromptError}</div>}
+            {deletePromptError && <div style={{ background: 'var(--warn-wash)', color: 'var(--warn-text)', borderRadius: 10, padding: 10, fontSize: '0.85rem' }}>{deletePromptError}</div>}
             <div style={{ display: 'flex', gap: 10 }}>
               <button type="button" onClick={() => { setDeletePromptOpen(false); setDeletePromptError(''); navigate('/teacher?view=manage', { replace: true }); }} style={{ flex: 1, minHeight: 44, padding: '10px 14px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', background: 'var(--color-surface-2)', color: 'var(--color-text)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer' }} disabled={deletePromptBusy}>Keep It</button>
-              <button type="button" onClick={confirmDeleteAfterExport} disabled={deletePromptBusy} style={{ flex: 1, minHeight: 44, padding: '10px 14px', borderRadius: 'var(--radius-md)', border: 'none', background: 'var(--color-primary)', color: '#fff', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: deletePromptBusy ? 0.7 : 1 }}>
+              <button type="button" onClick={confirmDeleteAfterExport} disabled={deletePromptBusy} style={{ flex: 1, minHeight: 44, padding: '10px 14px', borderRadius: 'var(--radius-md)', border: 'none', background: 'var(--color-primary)', color: 'var(--text-inverse)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: deletePromptBusy ? 0.7 : 1 }}>
                 {deletePromptBusy ? 'Removing...' : 'Remove Record'}
               </button>
             </div>
