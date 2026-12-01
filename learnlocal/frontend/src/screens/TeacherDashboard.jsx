@@ -91,13 +91,13 @@ function renderMarkdown(text) {
 // ── Alert helpers ────────────────────────────────────────────────
 
 const ALERT_META = {
-  inactive_3_days: { label: 'Away for 3+ days', Icon: Bell,      color: '#dc2626', bg: '#fef2f2' },
-  stuck_on_topic:  { label: 'Needs help with a topic', Icon: Warning,   color: '#d97706', bg: '#fffbeb' },
-  level_dropped:   { label: 'Progress dipped recently',    Icon: TrendDown, color: '#dc2626', bg: '#fef2f2' },
+  inactive_3_days: { label: 'Away for 3+ days', Icon: Bell,      color: 'var(--fail-mark)', bg: 'var(--fail-wash)' },
+  stuck_on_topic:  { label: 'Needs help with a topic', Icon: Warning,   color: 'var(--warn-mark)', bg: 'var(--warn-wash)' },
+  level_dropped:   { label: 'Progress dipped recently',    Icon: TrendDown, color: 'var(--fail-mark)', bg: 'var(--fail-wash)' },
 }
 
 function AlertBadge({ type }) {
-  const { label, Icon, color, bg } = ALERT_META[type] || { label: type, Icon: Warning, color: '#666', bg: '#f5f5f5' }
+  const { label, Icon, color, bg } = ALERT_META[type] || { label: type, Icon: Warning, color: 'var(--text-3)', bg: 'var(--surface-card)' }
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 4,
@@ -136,7 +136,7 @@ const refreshBtnStyle = {
 const ctaBtnStyle = {
   padding: '6px 12px', borderRadius: 'var(--radius-md)',
   background: 'var(--color-primary)', border: 'none',
-  color: '#fff', fontSize: '0.82rem', cursor: 'pointer',
+  color: 'var(--text-inverse)', fontSize: '0.82rem', cursor: 'pointer',
   display: 'inline-flex', alignItems: 'center', gap: 5,
   textDecoration: 'none',
 }
@@ -315,7 +315,7 @@ function ConnectStudentsView({ isMobile = false }) {
             </div>
 
             <button type="button" onClick={() => load({ refresh: true })} disabled={refreshing} style={{ ...ctaBtnStyle, minHeight: 44, justifyContent: 'center', minWidth: 180, opacity: refreshing ? 0.72 : 1 }}>
-              {refreshing ? <Spinner size={14} color="#fff" /> : <ArrowClockwise size={15} />}
+              {refreshing ? <Spinner size={14} color="var(--text-inverse)" /> : <ArrowClockwise size={15} />}
               {refreshing ? 'Checking...' : 'Check connection again'}
             </button>
           </div>
@@ -389,7 +389,7 @@ function ChangePasswordModal({ onClose }) {
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(0,0,0,0.45)', display: 'grid', placeItems: 'center', padding: 18 }}>
+    <div style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', padding: 18 }}>
       <form onSubmit={submit} style={{ width: '100%', maxWidth: 390, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 12, padding: 18, display: 'grid', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Key size={20} weight="duotone" />
@@ -457,10 +457,10 @@ function ResetSecretModal({ kind, targetName, saving, error, onClose, onSubmit }
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 10001, background: 'rgba(0,0,0,0.52)', display: 'grid', placeItems: 'center', padding: 16 }}>
-      <form onSubmit={submit} style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px rgba(0,0,0,0.28)', display: 'grid', gap: 16 }}>
+    <div style={{ position: 'fixed', inset: 0, zIndex: 10001, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', padding: 16 }}>
+      <form onSubmit={submit} style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ background: 'rgba(181,84,44,0.12)', color: 'var(--color-primary)', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
+          <div style={{ background: 'var(--accent-wash)', color: 'var(--color-primary)', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
             <Key size={20} weight="duotone" />
           </div>
           <div style={{ minWidth: 0 }}>
@@ -835,7 +835,7 @@ function AdminManagement({ currentTeacher, allLanguages = [], isMobile = false }
                   border: 'none',
                   borderRight: value ? 'none' : '1px solid var(--color-border)',
                   background: form.is_admin === value ? 'var(--color-primary)' : 'var(--color-surface-2)',
-                  color: form.is_admin === value ? '#fff' : 'var(--color-text-muted)',
+                  color: form.is_admin === value ? 'var(--text-inverse)' : 'var(--color-text-muted)',
                   fontWeight: 700,
                   cursor: 'pointer',
                 }}
@@ -1096,10 +1096,10 @@ function AdminManagement({ currentTeacher, allLanguages = [], isMobile = false }
           </section>
 
           {exportOpen && (
-            <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.52)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16 }}>
-              <div style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px rgba(0,0,0,0.28)', display: 'grid', gap: 16 }}>
+            <div style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16 }}>
+              <div style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ background: 'rgba(181,84,44,0.12)', color: 'var(--color-primary)', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
+                  <div style={{ background: 'var(--accent-wash)', color: 'var(--color-primary)', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
                     <DownloadSimple size={20} weight="duotone" />
                   </div>
                   <div>
@@ -1116,7 +1116,7 @@ function AdminManagement({ currentTeacher, allLanguages = [], isMobile = false }
                   placeholder="0000"
                   style={{ ...inputBase, textAlign: 'center', letterSpacing: 4, fontSize: '1rem', fontWeight: 700 }}
                 />
-                {exportError && <div style={{ background: '#FFF3E0', color: '#FF9800', borderRadius: 10, padding: 10, fontSize: '0.85rem' }}>{exportError}</div>}
+                {exportError && <div style={{ background: 'var(--warn-wash)', color: 'var(--warn-text)', borderRadius: 10, padding: 10, fontSize: '0.85rem' }}>{exportError}</div>}
                 <div style={{ display: 'flex', gap: 10 }}>
                   <button type="button" onClick={() => { setExportOpen(false); setExportTarget(null); setExportPin(''); setExportError('') }} style={{ ...refreshBtnStyle, flex: 1, minHeight: 44 }}>Cancel</button>
                   <button type="button" onClick={submitExport} disabled={exportBusy || !exportPin} style={{ ...ctaBtnStyle, flex: 1, minHeight: 44, justifyContent: 'center', opacity: exportBusy || !exportPin ? 0.7 : 1 }}>
@@ -1128,10 +1128,10 @@ function AdminManagement({ currentTeacher, allLanguages = [], isMobile = false }
           )}
 
           {importOpen && (
-            <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.52)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16 }}>
-              <div style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px rgba(0,0,0,0.28)', display: 'grid', gap: 16 }}>
+            <div style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 9999, padding: 16 }}>
+              <div style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ background: 'rgba(181,84,44,0.12)', color: 'var(--color-primary)', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
+                  <div style={{ background: 'var(--accent-wash)', color: 'var(--color-primary)', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
                     <FileZip size={20} weight="duotone" />
                   </div>
                   <div>
@@ -1148,7 +1148,7 @@ function AdminManagement({ currentTeacher, allLanguages = [], isMobile = false }
                   placeholder="0000"
                   style={{ ...inputBase, textAlign: 'center', letterSpacing: 4, fontSize: '1rem', fontWeight: 700 }}
                 />
-                {importError && <div style={{ background: '#FFF3E0', color: '#FF9800', borderRadius: 10, padding: 10, fontSize: '0.85rem' }}>{importError}</div>}
+                {importError && <div style={{ background: 'var(--warn-wash)', color: 'var(--warn-text)', borderRadius: 10, padding: 10, fontSize: '0.85rem' }}>{importError}</div>}
                 <div style={{ display: 'flex', gap: 10 }}>
                   <button type="button" onClick={() => { setImportOpen(false); setImportFile(null); setImportPin(''); setImportError('') }} style={{ ...refreshBtnStyle, flex: 1, minHeight: 44 }}>Cancel</button>
                   <button type="button" onClick={submitImport} disabled={importBusy || !importPin} style={{ ...ctaBtnStyle, flex: 1, minHeight: 44, justifyContent: 'center', opacity: importBusy || !importPin ? 0.7 : 1 }}>
@@ -1160,10 +1160,10 @@ function AdminManagement({ currentTeacher, allLanguages = [], isMobile = false }
           )}
 
           {deletePromptOpen && (
-            <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.52)', display: 'grid', placeItems: 'center', zIndex: 10000, padding: 16 }}>
-              <div style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px rgba(0,0,0,0.28)', display: 'grid', gap: 16 }}>
+            <div style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', display: 'grid', placeItems: 'center', zIndex: 10000, padding: 16 }}>
+              <div style={{ background: 'var(--color-surface)', borderRadius: 18, padding: 24, width: '100%', maxWidth: 420, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', boxShadow: '0 18px 48px var(--elev-overlay)', display: 'grid', gap: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ background: '#fef2f2', color: '#dc2626', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
+                  <div style={{ background: 'var(--fail-wash)', color: 'var(--fail-text)', padding: 10, borderRadius: 12, display: 'inline-flex' }}>
                     <WarningCircle size={20} weight="duotone" />
                   </div>
                   <div>
@@ -1172,7 +1172,7 @@ function AdminManagement({ currentTeacher, allLanguages = [], isMobile = false }
                   </div>
                 </div>
                 <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>The ZIP file is downloaded. Would you like to remove this student's record from LearnLocal now?</p>
-                {deletePromptError && <div style={{ background: '#FFF3E0', color: '#FF9800', borderRadius: 10, padding: 10, fontSize: '0.85rem' }}>{deletePromptError}</div>}
+                {deletePromptError && <div style={{ background: 'var(--warn-wash)', color: 'var(--warn-text)', borderRadius: 10, padding: 10, fontSize: '0.85rem' }}>{deletePromptError}</div>}
                 <div style={{ display: 'flex', gap: 10 }}>
                   <button type="button" onClick={() => { setDeletePromptOpen(false); setDeletePromptTarget(null); setDeletePromptError('') }} style={{ ...refreshBtnStyle, flex: 1, minHeight: 44 }} disabled={deletePromptBusy}>Keep the Record</button>
                   <button type="button" onClick={confirmDeleteAfterExport} disabled={deletePromptBusy} style={{ ...ctaBtnStyle, flex: 1, minHeight: 44, justifyContent: 'center', background: 'var(--color-primary)', opacity: deletePromptBusy ? 0.7 : 1 }}>
@@ -1594,11 +1594,11 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
 
       {isMobile && menuOpen && (
         <>
-          <div onClick={() => setMenuOpen(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.32)', zIndex: 150 }} />
+          <div onClick={() => setMenuOpen(false)} style={{ position: 'fixed', inset: 0, background: 'var(--surface-overlay)', zIndex: 150 }} />
           <aside className="student-sidebar-scroll" style={{ position: 'fixed', top: 0, left: 0, width: '84vw', height: '100vh', background: 'var(--color-bg)', borderRight: '1px solid var(--color-border)', padding: '20px 16px 16px', display: 'flex', flexDirection: 'column', gap: '14px', zIndex: 160, overflowY: 'auto', boxSizing: 'border-box' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '2px 6px 4px' }}><img src="/icons/icon.svg" alt="LearnLocal" style={{ width: 40, height: 40, display: 'block', objectFit: 'contain' }} /><span style={{ display: 'grid', gap: 1 }}><span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.18rem', lineHeight: 1.1 }}>LearnLocal</span><span style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>Teacher home</span></span></div>
             <div style={{ padding: '13px 6px', display: 'flex', alignItems: 'center', gap: 12, borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
-              <span style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--accent)', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: '1.2rem', flexShrink: 0 }}>{(teacher?.display_name || teacher?.username || 'T').slice(0, 1).toUpperCase()}</span>
+              <span style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--accent)', color: 'var(--text-inverse)', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: '1.2rem', flexShrink: 0 }}>{(teacher?.display_name || teacher?.username || 'T').slice(0, 1).toUpperCase()}</span>
               <div style={{ minWidth: 0 }}><div style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{teacher?.display_name || teacher?.username || 'Teacher'}</div><div style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>{teacher?.is_admin ? 'Teacher with admin access' : 'Teacher'}</div></div>
             </div>
             <NetworkStatusPill variant="inline" fullWidth dropdownAlign="left" />
@@ -1626,7 +1626,7 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
               <div style={sidebarSectionStyle}>
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 700 }}>Class Report by Week</span>
                 <input type="week" value={selectedWeek} onChange={e => setSelectedWeek(e.target.value)} style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '8px 10px', fontSize: '0.82rem', background: 'var(--surface-soft)', color: 'var(--text)', minHeight: 38, cursor: 'pointer', width: '100%', boxSizing: 'border-box' }} />
-                <button type="button" onClick={handleDownloadReport} disabled={reportLoading} style={{ ...ctaBtnStyle, justifyContent: 'center', minHeight: 42, fontWeight: 700, opacity: reportLoading ? 0.72 : 1 }}>{reportLoading && <Spinner size={14} color="#fff" />}{reportLoading ? 'Preparing…' : 'Download Report'}</button>
+                <button type="button" onClick={handleDownloadReport} disabled={reportLoading} style={{ ...ctaBtnStyle, justifyContent: 'center', minHeight: 42, fontWeight: 700, opacity: reportLoading ? 0.72 : 1 }}>{reportLoading && <Spinner size={14} color="var(--text-inverse)" />}{reportLoading ? 'Preparing…' : 'Download Report'}</button>
                 <button type="button" onClick={handleDownloadAllCards} disabled={cardsLoading || allStudents.length === 0} title="Download one PDF report card per student" style={{ ...ctaBtnStyle, justifyContent: 'center', minHeight: 42, fontWeight: 700, background: 'var(--surface-soft)', color: 'var(--text)', border: '1px solid var(--border)', opacity: cardsLoading ? 0.72 : 1 }}>{cardsLoading ? 'Saving cards…' : `Print All Report Cards (${allStudents.length})`}</button>
               </div>
             </div>
@@ -1646,7 +1646,7 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
           <aside className="student-sidebar-scroll" style={{ height: '100vh', minHeight: 0, background: 'var(--color-bg)', borderRight: '1px solid var(--color-border)', padding: '20px 16px 16px', display: 'flex', flexDirection: 'column', gap: '14px', overflowY: 'auto', boxSizing: 'border-box' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '2px 6px 4px' }}><img src="/icons/icon.svg" alt="LearnLocal" style={{ width: 40, height: 40, display: 'block', objectFit: 'contain' }} /><span style={{ display: 'grid', gap: 1 }}><span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.18rem', lineHeight: 1.1 }}>LearnLocal</span><span style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>Teacher home</span></span></div>
             <div style={{ padding: '13px 6px', display: 'flex', alignItems: 'center', gap: 12, borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
-              <span style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--accent)', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: '1.2rem', flexShrink: 0 }}>{(teacher?.display_name || teacher?.username || 'T').slice(0, 1).toUpperCase()}</span>
+              <span style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--accent)', color: 'var(--text-inverse)', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: '1.2rem', flexShrink: 0 }}>{(teacher?.display_name || teacher?.username || 'T').slice(0, 1).toUpperCase()}</span>
               <div style={{ minWidth: 0 }}><div style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{teacher?.display_name || teacher?.username || 'Teacher'}</div><div style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>{teacher?.is_admin ? 'Teacher with admin access' : 'Teacher'}</div></div>
             </div>
             <NetworkStatusPill variant="inline" fullWidth dropdownAlign="left" />
@@ -1674,7 +1674,7 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
               <div style={sidebarSectionStyle}>
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 700 }}>Class Report by Week</span>
                 <input type="week" value={selectedWeek} onChange={e => setSelectedWeek(e.target.value)} style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '8px 10px', fontSize: '0.82rem', background: 'var(--surface-soft)', color: 'var(--text)', minHeight: 38, cursor: 'pointer', width: '100%', boxSizing: 'border-box' }} />
-                <button type="button" onClick={handleDownloadReport} disabled={reportLoading} style={{ ...ctaBtnStyle, justifyContent: 'center', minHeight: 42, fontWeight: 700, opacity: reportLoading ? 0.72 : 1 }}>{reportLoading && <Spinner size={14} color="#fff" />}{reportLoading ? 'Preparing…' : 'Download Report'}</button>
+                <button type="button" onClick={handleDownloadReport} disabled={reportLoading} style={{ ...ctaBtnStyle, justifyContent: 'center', minHeight: 42, fontWeight: 700, opacity: reportLoading ? 0.72 : 1 }}>{reportLoading && <Spinner size={14} color="var(--text-inverse)" />}{reportLoading ? 'Preparing…' : 'Download Report'}</button>
                 <button type="button" onClick={handleDownloadAllCards} disabled={cardsLoading || allStudents.length === 0} title="Download one PDF report card per student" style={{ ...ctaBtnStyle, justifyContent: 'center', minHeight: 42, fontWeight: 700, background: 'var(--surface-soft)', color: 'var(--text)', border: '1px solid var(--border)', opacity: cardsLoading ? 0.72 : 1 }}>{cardsLoading ? 'Saving cards…' : `Print All Report Cards (${allStudents.length})`}</button>
               </div>
             </div>
@@ -1716,7 +1716,7 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
 
               <div data-tour="teacher-glance" style={{ display: 'flex', gap: isMobile ? '12px' : '16px', marginBottom: isMobile ? '24px' : '28px', flexWrap: 'wrap' }}>
                 <div style={metricCardStyle}><div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--color-primary)' }}>{isLoading ? '—' : allStudents.length}</div><div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: 4 }}>Students in class</div></div>
-                <div style={metricCardStyle}><div style={{ fontSize: '2rem', fontWeight: 800, color: alertedStudents.length > 0 ? '#EF9F27' : 'var(--color-success)' }}>{isLoading ? '—' : alertedStudents.length}</div><div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: 4 }}>Students to check in on</div></div>
+                <div style={metricCardStyle}><div style={{ fontSize: '2rem', fontWeight: 800, color: alertedStudents.length > 0 ? 'var(--warn-mark)' : 'var(--color-success)' }}>{isLoading ? '—' : alertedStudents.length}</div><div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: 4 }}>Students to check in on</div></div>
                 <div style={metricCardStyle}><div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--color-primary)' }}>{isLoading ? '—' : (heatmapData?.topics?.length ?? '—')}</div><div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: 4 }}>Topics covered so far</div></div>
               </div>
 
@@ -1839,7 +1839,7 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
 
       <ProductTour {...tour.props} />
 
-      <button ref={chatBtnRef} onClick={() => setChatOpen(o => !o)} title="LearnLocal Assistant" style={{ position: 'fixed', bottom: 24, right: 24, zIndex: 1000, width: 56, height: 56, borderRadius: '50%', background: 'var(--color-primary)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', boxShadow: '0 4px 14px rgba(181,84,44,0.42)', transition: 'transform 0.15s, box-shadow 0.15s' }} onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.07)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(181,84,44,0.5)' }} onMouseLeave={e => { e.currentTarget.style.transform = ''; e.currentTarget.style.boxShadow = '0 4px 14px rgba(181,84,44,0.42)' }}>
+      <button ref={chatBtnRef} onClick={() => setChatOpen(o => !o)} title="LearnLocal Assistant" style={{ position: 'fixed', bottom: 24, right: 24, zIndex: 1000, width: 56, height: 56, borderRadius: '50%', background: 'var(--color-primary)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-inverse)', boxShadow: 'var(--elev-overlay)', transition: 'transform 0.15s, box-shadow 0.15s' }} onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.07)'; e.currentTarget.style.boxShadow = 'var(--elev-overlay)' }} onMouseLeave={e => { e.currentTarget.style.transform = ''; e.currentTarget.style.boxShadow = 'var(--elev-overlay)' }}>
         <Sparkle size={24} weight="fill" />
       </button>
 
@@ -1848,8 +1848,8 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
           position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
           zIndex: 1100, display: 'flex', alignItems: 'center', gap: 10,
           background: reportToast.type === 'ok' ? 'var(--success)' : 'var(--danger)',
-          color: '#fff', borderRadius: 10, padding: '11px 18px',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.22)', fontSize: '0.9rem', fontWeight: 600,
+          color: 'var(--text-inverse)', borderRadius: 10, padding: '11px 18px',
+          boxShadow: '0 4px 20px var(--elev-overlay)', fontSize: '0.9rem', fontWeight: 600,
           maxWidth: 380, animation: 'olSlideUp 0.2s ease-out',
         }}>
           <span style={{ flex: 1 }}>
@@ -1859,23 +1859,23 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
             </span>
           </span>
           {reportToast.type === 'error' && (
-            <button onClick={() => setReportToast(null)} style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', borderRadius: 6, width: 24, height: 24, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: '1rem' }}>×</button>
+            <button onClick={() => setReportToast(null)} style={{ background: 'color-mix(in srgb, var(--text-inverse) 20%, transparent)', border: 'none', color: 'var(--text-inverse)', borderRadius: 6, width: 24, height: 24, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: '1rem' }}>×</button>
           )}
         </div>
       )}
 
       {chatOpen && (
-        <div ref={chatPanelRef} style={{ position: 'fixed', bottom: isMobile ? 82 : 90, right: isMobile ? 12 : 24, left: isMobile ? 12 : 'auto', zIndex: 999, width: isMobile ? 'auto' : 380, height: isMobile ? 'min(520px, calc(100dvh - 112px))' : 520, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.16)', display: 'flex', flexDirection: 'column', animation: 'olSlideUp 0.2s ease-out' }}>
+        <div ref={chatPanelRef} style={{ position: 'fixed', bottom: isMobile ? 82 : 90, right: isMobile ? 12 : 24, left: isMobile ? 12 : 'auto', zIndex: 999, width: isMobile ? 'auto' : 380, height: isMobile ? 'min(520px, calc(100dvh - 112px))' : 520, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 16, boxShadow: '0 8px 32px var(--elev-overlay)', display: 'flex', flexDirection: 'column', animation: 'olSlideUp 0.2s ease-out' }}>
           <div style={{ height: 48, display: 'flex', alignItems: 'center', gap: 8, padding: '0 14px', borderBottom: '1px solid var(--color-border)', flexShrink: 0, background: 'var(--color-surface)', borderRadius: '16px 16px 0 0' }}>
             <Sparkle size={18} weight="fill" color="var(--color-primary)" />
             <span style={{ fontWeight: 700, fontSize: '0.9rem', flex: 1, color: 'var(--color-text)' }}>LearnLocal Assistant</span>
-            {e4bAvailable && (<div style={{ display: 'flex', borderRadius: 20, border: '1px solid var(--color-border)', overflow: 'hidden', fontSize: '0.73rem' }}>{['fast', 'deep'].map(mode => (<button key={mode} onClick={() => setModelPref(mode)} style={{ padding: '3px 11px', border: 'none', cursor: 'pointer', fontWeight: 600, background: modelPref === mode ? 'var(--color-primary)' : 'transparent', color: modelPref === mode ? '#fff' : 'var(--color-text-muted)', textTransform: 'capitalize' }}>{mode.charAt(0).toUpperCase() + mode.slice(1)}</button>))}</div>)}
+            {e4bAvailable && (<div style={{ display: 'flex', borderRadius: 20, border: '1px solid var(--color-border)', overflow: 'hidden', fontSize: '0.73rem' }}>{['fast', 'deep'].map(mode => (<button key={mode} onClick={() => setModelPref(mode)} style={{ padding: '3px 11px', border: 'none', cursor: 'pointer', fontWeight: 600, background: modelPref === mode ? 'var(--color-primary)' : 'transparent', color: modelPref === mode ? 'var(--text-inverse)' : 'var(--color-text-muted)', textTransform: 'capitalize' }}>{mode.charAt(0).toUpperCase() + mode.slice(1)}</button>))}</div>)}
             <button onClick={() => setChatOpen(false)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', padding: 4 }}><X size={18} /></button>
           </div>
           <div style={{ flex: 1, overflowY: 'auto', padding: '10px 10px 4px' }}>{chatMessages.map((msg, i) => (<div key={i} style={{ background: msg.role === 'user' ? 'var(--accent-soft)' : 'var(--color-surface-2)', borderRadius: 8, padding: '10px 12px', marginBottom: 8, fontSize: '0.87rem', lineHeight: 1.55, color: 'var(--color-text)', wordBreak: 'break-word' }}>{msg.role === 'assistant' && !msg.content && msg.streaming ? <span style={{ color: 'var(--color-primary)', display: 'inline-flex', alignItems: 'center' }}><Spinner size={16} /></span> : msg.role === 'assistant' ? renderMarkdown(msg.content) : msg.content}</div>))}<div ref={chatEndRef} /></div>
           <div style={{ height: 56, display: 'flex', alignItems: 'center', borderTop: '1px solid var(--color-border)', padding: '0 8px 0 14px', flexShrink: 0, gap: 6, background: 'var(--color-surface)', borderRadius: '0 0 16px 16px' }}>
             <input value={chatInput} onChange={e => setChatInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage() } }} disabled={chatStreaming} placeholder="Ask about your class..." style={{ flex: 1, border: 'none', outline: 'none', fontSize: '0.87rem', background: 'transparent', color: 'var(--color-text)' }} />
-            <button onClick={sendChatMessage} disabled={chatStreaming || !chatInput.trim()} style={{ width: 36, height: 36, borderRadius: '50%', border: 'none', background: chatInput.trim() && !chatStreaming ? 'var(--color-primary)' : 'var(--color-surface-2)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'background 0.15s', cursor: chatInput.trim() && !chatStreaming ? 'pointer' : 'default' }}><ArrowRight size={16} weight="bold" /></button>
+            <button onClick={sendChatMessage} disabled={chatStreaming || !chatInput.trim()} style={{ width: 36, height: 36, borderRadius: '50%', border: 'none', background: chatInput.trim() && !chatStreaming ? 'var(--color-primary)' : 'var(--color-surface-2)', color: 'var(--text-inverse)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'background 0.15s', cursor: chatInput.trim() && !chatStreaming ? 'pointer' : 'default' }}><ArrowRight size={16} weight="bold" /></button>
           </div>
         </div>
       )}
@@ -1887,10 +1887,10 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
 
 function HeatmapLegend() {
   const items = [
-    { color: '#E24B4A', label: 'Needs support (0–39%)' },
-    { color: '#EF9F27', label: 'Developing (40–74%)' },
-    { color: '#639922', label: 'Advanced (75–100%)' },
-    { color: '#AAAAAA', label: 'No data yet' },
+    { color: 'var(--fail-mark)', label: 'Needs support (0–39%)' },
+    { color: 'var(--warn-mark)', label: 'Developing (40–74%)' },
+    { color: 'var(--hue-5-mark)', label: 'Advanced (75–100%)' },
+    { color: 'var(--text-3)', label: 'No data yet' },
   ]
   return (
     <div style={{
@@ -1921,7 +1921,7 @@ function HeatmapFromApi({ data }) {
     )
   }
 
-  const COLOR_MAP = { red: '#E24B4A', amber: '#EF9F27', green: '#639922', grey: '#AAAAAA' }
+  const COLOR_MAP = { red: 'var(--fail-mark)', amber: 'var(--warn-mark)', green: 'var(--hue-5-mark)', grey: 'var(--text-3)' }
   const COL_W = 72
 
   return (
@@ -1970,7 +1970,7 @@ function HeatmapFromApi({ data }) {
                       background: COLOR_MAP[cell?.color || 'grey'],
                       border: '2px solid var(--color-surface)',
                       fontSize: '0.68rem', fontWeight: 700,
-                      color: 'rgba(255,255,255,0.92)',
+                      color: 'var(--text-inverse)',
                       cursor: 'default',
                       borderRadius: 4,
                     }}
