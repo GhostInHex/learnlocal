@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState } from 'react'
-import { Outlet, useParams } from 'react-router-dom'
+import { Outlet, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
   DoorOpen,
@@ -8,6 +8,7 @@ import {
   X,
 } from '@phosphor-icons/react'
 import { getStudent, getHealth } from '../api/client'
+import { useAuth } from '../context/AuthContext'
 import Sidebar from '../features/studentLayout/Sidebar'
 import QuickExitModal from '../features/studentLayout/QuickExitModal'
 
@@ -15,6 +16,8 @@ export { avatarColor, getInitials } from '../features/studentLayout/Sidebar'
 
 export default function StudentLayout() {
   const { studentId } = useParams()
+  const navigate = useNavigate()
+  const { clearStudent } = useAuth()
   const [isMobile, setIsMobile] = useState(window.innerWidth < 980)
   const [menuOpen, setMenuOpen] = useState(false)
   const [isOffline, setIsOffline] = useState(() => !navigator.onLine)
@@ -131,10 +134,20 @@ export default function StudentLayout() {
     setShowQuickExitModal(true)
   }
 
-  const { data: student } = useQuery({
+  const { data: student, error: studentError } = useQuery({
     queryKey: ['student', studentId],
     queryFn: () => getStudent(studentId),
+    // A 404 means this profile is not on this classroom server (stale
+    // bookmark, different hotspot, wiped DB) — retrying cannot help.
+    retry: (count, err) => err?.status !== 404 && count < 2,
   })
+
+  useEffect(() => {
+    if (studentError?.status === 404) {
+      clearStudent()
+      navigate('/login?reason=stale_profile', { replace: true })
+    }
+  }, [studentError, clearStudent, navigate])
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth < 980)

@@ -71,6 +71,9 @@ export default function HomeScreen() {
     if (params.get('reason') === 'session_expired') {
       return 'Your session has ended. Please sign in again to continue.'
     }
+    if (params.get('reason') === 'stale_profile') {
+      return 'That learner profile is not on this classroom server. Please sign in again.'
+    }
     if (params.get('next')) {
       return 'Please sign in to open that feature.'
     }
