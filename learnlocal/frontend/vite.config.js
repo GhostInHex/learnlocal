@@ -26,7 +26,12 @@ export default defineConfig({
           },
         ],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api/],
+        // /api/* is proxied by _worker.js, /landing* is the static landing
+        // page loaded in an iframe with ?theme=. Without this exclusion the
+        // service worker serves index.html for those navigations (the query
+        // string breaks the precache match), leaving repeat visitors with a
+        // blank landing page while first-time visitors work fine.
+        navigateFallbackDenylist: [/^\/api/, /^\/landing/],
       },
       devOptions: { enabled: false },
     }),
