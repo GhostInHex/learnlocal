@@ -24,6 +24,7 @@ spec, and it will drift if you don't update it when you move code.
 | Change env file resolution | `_env_file` at the top of `app/core/config.py` |
 | Reset a password / wipe the DB | `learnlocal/scripts/reset-admin.sh` |
 | Change API keys without restarting | `POST /api/settings/api-keys` or wizard step 1 |
+| Add HTTP observability | `http_metrics` middleware/service + `api/routes/metrics.py` + `ObservabilityPanel.jsx` |
 
 ## What the system looks like when it runs
 

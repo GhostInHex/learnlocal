@@ -1,5 +1,5 @@
 import {
-  CalendarDots, ClipboardText,
+  CalendarDots, ChartLine, ClipboardText,
   Key, Moon, Plus, Radio,
   ShieldCheck, SignOut, Student, Sun,
   UploadSimple, WifiHigh,
@@ -72,6 +72,7 @@ export default function DashboardSidebar({
         <NavItem active={view === 'overview'} onClick={() => onNavigate('overview')} label="Class Overview" Icon={Student} />
         {teacher?.is_admin && (<NavItem tour="teacher-nav-people" active={view === 'manage'} onClick={() => onNavigate('manage')} label="People" Icon={ShieldCheck} />)}
         {teacher?.is_admin && (<NavItem active={view === 'diagnostics'} onClick={() => onNavigate('diagnostics')} label="System Health" Icon={ClipboardText} />)}
+        <NavItem active={view === 'observability'} onClick={() => onNavigate('observability')} label="Observability" Icon={ChartLine} />
         <NavItem tour="teacher-nav-access" active={view === 'connect'} onClick={() => onNavigate('connect')} label="Student Access" Icon={WifiHigh} />
         <NavItem tour="teacher-nav-materials" active={view === 'materials'} onClick={() => onNavigate('materials')} label="Teaching Materials" Icon={UploadSimple} />
         <NavItem tour="teacher-nav-quiz" active={view === 'quiz-builder'} onClick={() => onNavigate('quiz-builder')} label="Build a Quiz" Icon={Plus} />

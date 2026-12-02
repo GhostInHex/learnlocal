@@ -31,6 +31,7 @@ from app.api.routes import (
     live_class,
     live_quiz,
     materials,
+    metrics,
     network,
     persona,
     practice,
@@ -49,6 +50,7 @@ from app.core.config import settings
 from app.services import (
     db,
     faiss_store,
+    http_metrics,
     job_manager,
     model_scheduler,
     telemetry,
@@ -407,6 +409,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.add_middleware(CaptivePortalMiddleware)
+app.add_middleware(http_metrics.HttpMetricsMiddleware)
 
 # ── Routers ────────────────────────────────────────────────────
 app.include_router(network.router)
@@ -427,6 +430,7 @@ app.include_router(translate_routes.router)
 app.include_router(live_class.router, prefix="/api")
 app.include_router(settings_routes.router)
 app.include_router(live_quiz.router)
+app.include_router(metrics.router)
 app.include_router(persona.router)
 app.include_router(practice.router)
 app.include_router(sync.router)

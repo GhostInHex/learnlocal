@@ -273,6 +273,7 @@ export default function App() {
             <Route path="/teacher/materials" element={<TeacherRoute><Suspense fallback={_TeacherShell}><TeacherDashboard initialView="materials" /></Suspense></TeacherRoute>} />
             <Route path="/teacher/quiz-builder" element={<TeacherRoute><Suspense fallback={_TeacherShell}><TeacherDashboard initialView="quiz-builder" /></Suspense></TeacherRoute>} />
             <Route path="/teacher/diagnostics" element={<TeacherRoute><Suspense fallback={_TeacherShell}><TeacherDashboard initialView="diagnostics" /></Suspense></TeacherRoute>} />
+            <Route path="/teacher/observability" element={<TeacherRoute><Suspense fallback={_TeacherShell}><TeacherDashboard initialView="observability" /></Suspense></TeacherRoute>} />
 
             {/* Student LMS — nested under sidebar layout */}
             <Route path="/student/:studentId" element={<StudentRoute><StudentLayout /></StudentRoute>}>
