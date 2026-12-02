@@ -246,6 +246,12 @@ presentational panels; `useSSE`/`useLiveQuizSocket` own the streams;
   (`POST /api/settings/...`, persisted to `data/user_settings.json` and
   the active `.env`). In desktop mode the active env file lives in the OS
   user-data dir via `ENV_FILE`.
+- **Service worker + query params:** the PWA precache only matches exact URLs
+  (workbox ignores just `utm_*`/`fbclid`). Any navigation with its own query
+  string (e.g. the landing iframe's `/landing.html?theme=`) misses the precache
+  and falls back to `index.html` — keep such paths in
+  `navigateFallbackDenylist` in `frontend/vite.config.js`, or repeat visitors
+  get a blank page while first-time visitors work fine.
 - **Mic needs HTTPS:** `MediaRecorder` requires a secure context, hence
   the self-signed cert on `:8443` and the one-time browser warning.
 - **Port 53 needs privilege:** without root/admin the captive portal is
