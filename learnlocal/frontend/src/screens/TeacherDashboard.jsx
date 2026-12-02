@@ -362,37 +362,6 @@ export default function TeacherDashboard({ initialView = 'overview' }) {
         </header>
       )}
 
-      <DashboardSidebar
-          isMobile={isMobile}
-          menuOpen={menuOpen}
-          onCloseMenu={() => setMenuOpen(false)}
-          teacher={teacher}
-          allLanguages={allLanguages}
-          masterLang={masterLang}
-          canUpdateSettings={canUpdateSettings}
-          langSaved={langSaved}
-          onLangChange={handleLangChange}
-          selectedWeek={selectedWeek}
-          onSelectWeek={setSelectedWeek}
-          reportLoading={reportLoading}
-          cardsLoading={cardsLoading}
-          allStudents={allStudents}
-          onDownloadReport={handleDownloadReport}
-          onDownloadAllCards={handleDownloadAllCards}
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          passwordOpen={passwordOpen}
-          onPasswordOpen={() => setPasswordOpen(true)}
-          onPasswordClose={() => setPasswordOpen(false)}
-          onSignOut={handleSignOut}
-          view={view}
-          onNavigate={(v) => { setView(v); if (isMobile) setMenuOpen(false) }}
-          onOpenCalendar={() => { setCalendarOpen(true); if (isMobile) setMenuOpen(false) }}
-          dataUpdatedAt={dataUpdatedAt}
-          secsAgo={secsAgo}
-          isLoading={isLoading}
-        />
-
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : `${sidebarWidth}px minmax(0, 1fr)`, height: isMobile ? 'auto' : '100vh' }}>
         <DashboardSidebar
             isMobile={isMobile}
