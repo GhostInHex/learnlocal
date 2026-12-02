@@ -242,7 +242,7 @@ async def setup_first_admin(body: SetupRequest) -> dict:
 
 @router.post("/teacher/login")
 async def teacher_login(body: TeacherLoginRequest) -> dict:
-    teacher = await db.get_teacher_by_username(body.username)
+    teacher = await db.get_teacher_by_username(_clean_username(body.username))
     if teacher is None or not _verify_secret(
         body.password, teacher.get("password_hash")
     ):
@@ -386,7 +386,8 @@ async def student_username_available(username: str = Query(...)) -> dict:
 @router.post("/student/signup")
 async def student_signup(body: StudentSignupRequest) -> dict:
     username = _validate_username(body.username)
-    _validate_pin(body.pin)
+    pin = (body.pin or "").strip()
+    _validate_pin(pin)
     if body.grade_level not in VALID_GRADE_LEVELS:
         raise HTTPException(status_code=422, detail="Choose a valid grade level.")
     if not await _username_available_for_student(username):
@@ -394,8 +395,8 @@ async def student_signup(body: StudentSignupRequest) -> dict:
     student = await db.create_registered_student(
         name=sanitize_display_name(body.name),
         username=username,
-        pin_hash=_hash_secret(body.pin),
-        pin_visible=body.pin,
+        pin_hash=_hash_secret(pin),
+        pin_visible=pin,
         language=body.language,
         grade_level=body.grade_level,
     )
@@ -409,8 +410,12 @@ async def student_signup(body: StudentSignupRequest) -> dict:
 
 @router.post("/student/login")
 async def student_login(body: StudentLoginRequest) -> dict:
-    student = await db.get_student_by_username(body.username)
-    if student is None or not _verify_secret(body.pin, student.get("password_hash")):
+    # Normalize like signup does: phone keyboards autocapitalize and add
+    # trailing spaces, which otherwise 401 against the stored lowercase name.
+    student = await db.get_student_by_username(_clean_username(body.username or ""))
+    if student is None or not _verify_secret(
+        (body.pin or "").strip(), student.get("password_hash")
+    ):
         raise HTTPException(status_code=401, detail="That PIN did not match.")
     await db.update_last_active(student["id"])
     return {
@@ -424,16 +429,19 @@ async def student_login(body: StudentLoginRequest) -> dict:
 
 @router.post("/student/change-pin")
 async def student_change_pin(body: StudentChangePinRequest) -> dict:
-    _validate_pin(body.new_pin)
-    if body.new_pin != body.confirm_pin:
+    new_pin = (body.new_pin or "").strip()
+    current_pin = (body.current_pin or "").strip()
+    confirm_pin = (body.confirm_pin or "").strip()
+    _validate_pin(new_pin)
+    if new_pin != confirm_pin:
         raise HTTPException(status_code=422, detail="PINs do not match.")
     student = await db.get_student(body.student_id)
     if student is None or not _verify_secret(
-        body.current_pin, student.get("password_hash")
+        current_pin, student.get("password_hash")
     ):
         raise HTTPException(status_code=401, detail="That PIN did not match.")
     await db.reset_student_pin(
-        body.student_id, _hash_secret(body.new_pin), body.new_pin
+        body.student_id, _hash_secret(new_pin), new_pin
     )
     return {"success": True}
 
@@ -449,13 +457,14 @@ async def admin_reset_student_pin(
     body: StudentResetPinRequest,
     _: dict = Depends(get_current_admin),
 ) -> dict:
-    _validate_pin(body.new_pin)
+    new_pin = (body.new_pin or "").strip()
+    _validate_pin(new_pin)
     student = await db.reset_student_pin(
-        student_id, _hash_secret(body.new_pin), body.new_pin
+        student_id, _hash_secret(new_pin), new_pin
     )
     if student is None:
         raise HTTPException(status_code=404, detail="Student not found.")
-    return {"success": True, "new_pin": body.new_pin, "student": student}
+    return {"success": True, "new_pin": new_pin, "student": student}
 
 
 @router.post("/admin/students")
@@ -464,7 +473,8 @@ async def admin_create_student(
     _: dict = Depends(get_current_admin),
 ) -> dict:
     username = _validate_username(body.username)
-    _validate_pin(body.pin)
+    pin = (body.pin or "").strip()
+    _validate_pin(pin)
     if body.grade_level not in VALID_GRADE_LEVELS:
         raise HTTPException(status_code=422, detail="Choose a valid grade level.")
     if not await _username_available_for_student(username):
@@ -472,8 +482,8 @@ async def admin_create_student(
     student = await db.create_registered_student(
         name=sanitize_display_name(body.name),
         username=username,
-        pin_hash=_hash_secret(body.pin),
-        pin_visible=body.pin,
+        pin_hash=_hash_secret(pin),
+        pin_visible=pin,
         language=body.language,
         grade_level=body.grade_level,
     )
@@ -483,5 +493,5 @@ async def admin_create_student(
         "username": student.get("username"),
         "grade_level": student.get("grade_level"),
         "language": student.get("language"),
-        "pin_visible": body.pin,
+        "pin_visible": pin,
     }
